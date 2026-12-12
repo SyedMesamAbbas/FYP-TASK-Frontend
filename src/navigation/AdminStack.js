@@ -14,6 +14,8 @@ import AdminTutorDetailScreen from "../screens/Admin/AdminTutorDetailScreen"
 import AdminTutorCourses from "../screens/Admin/TutorCourses"
 import AdminApprovedTutor from "../screens/Admin/AdminApprovedTutor"
 import AdminVenueManagement from "../screens/Admin/AdminVenueManagement"
+import AdminTutorPendingCourse from "../screens/Admin/AdminTutorPendingCourses"
+
 
 
 const Stack = createNativeStackNavigator();
@@ -36,9 +38,10 @@ const AdminStack = () => {
       <Stack.Screen name="Feedback" component={AdminFeedbackScreen} />
       <Stack.Screen name="AdminProfile" component={AdminProfileScreen} />
       <Stack.Screen name="AdminTutorDetailScreen" component={AdminTutorDetailScreen} />
-      <Stack.Screen name="AdminTutorCourses" component={AdminTutorCourses} />
+      {/* <Stack.Screen name="AdminTutorCourses" component={AdminTutorCourses} /> */}
       <Stack.Screen name="AdminApprovedTutor" component={AdminApprovedTutor} />
       <Stack.Screen name="AdminVenueManagement" component={AdminVenueManagement} />
+      <Stack.Screen name="AdminTutorPendingCourse" component={AdminTutorPendingCourse} />
     </Stack.Navigator>
   );
 };

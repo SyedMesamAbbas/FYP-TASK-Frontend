@@ -728,6 +728,7 @@ Select * from Users
 Select * from Student
 Select * from Tutor
 Select * from Course
+Select * from Course_Plan_Session
 Select * from Schedule
 Select * from Student_Schedule
 Select * from Student_Course
@@ -798,6 +799,22 @@ VALUES (
     NULL
 );
 
+
+Select * from Student_Course
+Update Student_Course set selected_plan_type ='Accelerated' where student_id=1034 and course_id=3
+Update Student_Course set selected_plan_type ='Accelerated' where student_id=1034 and course_id=9
+
+Update Student_Course set selected_duration_weeks =16 
+Update Student_Course set selected_classes_per_week =1
+Update Student_Course set selected_total_classes =16 
+
+Update Student_Course set selected_duration_weeks =4 where student_id=1034 and course_id=3
+Update Student_Course set selected_classes_per_week =4 where student_id=1034 and course_id=3
+Update Student_Course set selected_total_classes =16 where student_id=1034 and course_id=3
+
+Update Student_Course set selected_duration_weeks =8 where student_id=1034 and course_id=9
+Update Student_Course set selected_classes_per_week =2 where student_id=1034 and course_id=9
+Update Student_Course set selected_total_classes =16 where student_id=1034 and course_id=9
 
 
 update Request set class_date='2026-12-04' where course_id=3 and tutor_id=1018 and student_id=1034
@@ -879,6 +896,7 @@ Update Request set Time='11:00-12:00 pm' where request_id=4048
 
 Update Request set Time='12:00-1:00 pm' where request_id in (3036,3039,3040,3041)
 Update Request set Time='10:00-11:00 am' where request_id in (3037,3038)
+Update Course set is_programming=1 where course_id=8
 
 
 
@@ -887,8 +905,7 @@ Update Request set Time='10:00-11:00 am' where request_id in (3037,3038)
 
 
 
-
-
+Select * from Course
 
 
 

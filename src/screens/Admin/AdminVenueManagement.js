@@ -107,6 +107,7 @@ const AdminVenueManagement = ({navigation}) => {
 
   const [scheduleModalVisible, setScheduleModalVisible] = useState(false);
   const [savingRoom, setSavingRoom] = useState(false);
+  const [editingRoomId, setEditingRoomId] = useState(null);
 
   // ============================================================
   // GET TOKEN
@@ -233,12 +234,104 @@ const AdminVenueManagement = ({navigation}) => {
   };
 
   const resetRoomForm = () => {
+    setEditingRoomId(null);
     setRoomName('');
     setCapacity('');
     setSchedules([]);
     setSelectedSlots({});
     setStartDate('');
     setEndDate('');
+  };
+
+  // Open the same form in edit mode and preserve every existing schedule ID.
+  const openEditRoomModal = room => {
+    const roomSchedules = Array.isArray(room.schedules) ? room.schedules : [];
+    const selected = {};
+
+    roomSchedules.forEach(schedule => {
+      const dayIndex = DAYS_SHORT.findIndex(
+        day => DAYS_FULL[day] === schedule.day,
+      );
+      const slotIndex = TIME_SLOTS.findIndex(
+        slot => slot.toLowerCase() === String(schedule.time || '').toLowerCase(),
+      );
+
+      if (dayIndex !== -1 && slotIndex !== -1) {
+        selected[`${dayIndex}-${slotIndex}`] = true;
+      }
+    });
+
+    setEditingRoomId(room.ltRoomId);
+    setRoomName(room.roomName || '');
+    setCapacity(String(room.capacity || ''));
+    setSchedules(
+      roomSchedules.map(item => ({
+        ltScheduleId: item.ltScheduleId,
+        day: item.day,
+        time: item.time,
+        startDate: item.startDate ? String(item.startDate).slice(0, 10) : null,
+        endDate: item.endDate ? String(item.endDate).slice(0, 10) : null,
+      })),
+    );
+    setSelectedSlots(selected);
+    setStartDate('');
+    setEndDate('');
+    setAddRoomModalVisible(true);
+  };
+
+  const deleteLTRoom = room => {
+    Alert.alert(
+      'Delete LT Room',
+      `Are you sure you want to delete "${room.roomName}" and all its schedules?`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await getToken();
+              if (!token) return;
+
+              const response = await fetch(
+                `${BASE_URL}/Admin/delete-lt-room/${room.ltRoomId}`,
+                {
+                  method: 'DELETE',
+                  headers: {
+                    Accept: 'application/json',
+                    Authorization: `Bearer ${token}`,
+                  },
+                },
+              );
+
+              const responseText = await response.text();
+              let data = {};
+              try {
+                data = responseText ? JSON.parse(responseText) : {};
+              } catch (error) {
+                console.log('DELETE LT ROOM JSON ERROR:', error);
+              }
+
+              if (!response.ok) {
+                Alert.alert(
+                  'Error',
+                  data.message || data.error || responseText || 'Unable to delete LT Room.',
+                );
+                return;
+              }
+
+              setRooms(prev =>
+                prev.filter(item => item.ltRoomId !== room.ltRoomId),
+              );
+              Alert.alert('Success', data.message || 'LT Room deleted successfully.');
+            } catch (error) {
+              console.log('DELETE LT ROOM ERROR:', error);
+              Alert.alert('Network Error', 'Unable to connect with server.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   // ============================================================
@@ -302,22 +395,28 @@ const AdminVenueManagement = ({navigation}) => {
     const selectedKeys = Object.keys(selectedSlots);
 
     if (selectedKeys.length === 0) {
-      Alert.alert(
-        'No Slot Selected',
-        'Please click on one or more slots in the grid.',
-      );
-
+      Alert.alert('No Slot Selected', 'Please click on one or more slots in the grid.');
       return;
     }
 
     const newSchedules = selectedKeys.map(key => {
       const [dayIdx, slotIdx] = key.split('-').map(Number);
+      const day = DAYS_FULL[DAYS_SHORT[dayIdx]];
+      const time = TIME_SLOTS[slotIdx];
+
+      // Keep the original ID and date range when an existing slot is unchanged.
+      const existing = schedules.find(
+        item =>
+          item.day?.toLowerCase() === day.toLowerCase() &&
+          item.time?.toLowerCase() === time.toLowerCase(),
+      );
 
       return {
-        day: DAYS_FULL[DAYS_SHORT[dayIdx]],
-        time: TIME_SLOTS[slotIdx],
-        startDate: startDate.trim() || null,
-        endDate: endDate.trim() || null,
+        ...(existing?.ltScheduleId ? {ltScheduleId: existing.ltScheduleId} : {}),
+        day,
+        time,
+        startDate: startDate.trim() || existing?.startDate || null,
+        endDate: endDate.trim() || existing?.endDate || null,
       };
     });
 
@@ -347,9 +446,27 @@ const AdminVenueManagement = ({navigation}) => {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            setSchedules(prev =>
-              prev.filter((_, i) => i !== index),
-            );
+            const item = schedules[index];
+            if (item) {
+              const dayShort = Object.keys(DAYS_FULL).find(
+                key => DAYS_FULL[key] === item.day,
+              );
+              const dayIndex = DAYS_SHORT.indexOf(dayShort);
+              const slotIndex = TIME_SLOTS.findIndex(
+                slot => slot.toLowerCase() === String(item.time || '').toLowerCase(),
+              );
+
+              if (dayIndex !== -1 && slotIndex !== -1) {
+                const key = `${dayIndex}-${slotIndex}`;
+                setSelectedSlots(prev => {
+                  const updated = {...prev};
+                  delete updated[key];
+                  return updated;
+                });
+              }
+            }
+
+            setSchedules(prev => prev.filter((_, i) => i !== index));
           },
         },
       ],
@@ -377,50 +494,55 @@ const AdminVenueManagement = ({navigation}) => {
       return;
     }
 
-    const numericCapacity = parseInt(capacity.trim(), 10);
-
-    if (isNaN(numericCapacity) || numericCapacity <= 0) {
-      Alert.alert(
-        'Invalid Capacity',
-        'Please enter a valid capacity greater than 0.',
-      );
-
+    const numericCapacity = Number(capacity.trim());
+    if (!Number.isInteger(numericCapacity) || numericCapacity <= 0) {
+      Alert.alert('Invalid Capacity', 'Please enter a valid capacity greater than 0.');
       return;
     }
 
     if (schedules.length === 0) {
-      Alert.alert(
-        'Schedule Required',
-        'Please add at least one available schedule slot.',
-      );
+      Alert.alert('Schedule Required', 'Please add at least one available schedule slot.');
+      return;
+    }
 
+    // Validate date ranges before sending the request.
+    const invalidDateRange = schedules.find(
+      item => item.startDate && item.endDate && item.startDate > item.endDate,
+    );
+    if (invalidDateRange) {
+      Alert.alert(
+        'Invalid Date Range',
+        `Start date cannot be greater than end date for ${invalidDateRange.day}.`,
+      );
       return;
     }
 
     try {
       setSavingRoom(true);
-
-      const token = await AsyncStorage.getItem('token');
-
-      if (!token) {
-        Alert.alert('Session Expired', 'Please login again.');
-        setSavingRoom(false);
-        return;
-      }
+      const token = await getToken();
+      if (!token) return;
 
       const body = {
         roomName: roomName.trim(),
         capacity: numericCapacity,
         schedules: schedules.map(item => ({
+          ...(editingRoomId && item.ltScheduleId
+            ? {ltScheduleId: item.ltScheduleId}
+            : {}),
           day: item.day,
           time: item.time,
-          startDate: formatDateForApi(item.startDate),
-          endDate: formatDateForApi(item.endDate),
+          startDate: item.startDate || null,
+          endDate: item.endDate || null,
         })),
       };
 
-      const response = await fetch(`${BASE_URL}/Admin/add-lt-room`, {
-        method: 'POST',
+      const isEditing = editingRoomId !== null;
+      const url = isEditing
+        ? `${BASE_URL}/Admin/update-lt-room/${editingRoomId}`
+        : `${BASE_URL}/Admin/add-lt-room`;
+
+      const response = await fetch(url, {
+        method: isEditing ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -430,46 +552,33 @@ const AdminVenueManagement = ({navigation}) => {
       });
 
       const responseText = await response.text();
-
       let data = {};
-
       try {
         data = responseText ? JSON.parse(responseText) : {};
       } catch (error) {
         console.log('SAVE LT ROOM JSON ERROR:', error);
-        data = {};
       }
 
-      if (response.ok) {
-        setAddRoomModalVisible(false);
-        resetRoomForm();
-
+      if (!response.ok) {
         Alert.alert(
-          'Success',
-          data.message || 'Venue and schedule added successfully.',
-          [
-            {
-              text: 'OK',
-              onPress: async () => {
-                await getLTRooms();
-              },
-            },
-          ],
+          'Error',
+          data.message || data.error || responseText ||
+            (isEditing ? 'Unable to update LT Room.' : 'Unable to add LT Room.'),
         );
-
         return;
       }
 
-      const errorMessage =
+      setAddRoomModalVisible(false);
+      resetRoomForm();
+
+      Alert.alert(
+        'Success',
         data.message ||
-        data.error ||
-        responseText ||
-        'Unable to add venue.';
-
-      Alert.alert('Error', errorMessage);
+          (isEditing ? 'LT Room updated successfully.' : 'LT Room added successfully.'),
+      );
+      await getLTRooms();
     } catch (error) {
-      console.log('ADD LT ROOM ERROR:', error);
-
+      console.log('SAVE LT ROOM ERROR:', error);
       Alert.alert(
         'Network Error',
         'Unable to connect with server. Please check your backend and network connection.',
@@ -604,6 +713,44 @@ const AdminVenueManagement = ({navigation}) => {
                   {roomSchedules.length}
                 </Text>
               </View>
+            </View>
+
+            <View style={{flexDirection: 'row', gap: 10, marginBottom: 12}}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  minHeight: 40,
+                  borderRadius: 8,
+                  backgroundColor: '#E8F4F2',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPress={() => openEditRoomModal(room)}
+                activeOpacity={0.8}>
+                <MaterialIcons name="edit" size={17} color={colors.primary} />
+                <Text style={{color: colors.primary, fontSize: 12, fontWeight: '700', marginLeft: 6}}>
+                  Edit Room
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  minHeight: 40,
+                  borderRadius: 8,
+                  backgroundColor: '#FFF0F0',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPress={() => deleteLTRoom(room)}
+                activeOpacity={0.8}>
+                <MaterialIcons name="delete-outline" size={18} color="#D64545" />
+                <Text style={{color: '#D64545', fontSize: 12, fontWeight: '700', marginLeft: 6}}>
+                  Delete Room
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {roomSchedules.length === 0 ? (
@@ -819,11 +966,11 @@ const AdminVenueManagement = ({navigation}) => {
 
                   <View>
                     <Text style={styles.addModalTitle}>
-                      Add New Venue
+                      {editingRoomId ? 'Edit LT Room' : 'Add New Venue'}
                     </Text>
 
                     <Text style={styles.addModalSubtitle}>
-                      Add LT / Learning Venue
+                      {editingRoomId ? 'Update room and its schedules' : 'Add LT / Learning Venue'}
                     </Text>
                   </View>
                 </View>
@@ -913,6 +1060,32 @@ const AdminVenueManagement = ({navigation}) => {
                     </View>
                   </View>
 
+                  <Text style={styles.label}>Start Date (optional, YYYY-MM-DD)</Text>
+                  <View style={styles.inputContainer}>
+                    <MaterialIcons name="date-range" size={19} color="#777" />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="2026-12-15"
+                      placeholderTextColor="#999"
+                      value={startDate}
+                      onChangeText={setStartDate}
+                      autoCapitalize="none"
+                    />
+                  </View>
+
+                  <Text style={styles.label}>End Date (optional, YYYY-MM-DD)</Text>
+                  <View style={styles.inputContainer}>
+                    <MaterialIcons name="date-range" size={19} color="#777" />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="2027-01-15"
+                      placeholderTextColor="#999"
+                      value={endDate}
+                      onChangeText={setEndDate}
+                      autoCapitalize="none"
+                    />
+                  </View>
+
                   <TouchableOpacity
                     style={styles.addScheduleButton}
                     onPress={openSchedulePopup}
@@ -976,6 +1149,11 @@ const AdminVenueManagement = ({navigation}) => {
                                 {item.time}
                               </Text>
                             </View>
+                            {(item.startDate || item.endDate) && (
+                              <Text style={{fontSize: 9, color: '#777', marginTop: 3}}>
+                                {item.startDate || '-'} → {item.endDate || '-'}
+                              </Text>
+                            )}
                           </View>
 
                           <TouchableOpacity
@@ -1019,8 +1197,8 @@ const AdminVenueManagement = ({navigation}) => {
 
                   <Text style={styles.saveButtonText}>
                     {savingRoom
-                      ? 'Saving Venue...'
-                      : 'Save Venue'}
+                      ? (editingRoomId ? 'Updating Room...' : 'Saving Venue...')
+                      : (editingRoomId ? 'Update Room' : 'Save Venue')}
                   </Text>
                 </TouchableOpacity>
 

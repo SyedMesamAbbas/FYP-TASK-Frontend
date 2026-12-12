@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -9,13 +10,19 @@ import {
   ActivityIndicator,
   Alert,
   StatusBar,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import { BASE_URL } from "../../config/api";
 
-// ── Sub-components ────────────────────────────────────────────────
+// =============================================
+// SUB COMPONENTS
+// =============================================
 
 const ProfileAvatar = ({ name, email }) => {
   const initials = name
@@ -30,23 +37,37 @@ const ProfileAvatar = ({ name, email }) => {
   return (
     <View style={styles.avatarCard}>
       <View style={styles.avatarHeaderBg} />
+
       <View style={styles.avatarContent}>
         <View style={styles.avatarWrapper}>
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitials}>{initials}</Text>
           </View>
+
           <View style={styles.verifiedBadge}>
             <Icon name="check" size={12} color="#FFFFFF" />
           </View>
         </View>
 
-        <Text style={styles.avatarName}>{name || "Tutor Profile"}</Text>
-        {email ? <Text style={styles.avatarEmail}>{email}</Text> : null}
+        <Text style={styles.avatarName}>
+          {name || "Tutor Profile"}
+        </Text>
+
+        {email ? (
+          <Text style={styles.avatarEmail}>{email}</Text>
+        ) : null}
 
         <View style={styles.badgeRow}>
           <View style={styles.roleBadge}>
-            <Icon name="verified-user" size={13} color={colors.primary || "#4F46E5"} />
-            <Text style={styles.roleBadgeText}>Verified Tutor</Text>
+            <Icon
+              name="verified-user"
+              size={13}
+              color={colors.primary || "#4F46E5"}
+            />
+
+            <Text style={styles.roleBadgeText}>
+              Verified Tutor
+            </Text>
           </View>
         </View>
       </View>
@@ -58,10 +79,16 @@ const InfoCard = ({ title, icon, children }) => (
   <View style={styles.card}>
     <View style={styles.cardHeader}>
       <View style={styles.cardIconWrap}>
-        <Icon name={icon} size={18} color={colors.primary || "#4F46E5"} />
+        <Icon
+          name={icon}
+          size={18}
+          color={colors.primary || "#4F46E5"}
+        />
       </View>
+
       <Text style={styles.cardTitle}>{title}</Text>
     </View>
+
     <View style={styles.cardBody}>{children}</View>
   </View>
 );
@@ -69,20 +96,91 @@ const InfoCard = ({ title, icon, children }) => (
 const ProfileField = ({ label, value, icon, isLast }) => (
   <View style={[styles.field, isLast && styles.fieldLast]}>
     <View style={styles.fieldIconWrap}>
-      <Icon name={icon} size={18} color={colors.primary || "#4F46E5"} />
+      <Icon
+        name={icon}
+        size={18}
+        color={colors.primary || "#4F46E5"}
+      />
     </View>
+
     <View style={styles.fieldTextGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <Text style={styles.fieldValue}>{value || "Not Specified"}</Text>
+
+      <Text style={styles.fieldValue}>
+        {value !== null && value !== undefined && value !== ""
+          ? String(value)
+          : "Not Specified"}
+      </Text>
     </View>
   </View>
 );
 
-// ── Main Screen ───────────────────────────────────────────────────
+// =============================================
+// EDITABLE PROFILE FIELD
+// =============================================
+
+const EditableField = ({
+  label,
+  icon,
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType = "default",
+  isLast = false,
+  editable = true,
+}) => (
+  <View style={[styles.editField, isLast && styles.fieldLast]}>
+    <View style={styles.fieldIconWrap}>
+      <Icon
+        name={icon}
+        size={18}
+        color={colors.primary || "#4F46E5"}
+      />
+    </View>
+
+    <View style={styles.editFieldContent}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+
+      <TextInput
+        style={[
+          styles.input,
+          !editable && styles.disabledInput,
+        ]}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder || `Enter ${label}`}
+        placeholderTextColor="#94A3B8"
+        keyboardType={keyboardType}
+        editable={editable}
+        autoCapitalize="words"
+      />
+    </View>
+  </View>
+);
+
+// =============================================
+// MAIN SCREEN
+// =============================================
 
 const TutorProfile = ({ navigation }) => {
   const [profile, setProfile] = useState(null);
+
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Editable profile states
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [cnic, setCnic] = useState("");
+  const [experience, setExperience] = useState("");
+  const [qualification, setQualification] = useState("");
+  const [radius, setRadius] = useState("");
+
+  // =============================================
+  // FETCH PROFILE
+  // =============================================
 
   useEffect(() => {
     fetchProfile();
@@ -91,28 +189,62 @@ const TutorProfile = ({ navigation }) => {
   const fetchProfile = async () => {
     try {
       setLoading(true);
+
       const token = await AsyncStorage.getItem("token");
+
       if (!token) {
         Alert.alert("Error", "User not logged in");
         return;
       }
 
-      const response = await fetch(`${BASE_URL}/Tutor/my-profile`, {
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(
+        `${BASE_URL}/Tutor/my-profile`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       const text = await response.text();
+
       let data = {};
+
       try {
         data = text ? JSON.parse(text) : {};
-      } catch {}
-
-      if (response.ok) {
-        setProfile(data);
-      } else {
-        Alert.alert("Error", data.message || "Failed to load profile");
+      } catch {
+        data = {};
       }
+
+      if (!response.ok) {
+        Alert.alert(
+          "Error",
+          data.message || "Failed to load profile"
+        );
+        return;
+      }
+
+      setProfile(data);
+
+      // Populate editable fields
+      setFullName(data.full_name || "");
+      setPhone(data.phone || "");
+      setCnic(data.cnic || "");
+      setExperience(
+        data.experience !== null &&
+        data.experience !== undefined
+          ? String(data.experience)
+          : ""
+      );
+      setQualification(data.qualification || "");
+      setRadius(
+        data.radius !== null &&
+        data.radius !== undefined
+          ? String(data.radius)
+          : ""
+      );
+
     } catch (error) {
       Alert.alert("Error", error.message);
     } finally {
@@ -120,104 +252,597 @@ const TutorProfile = ({ navigation }) => {
     }
   };
 
+  // =============================================
+  // START EDITING
+  // =============================================
+
+  const handleEdit = () => {
+    if (!profile) return;
+
+    setFullName(profile.full_name || "");
+    setPhone(profile.phone || "");
+    setCnic(profile.cnic || "");
+
+    setExperience(
+      profile.experience !== null &&
+      profile.experience !== undefined
+        ? String(profile.experience)
+        : ""
+    );
+
+    setQualification(profile.qualification || "");
+
+    setRadius(
+      profile.radius !== null &&
+      profile.radius !== undefined
+        ? String(profile.radius)
+        : ""
+    );
+
+    setIsEditing(true);
+  };
+
+  // =============================================
+  // CANCEL EDITING
+  // =============================================
+
+  const handleCancel = () => {
+    Alert.alert(
+      "Discard Changes",
+      "Are you sure you want to discard your changes?",
+      [
+        {
+          text: "Continue Editing",
+          style: "cancel",
+        },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: () => {
+            setIsEditing(false);
+            handleEditReset();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleEditReset = () => {
+    setFullName(profile?.full_name || "");
+    setPhone(profile?.phone || "");
+    setCnic(profile?.cnic || "");
+
+    setExperience(
+      profile?.experience !== null &&
+      profile?.experience !== undefined
+        ? String(profile.experience)
+        : ""
+    );
+
+    setQualification(profile?.qualification || "");
+
+    setRadius(
+      profile?.radius !== null &&
+      profile?.radius !== undefined
+        ? String(profile.radius)
+        : ""
+    );
+  };
+
+  // =============================================
+  // SAVE PROFILE
+  // PUT /Tutor/edit-profile
+  // =============================================
+
+  const handleSaveProfile = async () => {
+    // Required field validation
+    if (!fullName.trim()) {
+      Alert.alert("Validation Error", "Full name is required");
+      return;
+    }
+
+    if (!phone.trim()) {
+      Alert.alert("Validation Error", "Phone number is required");
+      return;
+    }
+
+    // Validate numeric values
+    if (
+      experience.trim() !== "" &&
+      (
+        !Number.isFinite(Number(experience)) ||
+        Number(experience) < 0
+      )
+    ) {
+      Alert.alert(
+        "Validation Error",
+        "Please enter a valid teaching experience"
+      );
+      return;
+    }
+
+    if (
+      radius.trim() !== "" &&
+      (
+        !Number.isFinite(Number(radius)) ||
+        Number(radius) < 0
+      )
+    ) {
+      Alert.alert(
+        "Validation Error",
+        "Please enter a valid service radius"
+      );
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const token = await AsyncStorage.getItem("token");
+
+      if (!token) {
+        Alert.alert("Error", "User not logged in");
+        return;
+      }
+
+      // Backend DTO properties
+      const requestBody = {
+        FullName: fullName.trim(),
+        Phone: phone.trim(),
+        Cnic: cnic.trim() || null,
+        Experience:
+          experience.trim() === ""
+            ? null
+            : Number(experience),
+        Qualification: qualification.trim(),
+        Radius:
+          radius.trim() === ""
+            ? null
+            : Number(radius),
+      };
+
+      const response = await fetch(
+        `${BASE_URL}/Tutor/edit-profile`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(requestBody),
+        }
+      );
+
+      const text = await response.text();
+
+      let data = {};
+
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = {};
+      }
+
+      if (!response.ok) {
+        Alert.alert(
+          "Update Failed",
+          data.message ||
+            data.error ||
+            "Unable to update tutor profile"
+        );
+        return;
+      }
+
+      // Update local profile using backend response
+      const updatedProfile = {
+        ...profile,
+        full_name: data.full_name ?? fullName.trim(),
+        email: data.email ?? profile?.email,
+        cnic: data.cnic ?? profile?.cnic,
+        phone: data.phone ?? phone.trim(),
+        experience: data.experience ?? (
+          experience.trim() === ""
+            ? null
+            : Number(experience)
+        ),
+        qualification:
+          data.qualification ?? qualification.trim(),
+        radius: data.radius ?? (
+          radius.trim() === ""
+            ? null
+            : Number(radius)
+        ),
+      };
+
+      setProfile(updatedProfile);
+
+      // Refresh editable fields from updated data
+      setFullName(updatedProfile.full_name || "");
+      setPhone(updatedProfile.phone || "");
+      setCnic(updatedProfile.cnic || "");
+      setExperience(
+        updatedProfile.experience != null
+          ? String(updatedProfile.experience)
+          : ""
+      );
+      setQualification(
+        updatedProfile.qualification || ""
+      );
+      setRadius(
+        updatedProfile.radius != null
+          ? String(updatedProfile.radius)
+          : ""
+      );
+
+      setIsEditing(false);
+
+      Alert.alert(
+        "Success",
+        data.message || "Tutor profile updated successfully"
+      );
+
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        error.message || "Something went wrong"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // =============================================
+  // LOADING SCREEN
+  // =============================================
+
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        <ActivityIndicator size="large" color={colors.primary || "#4F46E5"} />
-        <Text style={styles.loadingText}>Loading profile details...</Text>
+        <StatusBar
+          barStyle="dark-content"
+          backgroundColor="#FFFFFF"
+        />
+
+        <ActivityIndicator
+          size="large"
+          color={colors.primary || "#4F46E5"}
+        />
+
+        <Text style={styles.loadingText}>
+          Loading profile details...
+        </Text>
       </SafeAreaView>
     );
   }
 
+  // =============================================
+  // MAIN UI
+  // =============================================
+
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#FFFFFF"
+      />
 
-      {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Icon name="arrow-back" size={20} color="#1E293B" />
-        </TouchableOpacity>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
 
-        <View style={styles.headerCenter}>
-          <View style={styles.headerLogoWrap}>
-            <Icon name="school" size={16} color="#FFFFFF" />
+        {/* HEADER */}
+
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+            hitSlop={{
+              top: 10,
+              bottom: 10,
+              left: 10,
+              right: 10,
+            }}
+          >
+            <Icon
+              name="arrow-back"
+              size={20}
+              color="#1E293B"
+            />
+          </TouchableOpacity>
+
+          <View style={styles.headerCenter}>
+            <View style={styles.headerLogoWrap}>
+              <Icon
+                name="school"
+                size={16}
+                color="#FFFFFF"
+              />
+            </View>
+
+            <Text style={styles.headerTitle}>
+              House of Tutor
+            </Text>
           </View>
-          <Text style={styles.headerTitle}>House of Tutor</Text>
+
+          <View style={{ width: 36 }} />
         </View>
 
-        <View style={{ width: 36 }} />
-      </View>
+        {/* CONTENT */}
 
-      {/* CONTENT */}
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* AVATAR HERO CARD */}
-        <ProfileAvatar name={profile?.full_name} email={profile?.email} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
 
-        {/* PERSONAL INFO CARD */}
-        <InfoCard title="Personal Information" icon="badge">
-          <ProfileField
-            label="Full Name"
-            value={profile?.full_name}
-            icon="person"
-          />
-          <ProfileField
-            label="E-mail Address"
-            value={profile?.email}
-            icon="email"
-          />
-          <ProfileField
-            label="Contact Number"
-            value={profile?.phone}
-            icon="phone"
-          />
-          <ProfileField
-            label="CNIC / ID Number"
-            value={profile?.cnic}
-            icon="credit-card"
-            isLast
-          />
-        </InfoCard>
+          {/* AVATAR CARD */}
 
-        {/* PROFESSIONAL INFO CARD */}
-        <InfoCard title="Professional Details" icon="workspace-premium">
-          <ProfileField
-            label="Highest Qualification"
-            value={profile?.qualification}
-            icon="school"
+          <ProfileAvatar
+            name={profile?.full_name}
+            email={profile?.email}
           />
-          <ProfileField
-            label="Teaching Experience"
-            value={
-              profile?.experience ? `${profile.experience} Years` : null
-            }
-            icon="work"
-          />
-          <ProfileField
-            label="Service Radius"
-            value={profile?.radius ? `${profile.radius} KM` : null}
-            icon="place"
-            isLast
-          />
-        </InfoCard>
-      </ScrollView>
+
+          {/* EDIT / CANCEL BUTTONS */}
+
+          {!isEditing ? (
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={handleEdit}
+              activeOpacity={0.8}
+            >
+              <Icon
+                name="edit"
+                size={19}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.editButtonText}>
+                Edit Profile
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.actionButtons}>
+
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={handleCancel}
+                disabled={saving}
+                activeOpacity={0.8}
+              >
+                <Icon
+                  name="close"
+                  size={19}
+                  color="#475569"
+                />
+
+                <Text style={styles.cancelButtonText}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveButton,
+                  saving && styles.disabledButton,
+                ]}
+                onPress={handleSaveProfile}
+                disabled={saving}
+                activeOpacity={0.8}
+              >
+                {saving ? (
+                  <ActivityIndicator
+                    size="small"
+                    color="#FFFFFF"
+                  />
+                ) : (
+                  <Icon
+                    name="save"
+                    size={19}
+                    color="#FFFFFF"
+                  />
+                )}
+
+                <Text style={styles.saveButtonText}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </Text>
+              </TouchableOpacity>
+
+            </View>
+          )}
+
+          {/* PERSONAL INFORMATION */}
+
+          <InfoCard
+            title="Personal Information"
+            icon="badge"
+          >
+
+            {isEditing ? (
+              <>
+                <EditableField
+                  label="Full Name"
+                  icon="person"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  placeholder="Enter full name"
+                />
+
+                <EditableField
+                  label="E-mail Address"
+                  icon="email"
+                  value={profile?.email || ""}
+                  editable={false}
+                  isLast
+                />
+
+                <EditableField
+                  label="Contact Number"
+                  icon="phone"
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="Enter phone number"
+                  keyboardType="phone-pad"
+                />
+
+                <EditableField
+                  label="CNIC / ID Number"
+                  icon="credit-card"
+                  value={cnic}
+                  onChangeText={setCnic}
+                  placeholder="Enter CNIC"
+                  keyboardType="numeric"
+                  isLast
+                />
+              </>
+            ) : (
+              <>
+                <ProfileField
+                  label="Full Name"
+                  value={profile?.full_name}
+                  icon="person"
+                />
+
+                <ProfileField
+                  label="E-mail Address"
+                  value={profile?.email}
+                  icon="email"
+                />
+
+                <ProfileField
+                  label="Contact Number"
+                  value={profile?.phone}
+                  icon="phone"
+                />
+
+                <ProfileField
+                  label="CNIC / ID Number"
+                  value={profile?.cnic}
+                  icon="credit-card"
+                  isLast
+                />
+              </>
+            )}
+
+          </InfoCard>
+
+          {/* PROFESSIONAL INFORMATION */}
+
+          <InfoCard
+            title="Professional Details"
+            icon="workspace-premium"
+          >
+
+            {isEditing ? (
+              <>
+                <EditableField
+                  label="Highest Qualification"
+                  icon="school"
+                  value={qualification}
+                  onChangeText={setQualification}
+                  placeholder="Enter qualification"
+                />
+
+                <EditableField
+                  label="Teaching Experience (Years)"
+                  icon="work"
+                  value={experience}
+                  onChangeText={setExperience}
+                  placeholder="Enter experience"
+                  keyboardType="decimal-pad"
+                />
+
+                <EditableField
+                  label="Service Radius (KM)"
+                  icon="place"
+                  value={radius}
+                  onChangeText={setRadius}
+                  placeholder="Enter service radius"
+                  keyboardType="decimal-pad"
+                  isLast
+                />
+              </>
+            ) : (
+              <>
+                <ProfileField
+                  label="Highest Qualification"
+                  value={profile?.qualification}
+                  icon="school"
+                />
+
+                <ProfileField
+                  label="Teaching Experience"
+                  value={
+                    profile?.experience !== null &&
+                    profile?.experience !== undefined
+                      ? `${profile.experience} Years`
+                      : null
+                  }
+                  icon="work"
+                />
+
+                <ProfileField
+                  label="Service Radius"
+                  value={
+                    profile?.radius !== null &&
+                    profile?.radius !== undefined
+                      ? `${profile.radius} KM`
+                      : null
+                  }
+                  icon="place"
+                  isLast
+                />
+              </>
+            )}
+
+          </InfoCard>
+
+          {/* BOTTOM SAVE BUTTON */}
+
+          {isEditing && (
+            <TouchableOpacity
+              style={[
+                styles.bottomSaveButton,
+                saving && styles.disabledButton,
+              ]}
+              onPress={handleSaveProfile}
+              disabled={saving}
+              activeOpacity={0.8}
+            >
+              {saving ? (
+                <ActivityIndicator
+                  size="small"
+                  color="#FFFFFF"
+                />
+              ) : (
+                <Icon
+                  name="check-circle"
+                  size={20}
+                  color="#FFFFFF"
+                />
+              )}
+
+              <Text style={styles.saveButtonText}>
+                {saving ? "Updating Profile..." : "Update Profile"}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 export default TutorProfile;
 
-// ── Styles ────────────────────────────────────────────────────────
+// =============================================
+// STYLES
+// =============================================
 
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
@@ -229,6 +854,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#F8FAFC",
   },
+
   loadingText: {
     marginTop: 12,
     fontSize: 14,
@@ -236,7 +862,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  /* HEADER */
+  // HEADER
+
   header: {
     height: 56,
     flexDirection: "row",
@@ -247,6 +874,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
+
   backBtn: {
     width: 36,
     height: 36,
@@ -257,19 +885,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
   headerCenter: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
+
   headerLogoWrap: {
     width: 28,
     height: 28,
     borderRadius: 8,
     backgroundColor: colors.primary || "#4F46E5",
     alignItems: "center",
-    justifyscontent: "center",
+    justifyContent: "center",
   },
+
   headerTitle: {
     fontSize: 16,
     fontWeight: "700",
@@ -277,14 +908,16 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
 
-  /* CONTENT */
+  // CONTENT
+
   content: {
     padding: 16,
     paddingBottom: 32,
     gap: 16,
   },
 
-  /* AVATAR HERO CARD */
+  // AVATAR
+
   avatarCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
@@ -297,20 +930,24 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+
   avatarHeaderBg: {
     height: 60,
     backgroundColor: (colors.primary || "#4F46E5") + "12",
   },
+
   avatarContent: {
     alignItems: "center",
     marginTop: -36,
     paddingBottom: 20,
     paddingHorizontal: 16,
   },
+
   avatarWrapper: {
     position: "relative",
     marginBottom: 10,
   },
+
   avatarCircle: {
     width: 76,
     height: 76,
@@ -319,18 +956,20 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: "#FFFFFF",
     alignItems: "center",
-    justifycontent: "center",
+    justifyContent: "center",
     shadowColor: "#0F172A",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
+
   avatarInitials: {
     fontSize: 26,
     fontWeight: "800",
     color: "#FFFFFF",
   },
+
   verifiedBadge: {
     position: "absolute",
     bottom: 2,
@@ -342,23 +981,27 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#FFFFFF",
     alignItems: "center",
-    justifycontent: "center",
+    justifyContent: "center",
   },
+
   avatarName: {
     fontSize: 18,
     fontWeight: "800",
     color: "#0F172A",
     letterSpacing: -0.2,
   },
+
   avatarEmail: {
     fontSize: 13,
     color: "#64748B",
     marginTop: 2,
     fontWeight: "500",
   },
+
   badgeRow: {
     marginTop: 12,
   },
+
   roleBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -370,13 +1013,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: (colors.primary || "#4F46E5") + "25",
   },
+
   roleBadgeText: {
     fontSize: 12,
     fontWeight: "700",
     color: colors.primary || "#4F46E5",
   },
 
-  /* CARD */
+  // CARDS
+
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
@@ -389,6 +1034,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -399,24 +1045,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
+
   cardIconWrap: {
     width: 30,
     height: 30,
     borderRadius: 8,
     backgroundColor: (colors.primary || "#4F46E5") + "15",
     alignItems: "center",
-    justifycontent: "center",
+    justifyContent: "center",
   },
+
   cardTitle: {
     fontSize: 15,
     fontWeight: "700",
     color: "#0F172A",
   },
+
   cardBody: {
     paddingHorizontal: 16,
   },
 
-  /* FIELD */
+  // VIEW FIELDS
+
   field: {
     flexDirection: "row",
     alignItems: "center",
@@ -424,9 +1074,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
+
   fieldLast: {
     borderBottomWidth: 0,
   },
+
   fieldIconWrap: {
     width: 32,
     height: 32,
@@ -435,12 +1087,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
     alignItems: "center",
-    justifycontent: "center",
+    justifyContent: "center",
     marginRight: 12,
   },
+
   fieldTextGroup: {
     flex: 1,
   },
+
   fieldLabel: {
     fontSize: 10,
     fontWeight: "700",
@@ -449,9 +1103,118 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 2,
   },
+
   fieldValue: {
     fontSize: 14,
     fontWeight: "600",
     color: "#1E293B",
   },
+
+  // EDIT FIELDS
+
+  editField: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+
+  editFieldContent: {
+    flex: 1,
+  },
+
+  input: {
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#1E293B",
+    backgroundColor: "#FFFFFF",
+  },
+
+  disabledInput: {
+    backgroundColor: "#F1F5F9",
+    color: "#94A3B8",
+  },
+
+  // BUTTONS
+
+  editButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    backgroundColor: colors.primary || "#4F46E5",
+    paddingVertical: 14,
+    borderRadius: 12,
+    elevation: 2,
+  },
+
+  editButtonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+
+  actionButtons: {
+    flexDirection: "row",
+    gap: 12,
+  },
+
+  cancelButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: "#E2E8F0",
+  },
+
+  cancelButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#475569",
+  },
+
+  saveButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: colors.primary || "#4F46E5",
+  },
+
+  saveButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
+  bottomSaveButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    paddingVertical: 15,
+    borderRadius: 12,
+    backgroundColor: colors.primary || "#4F46E5",
+    marginTop: 2,
+    marginBottom: 10,
+    elevation: 2,
+  },
+
+  disabledButton: {
+    opacity: 0.6,
+  },
+
 });

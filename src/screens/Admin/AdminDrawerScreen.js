@@ -44,7 +44,8 @@ const primaryMenuItems = [
   { id: "3", title: "Feedback", icon: "rate-review", screen: "Feedback", badge: null },
   { id: "4", title: "Blocked Student", icon: "person-off", screen: "AdminBlockedStudent", badge: null },
   { id: "5", title: "Venue Management", icon: "location-on", screen: "AdminVenueManagement" },
-  // { id: "4", title: "Tutor Courses", icon: "book", screen: "AdminTutorCourses" },
+  { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorPendingCourse", badge: null },
+  // { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorCourses" },
 ];
 
 const AdminDrawerScreen = ({ navigation }) => {
