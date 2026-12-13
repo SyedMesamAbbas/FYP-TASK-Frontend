@@ -8,8 +8,11 @@ CREATE TABLE Users (
     phone VARCHAR(20),
     cnic VARCHAR(20),
     password VARCHAR(100),
-    role VARCHAR(20) CHECK (role IN ('Student', 'Tutor', 'Admin','Parent'))
+    role VARCHAR(20) CHECK (role IN ('Student', 'Tutor', 'Admin','Parent')),
+    account_status VARCHAR(20) NOT NULL CONSTRAINT DF_Users_AccountStatus DEFAULT ('Active') CHECK (account_status IN ('Pending', 'Active', 'Blocked', 'Rejected')),
+    account_status_changed_at DATETIME2(0) NOT NULL CONSTRAINT DF_Users_AccountStatusChangedAt DEFAULT (SYSUTCDATETIME()),
 );
+
 
 CREATE TABLE Tutor (
     tutor_id INT PRIMARY KEY IDENTITY(1,1),
@@ -140,8 +143,10 @@ CREATE TABLE Student_Course (
     selected_total_classes INT NULL,
 
     PRIMARY KEY (student_id, course_id),
-    FOREIGN KEY (course_id) REFERENCES Course(course_id)
+    FOREIGN KEY (course_id) REFERENCES Course(course_id),
+    FOREIGN KEY (student_id) REFERENCES dbo.Student(student_id),
 );
+
 
 CREATE TABLE Request (
     request_id INT PRIMARY KEY IDENTITY(1,1),
@@ -691,6 +696,35 @@ CREATE TABLE Request_Slot
 );
 
 
+CREATE TABLE Account_Restore_Request
+(
+    restore_request_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    request_message NVARCHAR(1000) NULL,
+
+    request_status VARCHAR(20) NOT NULL
+        CONSTRAINT DF_RestoreRequest_Status DEFAULT ('Pending'),
+
+    requested_at DATETIME2(0) NOT NULL
+        CONSTRAINT DF_RestoreRequest_RequestedAt DEFAULT (SYSUTCDATETIME()),
+
+    reviewed_by_user_id INT NULL,
+    reviewed_at DATETIME2(0) NULL,
+    admin_remarks NVARCHAR(1000) NULL,
+
+    CONSTRAINT CK_RestoreRequest_Status
+        CHECK (request_status IN ('Pending', 'Approved', 'Rejected')),
+
+    CONSTRAINT FK_RestoreRequest_User
+        FOREIGN KEY (user_id) REFERENCES dbo.Users(user_id),
+
+    CONSTRAINT FK_RestoreRequest_Reviewer
+        FOREIGN KEY (reviewed_by_user_id) REFERENCES dbo.Users(user_id)
+);
+CREATE UNIQUE INDEX UX_RestoreRequest_OnePendingPerUser
+ON Account_Restore_Request(user_id)
+WHERE request_status = 'Pending';
+
 -- ==========================================
 -- 11. USEFUL SEARCH INDEXES
 -- ==========================================
@@ -899,13 +933,24 @@ Update Request set Time='10:00-11:00 am' where request_id in (3037,3038)
 Update Course set is_programming=1 where course_id=8
 
 
+ALTER TABLE dbo.Users
+ADD account_status VARCHAR(20) NOT NULL
+    CONSTRAINT DF_Users_AccountStatus DEFAULT ('Active');
+
+ALTER TABLE dbo.Users
+ADD CONSTRAINT CK_Users_AccountStatus
+    CHECK (account_status IN ('Pending', 'Active', 'Blocked', 'Rejected'));
+
+ALTER TABLE dbo.Users
+ADD account_status_changed_at DATETIME2(0) NOT NULL
+    CONSTRAINT DF_Users_AccountStatusChangedAt DEFAULT (SYSUTCDATETIME());
 
 
 
 
 
-
-Select * from Course
+ALTER TABLE dbo.Student_Course
+ADD CONSTRAINT FK_StudentCourse_Student FOREIGN KEY (student_id) REFERENCES dbo.Student(student_id);
 
 
 

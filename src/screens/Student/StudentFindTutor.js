@@ -20,7 +20,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import colors from "../utils/colors";
-import { BASE_URL } from "../../config/api";
+import {BASE_URL, apiFetch} from "../../config/api";
 
 const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
 
@@ -164,7 +164,7 @@ const StudentFindTutor = ({ navigation, route }) => {
 
       console.log("SEARCH VISITING TUTORS:", url);
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           Accept: "application/json",
@@ -715,7 +715,7 @@ const sendRequest = async () => {
 
     setRequestLoading(true);
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${BASE_URL}/Student/create-request`,
       {
         method: "POST",
@@ -2452,38 +2452,6 @@ export default StudentFindTutor;
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // import React, { useEffect, useMemo, useState } from "react";
 // import {
 //   View,
@@ -2573,6 +2541,20 @@ export default StudentFindTutor;
 //     useState("Weeks");
 
 //   const planType = params.planType;
+
+//   // Number of weekly slots each tutor must be selected
+//   // for (1 / 2 / 4 according to the enrolled course
+//   // plan). Initialized from the previous screen and
+//   // refreshed from the search API response.
+//   const [requiredSlots, setRequiredSlots] = useState(
+//     Number(params.planClassesPerWeek) > 0
+//       ? Number(params.planClassesPerWeek)
+//       : 1
+//   );
+
+//   const [planTypeState, setPlanTypeState] = useState(
+//     params.planType || "Normal"
+//   );
 
 //   // =====================================================
 //   // FETCH VISITING TUTORS
@@ -2668,6 +2650,19 @@ export default StudentFindTutor;
 //       setTutorsData(
 //         Array.isArray(data?.tutors) ? data.tutors : []
 //       );
+
+//       // Plan requirement returned by the backend
+//       // (authoritative source of truth).
+
+//       if (Number(data?.required_slots_per_week) > 0) {
+//         setRequiredSlots(
+//           Number(data.required_slots_per_week)
+//         );
+//       }
+
+//       if (data?.plan_type) {
+//         setPlanTypeState(data.plan_type);
+//       }
 //     } catch (error) {
 //       console.log("FETCH TUTORS ERROR:", error);
 //       setTutorsData([]);
@@ -2725,11 +2720,41 @@ export default StudentFindTutor;
 //       (tutor) => Number(tutor.tutor_id) === Number(tutorId)
 //     );
 
+//   const getTutorSelectedSlots = (tutorId) => {
+//     const tutor = selectedTutors.find(
+//       (tutor) => Number(tutor.tutor_id) === Number(tutorId)
+//     );
+
+//     return tutor?.slots || [];
+//   };
+
+//   const isSlotSelected = (tutorId, day, time) =>
+//     getTutorSelectedSlots(tutorId).some(
+//       (slot) =>
+//         String(slot.day || "").trim() ===
+//           String(day || "").trim() &&
+//         String(slot.time || "").trim() ===
+//           String(time || "").trim()
+//     );
+
 //   const clearSelectedTutors = () => {
 //     setSelectedTutors([]);
 //     setSelectedRequestDay("");
 //     setSelectedRequestTime("");
 //     setRequestModal(false);
+//   };
+
+//   // Removes a tutor and ALL their selected slots
+//   // (used by the request modal's remove button).
+//   const removeTutorCompletely = (tutorId) => {
+//     const remaining = selectedTutors.filter(
+//       (tutor) => Number(tutor.tutor_id) !== Number(tutorId)
+//     );
+
+//     setSelectedTutors(remaining);
+
+//     setSelectedRequestDay(remaining[0]?.slots?.[0]?.day || "");
+//     setSelectedRequestTime(remaining[0]?.slots?.[0]?.time || "");
 //   };
 
 
@@ -2752,21 +2777,14 @@ export default StudentFindTutor;
 //     return;
 //   }
 
-//   if (isTutorSelected(tutorId)) {
-//     const updated = selectedTutors.filter(
-//       (tutor) => Number(tutor.tutor_id) !== tutorId
+//   const itemDay = String(item?.day || "").trim();
+//   const itemTime = String(item?.time || "").trim();
+
+//   if (!itemDay || !itemTime) {
+//     Alert.alert(
+//       "Invalid Schedule",
+//       "Tutor day or time is missing."
 //     );
-
-//     setSelectedTutors(updated);
-
-//     // Keep the first selected tutor's schedule for compatibility
-//     setSelectedRequestDay(updated[0]?.day || "");
-//     setSelectedRequestTime(updated[0]?.time || "");
-
-//     if (updated.length === 0) {
-//       setRequestModal(false);
-//     }
-
 //     return;
 //   }
 
@@ -2779,16 +2797,76 @@ export default StudentFindTutor;
 //     return;
 //   }
 
-//   const itemDay = String(item?.day || "").trim();
-//   const itemTime = String(item?.time || "").trim();
+//   const alreadySelected = isTutorSelected(tutorId);
 
-//   if (!itemDay || !itemTime) {
-//     Alert.alert(
-//       "Invalid Schedule",
-//       "Tutor day or time is missing."
-//     );
+//   // =========================================
+//   // CASE 1: SLOT ALREADY SELECTED -> REMOVE IT
+//   // =========================================
+
+//   if (alreadySelected && isSlotSelected(tutorId, itemDay, itemTime)) {
+//     const remaining = selectedTutors
+//       .map((tutor) =>
+//         Number(tutor.tutor_id) === tutorId
+//           ? {
+//               ...tutor,
+//               slots: tutor.slots.filter(
+//                 (slot) =>
+//                   String(slot.day || "").trim() !== itemDay ||
+//                   String(slot.time || "").trim() !== itemTime
+//               ),
+//             }
+//           : tutor
+//       )
+//       .filter((tutor) => (tutor.slots || []).length > 0);
+
+//     setSelectedTutors(remaining);
+
+//     // Keep first tutor schedule for compatibility
+//     setSelectedRequestDay(remaining[0]?.slots?.[0]?.day || "");
+//     setSelectedRequestTime(remaining[0]?.slots?.[0]?.time || "");
+
+//     if (remaining.length === 0) {
+//       setRequestModal(false);
+//     }
+
 //     return;
 //   }
+
+//   // ==================================================
+//   // CASE 2: TUTOR SELECTED, NEW SLOT -> RESPECT PLAN LIMIT
+//   // ==================================================
+
+//   if (alreadySelected) {
+//     const currentSlots = getTutorSelectedSlots(tutorId);
+
+//     if (currentSlots.length >= requiredSlots) {
+//       Alert.alert(
+//         "Plan Limit Reached",
+//         `Your plan allows exactly ${requiredSlots} slot(s) per week for this tutor. Remove a selected slot first to choose a different one.`
+//       );
+//       return;
+//     }
+
+//     setSelectedTutors((previous) =>
+//       previous.map((tutor) =>
+//         Number(tutor.tutor_id) === tutorId
+//           ? {
+//               ...tutor,
+//               slots: [
+//                 ...tutor.slots,
+//                 { day: itemDay, time: itemTime },
+//               ],
+//             }
+//           : tutor
+//       )
+//     );
+
+//     return;
+//   }
+
+//   // ==================================================
+//   // CASE 3: TUTOR NOT SELECTED YET -> SELECT WITH THIS SLOT
+//   // ==================================================
 
 //   const selectedTutor = {
 //     tutor_id: tutorId,
@@ -2805,9 +2883,9 @@ export default StudentFindTutor;
 //     previous_teachers: getPreviousTeachers(item),
 //     programming_languages: getProgrammingLanguages(item),
 
-//     // Individual tutor schedule
-//     day: itemDay,
-//     time: itemTime,
+//     // ALL weekly slots selected for this tutor.
+//     // More slots are added by tapping other slot cards.
+//     slots: [{ day: itemDay, time: itemTime }],
 
 //     is_available: item?.is_available !== false,
 //   };
@@ -2816,8 +2894,8 @@ export default StudentFindTutor;
 //     const updated = [...previous, selectedTutor];
 
 //     // Keep first tutor schedule for compatibility
-//     setSelectedRequestDay(updated[0]?.day || "");
-//     setSelectedRequestTime(updated[0]?.time || "");
+//     setSelectedRequestDay(updated[0]?.slots?.[0]?.day || "");
+//     setSelectedRequestTime(updated[0]?.slots?.[0]?.time || "");
 
 //     return updated;
 //   });
@@ -2841,14 +2919,19 @@ export default StudentFindTutor;
 //   const invalidTutor = selectedTutors.find(
 //     (tutor) =>
 //       !tutor.tutor_id ||
-//       !String(tutor.day || "").trim() ||
-//       !String(tutor.time || "").trim()
+//       !Array.isArray(tutor.slots) ||
+//       tutor.slots.length !== requiredSlots ||
+//       tutor.slots.some(
+//         (slot) =>
+//           !String(slot?.day || "").trim() ||
+//           !String(slot?.time || "").trim()
+//       )
 //   );
 
 //   if (invalidTutor) {
 //     Alert.alert(
-//       "Missing Schedule",
-//       `Schedule is missing for ${invalidTutor.tutor_name || "a selected tutor"}.`
+//       "Missing Slots",
+//       `Your plan requires exactly ${requiredSlots} slot(s) per week for ${invalidTutor.tutor_name || "each tutor"}. Currently selected: ${(invalidTutor.slots || []).length}.`
 //     );
 //     return;
 //   }
@@ -2936,19 +3019,26 @@ export default StudentFindTutor;
 //     }
 
 //     // STEP 2: Validate individual tutor schedules
+//     // (each tutor must carry exactly the number of
+//     // weekly slots required by the enrolled plan)
 
 //     const invalidTutor = selectedTutors.find(
 //       (tutor) =>
 //         !Number.isInteger(Number(tutor.tutor_id)) ||
 //         Number(tutor.tutor_id) <= 0 ||
-//         !String(tutor.day || "").trim() ||
-//         !String(tutor.time || "").trim()
+//         !Array.isArray(tutor.slots) ||
+//         tutor.slots.length !== requiredSlots ||
+//         tutor.slots.some(
+//           (slot) =>
+//             !String(slot?.day || "").trim() ||
+//             !String(slot?.time || "").trim()
+//         )
 //     );
 
 //     if (invalidTutor) {
 //       Alert.alert(
 //         "Invalid Schedule",
-//         `Day or time is missing for ${invalidTutor.tutor_name || "a selected tutor"}.`
+//         `Exactly ${requiredSlots} slot(s) per week are required for ${invalidTutor.tutor_name || "a selected tutor"}.`
 //       );
 //       return;
 //     }
@@ -3019,8 +3109,16 @@ export default StudentFindTutor;
 
 //       tutorRequests.push({
 //         tutor_id: tutorId,
-//         day: String(tutor.day).trim(),
-//         time: String(tutor.time).trim(),
+
+//         // Primary slot = first selected slot
+//         day: String(tutor.slots[0].day).trim(),
+//         time: String(tutor.slots[0].time).trim(),
+
+//         // ALL weekly slots selected for this tutor
+//         slots: tutor.slots.map((slot) => ({
+//           day: String(slot.day).trim(),
+//           time: String(slot.time).trim(),
+//         })),
 //       });
 //     }
 
@@ -3164,6 +3262,13 @@ export default StudentFindTutor;
 //             `\nDay: ${tutor.day}` +
 //             `\nTime: ${tutor.time}` +
 //             `\nStatus: ${tutor.status}`;
+
+//           if (Array.isArray(tutor.slots)) {
+//             tutor.slots.forEach((slot, slotIndex) => {
+//               successMessage +=
+//                 `\nSlot ${slotIndex + 1}: ${slot.day} · ${slot.time}`;
+//             });
+//           }
 //         });
 //       }
 
@@ -3536,6 +3641,16 @@ export default StudentFindTutor;
 //     const unavailable = item?.is_available === false;
 //     const selected = isTutorSelected(item?.tutor_id);
 
+//     const tutorSelectedSlots = getTutorSelectedSlots(
+//       item?.tutor_id
+//     );
+
+//     const slotSelected = isSlotSelected(
+//       item?.tutor_id,
+//       item?.day,
+//       item?.time
+//     );
+
 //     return (
 //       <View
 //         style={[
@@ -3569,9 +3684,9 @@ export default StudentFindTutor;
 //           </View>
 
 //           <Icon
-//             name={selected ? "check-circle" : "radio-button-unchecked"}
+//             name={slotSelected ? "check-circle" : "radio-button-unchecked"}
 //             size={25}
-//             color={selected ? PRIMARY_COLOR : "#CBD5E1"}
+//             color={slotSelected ? PRIMARY_COLOR : "#CBD5E1"}
 //           />
 //         </View>
 
@@ -3614,6 +3729,21 @@ export default StudentFindTutor;
 //         {renderPreviousTeachers(item)}
 //         {renderProgrammingLanguages(item)}
 
+//         {selected && (
+//           <View style={styles.planProgressRow}>
+//             <Icon
+//               name="event-available"
+//               size={16}
+//               color={PRIMARY_COLOR}
+//             />
+
+//             <Text style={styles.planProgressText}>
+//               Selected slots: {tutorSelectedSlots.length} /{" "}
+//               {requiredSlots} per week
+//             </Text>
+//           </View>
+//         )}
+
 //         <View
 //           style={[
 //             styles.slotCard,
@@ -3621,6 +3751,7 @@ export default StudentFindTutor;
 //               backgroundColor: unavailable ? "#FFFBEB" : "#F0FDF4",
 //               borderColor: unavailable ? "#FDE68A" : "#BBF7D0",
 //             },
+//             slotSelected && styles.slotCardSelected,
 //           ]}
 //         >
 //           <View style={styles.infoRow}>
@@ -3666,20 +3797,24 @@ export default StudentFindTutor;
 //         <TouchableOpacity
 //           style={[
 //             styles.mainButton,
-//             selected && { backgroundColor: "#15803D" },
+//             slotSelected && { backgroundColor: "#15803D" },
 //             unavailable && { opacity: 0.5 },
 //           ]}
 //           disabled={unavailable}
 //           onPress={() => toggleTutorSelection(item)}
 //         >
 //           <Icon
-//             name={selected ? "check-circle" : "add-circle-outline"}
+//             name={slotSelected ? "check-circle" : "add-circle-outline"}
 //             size={19}
 //             color="#FFFFFF"
 //           />
 
 //           <Text style={styles.mainButtonText}>
-//             {selected ? "Tutor Selected" : "Select Tutor"}
+//             {slotSelected
+//               ? "Slot Selected (tap to remove)"
+//               : selected
+//               ? `Add Slot (${tutorSelectedSlots.length}/${requiredSlots})`
+//               : "Select Slot"}
 //           </Text>
 //         </TouchableOpacity>
 //       </View>
@@ -3750,6 +3885,29 @@ export default StudentFindTutor;
 //         </View>
 //       </View>
 
+//       {/* PLAN REQUIREMENT BANNER */}
+
+//       <View style={styles.planBanner}>
+//         <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
+
+//         <View style={{ flex: 1, marginLeft: 8 }}>
+//           <Text style={styles.planBannerTitle}>
+//             {planTypeState === "Accelerated"
+//               ? "Fast Track Plan"
+//               : "Normal Plan"}{" "}
+//             · select {requiredSlots} slot
+//             {requiredSlots > 1 ? "s" : ""} per tutor
+//           </Text>
+
+//           <Text style={styles.planBannerText}>
+//             Only tutors with at least {requiredSlots} common free weekly
+//             slot{requiredSlots > 1 ? "s" : ""} are shown. Tap{" "}
+//             {requiredSlots} common slot{requiredSlots > 1 ? "s" : ""} on a
+//             tutor card to build the weekly schedule, then send the request.
+//           </Text>
+//         </View>
+//       </View>
+
 //       {/* SELECTED TUTORS */}
 
 //       {selectedTutors.length > 0 && (
@@ -3760,7 +3918,7 @@ export default StudentFindTutor;
 //             </Text>
 
 //             <Text style={styles.mutedText}>
-//               Individual schedules selected
+//               {requiredSlots} slot(s) per week per tutor
 //             </Text>
 //           </View>
 
@@ -3874,19 +4032,20 @@ export default StudentFindTutor;
 //                   </Text>
 
 //                   <View style={{ marginTop: 6 }}>
-//                     <Text style={styles.infoText}>
-//                       Day: {tutor.day}
-//                     </Text>
-
-//                     <Text style={styles.infoText}>
-//                       Time: {tutor.time}
-//                     </Text>
+//                     {(tutor.slots || []).map((slot, slotIndex) => (
+//                       <Text
+//                         key={`${slot.day}-${slot.time}-${slotIndex}`}
+//                         style={styles.infoText}
+//                       >
+//                         Slot {slotIndex + 1}: {slot.day} · {slot.time}
+//                       </Text>
+//                     ))}
 //                   </View>
 //                 </View>
 
 //                 <TouchableOpacity
 //                   disabled={requestLoading}
-//                   onPress={() => toggleTutorSelection(tutor)}
+//                   onPress={() => removeTutorCompletely(tutor.tutor_id)}
 //                 >
 //                   <Icon name="close" size={20} color="#64748B" />
 //                 </TouchableOpacity>
@@ -3933,16 +4092,30 @@ export default StudentFindTutor;
 
 //               <View style={styles.summaryCard}>
 //                 <Text style={styles.fieldLabel}>
-//                   Selected Schedule
+//                   Weekly Schedule ({requiredSlots} slot
+//                   {requiredSlots > 1 ? "s" : ""} per week per tutor)
 //                 </Text>
 
-//                 <Text style={styles.infoText}>
-//                   Day: {selectedRequestDay}
-//                 </Text>
+//                 {selectedTutors.map((tutor, tutorIndex) => (
+//                   <View
+//                     key={`${tutor.tutor_id}-${tutorIndex}`}
+//                     style={{ marginTop: 6 }}
+//                   >
+//                     <Text style={styles.infoText}>
+//                       {tutorIndex + 1}. {tutor.tutor_name}
+//                     </Text>
 
-//                 <Text style={styles.infoText}>
-//                   Time: {selectedRequestTime}
-//                 </Text>
+//                     {(tutor.slots || []).map((slot, slotIndex) => (
+//                       <Text
+//                         key={`${slot.day}-${slot.time}-${slotIndex}`}
+//                         style={styles.mutedText}
+//                       >
+//                         {"   "}Slot {slotIndex + 1}: {slot.day} ·{" "}
+//                         {slot.time}
+//                       </Text>
+//                     ))}
+//                   </View>
+//                 ))}
 //               </View>
 
 //               <View style={styles.notice}>
@@ -4419,6 +4592,50 @@ export default StudentFindTutor;
 //     borderRadius: 11,
 //   },
 
+//   slotCardSelected: {
+//     borderWidth: 2,
+//     borderColor: PRIMARY_COLOR,
+//     backgroundColor: "#ECFDF5",
+//   },
+
+//   planProgressRow: {
+//     flexDirection: "row",
+//     alignItems: "center",
+//     marginTop: 10,
+//   },
+
+//   planProgressText: {
+//     marginLeft: 7,
+//     fontSize: 12,
+//     fontWeight: "700",
+//     color: PRIMARY_COLOR,
+//   },
+
+//   planBanner: {
+//     flexDirection: "row",
+//     alignItems: "flex-start",
+//     backgroundColor: "#ECFDF5",
+//     borderWidth: 1,
+//     borderColor: "#A7F3D0",
+//     borderRadius: 12,
+//     padding: 12,
+//     marginHorizontal: 16,
+//     marginTop: 8,
+//   },
+
+//   planBannerTitle: {
+//     fontSize: 13,
+//     fontWeight: "800",
+//     color: "#065F46",
+//   },
+
+//   planBannerText: {
+//     fontSize: 11.5,
+//     color: "#047857",
+//     marginTop: 3,
+//     lineHeight: 16,
+//   },
+
 //   warningText: {
 //     color: "#B45309",
 //     fontSize: 11,
@@ -4688,6 +4905,38 @@ export default StudentFindTutor;
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // // import React, { useEffect, useMemo, useState } from "react";
 // // import {
 // //   View,
@@ -4776,12 +5025,7 @@ export default StudentFindTutor;
 // //   const [learningDurationUnit, setLearningDurationUnit] =
 // //     useState("Weeks");
 
-// //   const [planType, setPlanType] = useState("Normal");
-// //   const [requestedDurationWeeks, setRequestedDurationWeeks] =
-// //     useState("");
-// //   const [requestedClassesPerWeek, setRequestedClassesPerWeek] =
-// //     useState("");
-// //   const [planStartDate, setPlanStartDate] = useState("");
+// //   const planType = params.planType;
 
 // //   // =====================================================
 // //   // FETCH VISITING TUTORS
@@ -4941,18 +5185,11 @@ export default StudentFindTutor;
 // //     setRequestModal(false);
 // //   };
 
-// //   const resetAcceleratedPlanFields = () => {
-// //     setPlanType("Normal");
-// //     setRequestedDurationWeeks("");
-// //     setRequestedClassesPerWeek("");
-// //     setPlanStartDate("");
-// //   };
 
 // //   const resetRequestFields = () => {
 // //     setLearningMode("FullTime");
 // //     setLearningDuration("");
 // //     setLearningDurationUnit("Weeks");
-// //     resetAcceleratedPlanFields();
 // //   };
 
 // //   // =====================================================
@@ -5248,96 +5485,7 @@ export default StudentFindTutor;
 // //       return;
 // //     }
 
-// //     // STEP 6: Course plan defaults
-
-// //     let requestedWeeks = null;
-// //     let requestedClasses = null;
-// //     let startDateValue = null;
-
-// //     if (planType === "Accelerated") {
-// //       requestedWeeks = Number(
-// //         String(requestedDurationWeeks).trim()
-// //       );
-
-// //       requestedClasses = Number(
-// //         String(requestedClassesPerWeek).trim()
-// //       );
-
-// //       if (
-// //         !Number.isInteger(requestedWeeks) ||
-// //         requestedWeeks <= 0
-// //       ) {
-// //         Alert.alert(
-// //           "Invalid Duration",
-// //           "Enter a valid accelerated duration in weeks."
-// //         );
-// //         return;
-// //       }
-
-// //       if (
-// //         !Number.isInteger(requestedClasses) ||
-// //         requestedClasses <= 0
-// //       ) {
-// //         Alert.alert(
-// //           "Invalid Classes",
-// //           "Enter a valid number of classes per week."
-// //         );
-// //         return;
-// //       }
-
-// //       // STEP 7: Validate against Admin's original plan
-
-// //       if (hasStandardPlan) {
-// //         if (requestedWeeks >= standardDurationWeeks) {
-// //           Alert.alert(
-// //             "Invalid Accelerated Duration",
-// //             `Accelerated duration must be shorter than the standard duration of ${standardDurationWeeks} weeks.`
-// //           );
-// //           return;
-// //         }
-
-// //         const requestedTotal =
-// //           requestedWeeks * requestedClasses;
-
-// //         if (requestedTotal !== originalTotalClasses) {
-// //           Alert.alert(
-// //             "Invalid Course Plan",
-// //             `Total classes must remain equal to the Admin's original plan.\n\n` +
-// //               `Original duration: ${standardDurationWeeks} weeks\n` +
-// //               `Original classes per week: ${standardClassesPerWeek}\n` +
-// //               `Original total classes: ${originalTotalClasses}\n\n` +
-// //               `Your requested total: ${requestedTotal}\n\n` +
-// //               `Please adjust duration or classes per week.`
-// //           );
-// //           return;
-// //         }
-// //       }
-
-// //       // STEP 8: Start date
-
-// //       const dateValidation = validateStartDate(planStartDate);
-
-// //       if (!dateValidation.valid) {
-// //         Alert.alert(
-// //           "Invalid Start Date",
-// //           dateValidation.message
-// //         );
-// //         return;
-// //       }
-
-// //       startDateValue = dateValidation.value;
-// //     } else if (planType !== "Normal") {
-// //       Alert.alert("Validation Error", "Invalid course plan.");
-// //       return;
-// //     }
-
-// //     // IMPORTANT:
-// //     // Normal plan:
-// //     // requested_duration_weeks = null
-// //     // requested_classes_per_week = null
-// //     // start_date = null
-// //     //
-// //     // Backend automatically uses Admin's original course settings.
+// //     // The backend obtains the saved plan from the enrollment.
 
 // //     // STEP 9: EXACT REQUEST BODY
 // //     // Matches the new CreateRequestDto.
@@ -5352,10 +5500,6 @@ export default StudentFindTutor;
 // //       learning_duration: durationValue,
 // //       learning_duration_unit: durationUnitValue,
 
-// //       plan_type: planType,
-// //       requested_duration_weeks: requestedWeeks,
-// //       requested_classes_per_week: requestedClasses,
-// //       start_date: startDateValue,
 // //     };
 
 // //     console.log(
@@ -6346,192 +6490,11 @@ export default StudentFindTutor;
 // //                 </View>
 // //               )} */}
 
-// //               {/* COURSE COMPLETION PLAN */}
-
-// //               <Text style={styles.fieldLabel}>
-// //                 Course Completion Plan
-// //               </Text>
-
+// //               <Text style={styles.fieldLabel}>Enrolled course plan</Text>
 // //               <Text style={styles.helperText}>
-// //                 Normal follows the Admin's original course settings.
-// //                 Accelerated completes the same total classes in fewer
-// //                 weeks.
+// //                 {planType === "Accelerated" ? "Fast track" : "Normal"}: {params.planWeeks} weeks · {params.planClassesPerWeek} class(es) per week · 16 classes total.
+// //                 The saved plan will be used for this request. Matching weekly availability is required.
 // //               </Text>
-
-// //               {hasStandardPlan && (
-// //                 <View style={styles.summaryCard}>
-// //                   <Text style={styles.fieldLabel}>
-// //                     Admin's Original Course Plan
-// //                   </Text>
-
-// //                   <Text style={styles.infoText}>
-// //                     Duration: {standardDurationWeeks} weeks
-// //                   </Text>
-
-// //                   <Text style={styles.infoText}>
-// //                     Classes per week: {standardClassesPerWeek}
-// //                   </Text>
-
-// //                   <Text style={styles.infoText}>
-// //                     Total classes: {originalTotalClasses}
-// //                   </Text>
-// //                 </View>
-// //               )}
-
-// //               <View style={styles.segmentedControl}>
-// //                 {["Normal", "Accelerated"].map((type) => (
-// //                   <TouchableOpacity
-// //                     key={type}
-// //                     disabled={requestLoading}
-// //                     style={[
-// //                       styles.segmentButton,
-// //                       planType === type &&
-// //                         styles.segmentButtonActive,
-// //                     ]}
-// //                     onPress={() => {
-// //                       setPlanType(type);
-
-// //                       if (type === "Normal") {
-// //                         setRequestedDurationWeeks("");
-// //                         setRequestedClassesPerWeek("");
-// //                         setPlanStartDate("");
-// //                       }
-// //                     }}
-// //                   >
-// //                     <Text
-// //                       style={[
-// //                         styles.segmentText,
-// //                         planType === type &&
-// //                           styles.segmentTextActive,
-// //                       ]}
-// //                     >
-// //                       {type}
-// //                     </Text>
-// //                   </TouchableOpacity>
-// //                 ))}
-// //               </View>
-
-// //               {planType === "Normal" && (
-// //                 <View style={styles.successNotice}>
-// //                   <Icon name="check-circle" size={19} color="#15803D" />
-// //                   <Text style={styles.successNoticeText}>
-// //                     The Admin's standard course duration and classes
-// //                     per week will automatically be used by the backend.
-// //                     No accelerated settings are required.
-// //                   </Text>
-// //                 </View>
-// //               )}
-
-// //               {/* ACCELERATED PLAN */}
-
-// //               {planType === "Accelerated" && (
-// //                 <View style={styles.durationSection}>
-// //                   <View style={styles.notice}>
-// //                     <Icon
-// //                       name="info-outline"
-// //                       size={19}
-// //                       color={PRIMARY_COLOR}
-// //                     />
-
-// //                     <Text style={styles.noticeText}>
-// //                       Your requested total classes must equal the
-// //                       Admin's original total classes. Only the duration
-// //                       and weekly frequency can change.
-// //                     </Text>
-// //                   </View>
-
-// //                   <Text style={styles.fieldLabel}>
-// //                     Requested Duration (Weeks)
-// //                   </Text>
-
-// //                   <TextInput
-// //                     style={styles.textInput}
-// //                     placeholder="Example: 8"
-// //                     placeholderTextColor="#94A3B8"
-// //                     keyboardType="numeric"
-// //                     value={requestedDurationWeeks}
-// //                     onChangeText={setRequestedDurationWeeks}
-// //                     editable={!requestLoading}
-// //                   />
-
-// //                   <Text style={styles.fieldLabel}>
-// //                     Requested Classes Per Week
-// //                   </Text>
-
-// //                   <TextInput
-// //                     style={styles.textInput}
-// //                     placeholder="Example: 2"
-// //                     placeholderTextColor="#94A3B8"
-// //                     keyboardType="numeric"
-// //                     value={requestedClassesPerWeek}
-// //                     onChangeText={setRequestedClassesPerWeek}
-// //                     editable={!requestLoading}
-// //                   />
-
-// //                   {requestedDurationWeeks &&
-// //                     requestedClassesPerWeek && (
-// //                       <View style={styles.summaryCard}>
-// //                         <Text style={styles.fieldLabel}>
-// //                           Your Requested Plan
-// //                         </Text>
-
-// //                         <Text style={styles.infoText}>
-// //                           Duration: {requestedDurationWeeks} weeks
-// //                         </Text>
-
-// //                         <Text style={styles.infoText}>
-// //                           Classes per week: {requestedClassesPerWeek}
-// //                         </Text>
-
-// //                         <Text style={styles.infoText}>
-// //                           Total classes:{" "}
-// //                           {Number(requestedDurationWeeks) *
-// //                             Number(requestedClassesPerWeek)}
-// //                         </Text>
-
-// //                         {hasStandardPlan && (
-// //                           <Text
-// //                             style={{
-// //                               color:
-// //                                 Number(requestedDurationWeeks) *
-// //                                   Number(requestedClassesPerWeek) ===
-// //                                 originalTotalClasses
-// //                                   ? "#15803D"
-// //                                   : "#B45309",
-// //                               fontWeight: "700",
-// //                               fontSize: 12,
-// //                               marginTop: 7,
-// //                             }}
-// //                           >
-// //                             {Number(requestedDurationWeeks) *
-// //                               Number(requestedClassesPerWeek) ===
-// //                             originalTotalClasses
-// //                               ? "Total classes match the original plan."
-// //                               : `Original total is ${originalTotalClasses} classes.`}
-// //                           </Text>
-// //                         )}
-// //                       </View>
-// //                     )}
-
-// //                   <Text style={styles.fieldLabel}>
-// //                     Preferred Start Date
-// //                   </Text>
-
-// //                   <TextInput
-// //                     style={styles.textInput}
-// //                     placeholder="YYYY-MM-DD"
-// //                     placeholderTextColor="#94A3B8"
-// //                     value={planStartDate}
-// //                     onChangeText={setPlanStartDate}
-// //                     editable={!requestLoading}
-// //                     autoCapitalize="none"
-// //                   />
-
-// //                   <Text style={styles.helperText}>
-// //                     Example: 2026-11-15. This date cannot be in the past.
-// //                   </Text>
-// //                 </View>
-// //               )}
 
 // //               {/* SUBMIT */}
 
@@ -7129,3 +7092,2493 @@ export default StudentFindTutor;
 // // });
 
 // // export default StudentFindTutor;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// // // import React, { useEffect, useMemo, useState } from "react";
+// // // import {
+// // //   View,
+// // //   Text,
+// // //   StyleSheet,
+// // //   SafeAreaView,
+// // //   TextInput,
+// // //   FlatList,
+// // //   TouchableOpacity,
+// // //   ActivityIndicator,
+// // //   Alert,
+// // //   Modal,
+// // //   ScrollView,
+// // //   StatusBar,
+// // //   Platform,
+// // // } from "react-native";
+
+// // // import Icon from "react-native-vector-icons/MaterialIcons";
+// // // import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// // // import colors from "../utils/colors";
+// // // import { BASE_URL } from "../../config/api";
+
+// // // const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
+
+// // // const DURATION_UNITS = ["Days", "Weeks", "Months"];
+
+// // // const SORT_OPTIONS = [
+// // //   { key: "institute", label: "Institute" },
+// // //   { key: "feedback", label: "Feedback" },
+// // //   { key: "grade", label: "Grade" },
+// // //   { key: "fee", label: "Fee" },
+// // // ];
+
+// // // const StudentFindTutor = ({ navigation, route }) => {
+// // //   const params = route?.params || {};
+
+// // //   const {
+// // //     courseId,
+// // //     courseName,
+// // //     userLat,
+// // //     userLng,
+// // //   } = params;
+
+// // //   // Admin's original course settings, if supplied by previous screen.
+// // //   const standardDurationWeeks = Number(
+// // //     params.standardDurationWeeks ??
+// // //     params.standard_duration_weeks ??
+// // //     0
+// // //   );
+
+// // //   const standardClassesPerWeek = Number(
+// // //     params.standardClassesPerWeek ??
+// // //     params.standard_classes_per_week ??
+// // //     0
+// // //   );
+
+// // //   const hasStandardPlan =
+// // //     Number.isInteger(standardDurationWeeks) &&
+// // //     standardDurationWeeks > 0 &&
+// // //     Number.isInteger(standardClassesPerWeek) &&
+// // //     standardClassesPerWeek > 0;
+
+// // //   const originalTotalClasses = hasStandardPlan
+// // //     ? standardDurationWeeks * standardClassesPerWeek
+// // //     : null;
+
+// // //   // =====================================================
+// // //   // STATES
+// // //   // =====================================================
+
+// // //   const [tutorsData, setTutorsData] = useState([]);
+// // //   const [loading, setLoading] = useState(true);
+// // //   const [search, setSearch] = useState("");
+// // //   const [sortBy, setSortBy] = useState("feedback");
+
+// // //   const [selectedTutors, setSelectedTutors] = useState([]);
+// // //   const [selectedRequestDay, setSelectedRequestDay] = useState("");
+// // //   const [selectedRequestTime, setSelectedRequestTime] = useState("");
+
+// // //   const [requestModal, setRequestModal] = useState(false);
+// // //   const [requestLoading, setRequestLoading] = useState(false);
+
+// // //   const [learningMode, setLearningMode] = useState("FullTime");
+// // //   const [learningDuration, setLearningDuration] = useState("");
+// // //   const [learningDurationUnit, setLearningDurationUnit] =
+// // //     useState("Weeks");
+
+// // //   const [planType, setPlanType] = useState("Normal");
+// // //   const [requestedDurationWeeks, setRequestedDurationWeeks] =
+// // //     useState("");
+// // //   const [requestedClassesPerWeek, setRequestedClassesPerWeek] =
+// // //     useState("");
+// // //   const [planStartDate, setPlanStartDate] = useState("");
+
+// // //   // =====================================================
+// // //   // FETCH VISITING TUTORS
+// // //   // =====================================================
+
+// // //   useEffect(() => {
+// // //     fetchTutors(sortBy);
+// // //     // eslint-disable-next-line react-hooks/exhaustive-deps
+// // //   }, [sortBy, courseId, userLat, userLng]);
+
+// // //   const fetchTutors = async (selectedSort = "feedback") => {
+// // //     try {
+// // //       setLoading(true);
+
+// // //       if (!courseId || userLat == null || userLng == null) {
+// // //         setTutorsData([]);
+// // //         Alert.alert(
+// // //           "Missing Information",
+// // //           "Course or student location is missing."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       const latitude = Number(userLat);
+// // //       const longitude = Number(userLng);
+
+// // //       if (
+// // //         !Number.isFinite(latitude) ||
+// // //         !Number.isFinite(longitude) ||
+// // //         latitude < -90 ||
+// // //         latitude > 90 ||
+// // //         longitude < -180 ||
+// // //         longitude > 180
+// // //       ) {
+// // //         setTutorsData([]);
+// // //         Alert.alert(
+// // //           "Invalid Location",
+// // //           "Please provide a valid student location."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       const token = await AsyncStorage.getItem("token");
+
+// // //       if (!token) {
+// // //         setTutorsData([]);
+// // //         Alert.alert(
+// // //           "Authentication Error",
+// // //           "Your session has expired. Please login again."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       const url =
+// // //         `${BASE_URL}/Student/search-by-time-location-visiting-tutor` +
+// // //         `?userLat=${encodeURIComponent(latitude)}` +
+// // //         `&userLng=${encodeURIComponent(longitude)}` +
+// // //         `&courseId=${encodeURIComponent(courseId)}` +
+// // //         `&sortBy=${encodeURIComponent(selectedSort)}`;
+
+// // //       console.log("SEARCH VISITING TUTORS:", url);
+
+// // //       const response = await fetch(url, {
+// // //         method: "GET",
+// // //         headers: {
+// // //           Accept: "application/json",
+// // //           Authorization: `Bearer ${token}`,
+// // //         },
+// // //       });
+
+// // //       const responseText = await response.text();
+
+// // //       let data = {};
+
+// // //       try {
+// // //         data = responseText ? JSON.parse(responseText) : {};
+// // //       } catch {
+// // //         data = { message: responseText };
+// // //       }
+
+// // //       console.log("SEARCH STATUS:", response.status);
+// // //       console.log("SEARCH RESPONSE:", data);
+
+// // //       if (!response.ok) {
+// // //         setTutorsData([]);
+// // //         Alert.alert(
+// // //           "Search Failed",
+// // //           data?.message || "Unable to find available tutors."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       setTutorsData(
+// // //         Array.isArray(data?.tutors) ? data.tutors : []
+// // //       );
+// // //     } catch (error) {
+// // //       console.log("FETCH TUTORS ERROR:", error);
+// // //       setTutorsData([]);
+
+// // //       Alert.alert(
+// // //         "Connection Error",
+// // //         "Unable to connect to the server. Please try again."
+// // //       );
+// // //     } finally {
+// // //       setLoading(false);
+// // //     }
+// // //   };
+
+// // //   // =====================================================
+// // //   // HELPERS
+// // //   // =====================================================
+
+// // //   const getInstitute = (item) =>
+// // //     item?.institute || "Institute unavailable";
+
+// // //   const getGrade = (item) => item?.grade || "N/A";
+
+// // //   const getHourlyRate = (item) => {
+// // //     const value = Number(item?.hourly_rate ?? 0);
+// // //     return Number.isFinite(value) ? value : 0;
+// // //   };
+
+// // //   const getRating = (item) => {
+// // //     const value = Number(item?.average_rating ?? 0);
+// // //     return Number.isFinite(value) ? value : 0;
+// // //   };
+
+// // //   const getReviewCount = (item) => {
+// // //     const value = Number(item?.total_reviews ?? 0);
+// // //     return Number.isFinite(value) ? value : 0;
+// // //   };
+
+// // //   const getDistance = (item) => {
+// // //     const value = Number(item?.distance ?? 0);
+// // //     return Number.isFinite(value) ? value : 0;
+// // //   };
+
+// // //   const getPreviousTeachers = (item) =>
+// // //     Array.isArray(item?.previous_teachers)
+// // //       ? item.previous_teachers
+// // //       : [];
+
+// // //   const getProgrammingLanguages = (item) =>
+// // //     Array.isArray(item?.programming_languages)
+// // //       ? item.programming_languages
+// // //       : [];
+
+// // //   const isTutorSelected = (tutorId) =>
+// // //     selectedTutors.some(
+// // //       (tutor) => Number(tutor.tutor_id) === Number(tutorId)
+// // //     );
+
+// // //   const clearSelectedTutors = () => {
+// // //     setSelectedTutors([]);
+// // //     setSelectedRequestDay("");
+// // //     setSelectedRequestTime("");
+// // //     setRequestModal(false);
+// // //   };
+
+// // //   const resetAcceleratedPlanFields = () => {
+// // //     setPlanType("Normal");
+// // //     setRequestedDurationWeeks("");
+// // //     setRequestedClassesPerWeek("");
+// // //     setPlanStartDate("");
+// // //   };
+
+// // //   const resetRequestFields = () => {
+// // //     setLearningMode("FullTime");
+// // //     setLearningDuration("");
+// // //     setLearningDurationUnit("Weeks");
+// // //     resetAcceleratedPlanFields();
+// // //   };
+
+// // //   // =====================================================
+// // //   // SELECT / UNSELECT TUTOR
+// // //   // =====================================================
+
+  
+// // // const toggleTutorSelection = (item) => {
+// // //   const tutorId = Number(item?.tutor_id);
+
+// // //   if (!Number.isInteger(tutorId) || tutorId <= 0) {
+// // //     Alert.alert("Error", "Invalid tutor selected.");
+// // //     return;
+// // //   }
+
+// // //   if (isTutorSelected(tutorId)) {
+// // //     const updated = selectedTutors.filter(
+// // //       (tutor) => Number(tutor.tutor_id) !== tutorId
+// // //     );
+
+// // //     setSelectedTutors(updated);
+
+// // //     // Keep the first selected tutor's schedule for compatibility
+// // //     setSelectedRequestDay(updated[0]?.day || "");
+// // //     setSelectedRequestTime(updated[0]?.time || "");
+
+// // //     if (updated.length === 0) {
+// // //       setRequestModal(false);
+// // //     }
+
+// // //     return;
+// // //   }
+
+// // //   if (item?.is_available === false) {
+// // //     Alert.alert(
+// // //       "Tutor Unavailable",
+// // //       item?.availability_message ||
+// // //         "This tutor is unavailable for this slot."
+// // //     );
+// // //     return;
+// // //   }
+
+// // //   const itemDay = String(item?.day || "").trim();
+// // //   const itemTime = String(item?.time || "").trim();
+
+// // //   if (!itemDay || !itemTime) {
+// // //     Alert.alert(
+// // //       "Invalid Schedule",
+// // //       "Tutor day or time is missing."
+// // //     );
+// // //     return;
+// // //   }
+
+// // //   const selectedTutor = {
+// // //     tutor_id: tutorId,
+// // //     tutor_name: item?.tutor_name || "Tutor",
+// // //     location: item?.location || "",
+// // //     distance: item?.distance ?? 0,
+// // //     tutor_radius: item?.tutor_radius ?? 0,
+// // //     institute: item?.institute || "",
+// // //     grade: item?.grade || "",
+// // //     hourly_rate: item?.hourly_rate ?? 0,
+// // //     average_rating: item?.average_rating ?? 0,
+// // //     total_reviews: item?.total_reviews ?? 0,
+// // //     lab_completed: item?.lab_completed === true,
+// // //     previous_teachers: getPreviousTeachers(item),
+// // //     programming_languages: getProgrammingLanguages(item),
+
+// // //     // Individual tutor schedule
+// // //     day: itemDay,
+// // //     time: itemTime,
+
+// // //     is_available: item?.is_available !== false,
+// // //   };
+
+// // //   setSelectedTutors((previous) => {
+// // //     const updated = [...previous, selectedTutor];
+
+// // //     // Keep first tutor schedule for compatibility
+// // //     setSelectedRequestDay(updated[0]?.day || "");
+// // //     setSelectedRequestTime(updated[0]?.time || "");
+
+// // //     return updated;
+// // //   });
+// // // };
+
+
+// // //   // =====================================================
+// // //   // REQUEST MODAL
+// // //   // =====================================================
+
+  
+// // // const openRequestModal = () => {
+// // //   if (selectedTutors.length === 0) {
+// // //     Alert.alert(
+// // //       "Select Tutor",
+// // //       "Please select at least one tutor."
+// // //     );
+// // //     return;
+// // //   }
+
+// // //   const invalidTutor = selectedTutors.find(
+// // //     (tutor) =>
+// // //       !tutor.tutor_id ||
+// // //       !String(tutor.day || "").trim() ||
+// // //       !String(tutor.time || "").trim()
+// // //   );
+
+// // //   if (invalidTutor) {
+// // //     Alert.alert(
+// // //       "Missing Schedule",
+// // //       `Schedule is missing for ${invalidTutor.tutor_name || "a selected tutor"}.`
+// // //     );
+// // //     return;
+// // //   }
+
+// // //   resetRequestFields();
+// // //   setRequestModal(true);
+// // // };
+
+
+// // //   const closeRequestModal = () => {
+// // //     if (requestLoading) return;
+
+// // //     setRequestModal(false);
+// // //     resetRequestFields();
+// // //   };
+
+// // //   // =====================================================
+// // //   // DATE VALIDATION
+// // //   // =====================================================
+
+// // //   const validateStartDate = (dateString) => {
+// // //     const value = String(dateString || "").trim();
+
+// // //     const match = value.match(
+// // //       /^(\d{4})-(\d{2})-(\d{2})$/
+// // //     );
+
+// // //     if (!match) {
+// // //       return {
+// // //         valid: false,
+// // //         message: "Enter date in YYYY-MM-DD format.",
+// // //       };
+// // //     }
+
+// // //     const year = Number(match[1]);
+// // //     const month = Number(match[2]);
+// // //     const day = Number(match[3]);
+
+// // //     const parsed = new Date(year, month - 1, day);
+
+// // //     const validCalendarDate =
+// // //       parsed.getFullYear() === year &&
+// // //       parsed.getMonth() === month - 1 &&
+// // //       parsed.getDate() === day;
+
+// // //     if (!validCalendarDate) {
+// // //       return {
+// // //         valid: false,
+// // //         message: "Please enter a valid calendar date.",
+// // //       };
+// // //     }
+
+// // //     const today = new Date();
+// // //     today.setHours(0, 0, 0, 0);
+
+// // //     if (parsed < today) {
+// // //       return {
+// // //         valid: false,
+// // //         message: "Start date cannot be in the past.",
+// // //       };
+// // //     }
+
+// // //     return { valid: true, value };
+// // //   };
+
+// // //   // =====================================================
+// // //   // CREATE REQUEST - MATCHES BACKEND DTO
+// // //   // =====================================================
+
+  
+// // // const sendRequest = async () => {
+// // //   if (requestLoading) return;
+
+// // //   try {
+// // //     // STEP 1: Basic validation
+
+// // //     if (!courseId) {
+// // //       Alert.alert("Validation Error", "Course is not selected.");
+// // //       return;
+// // //     }
+
+// // //     if (selectedTutors.length === 0) {
+// // //       Alert.alert("Validation Error", "Select at least one tutor.");
+// // //       return;
+// // //     }
+
+// // //     // STEP 2: Validate individual tutor schedules
+
+// // //     const invalidTutor = selectedTutors.find(
+// // //       (tutor) =>
+// // //         !Number.isInteger(Number(tutor.tutor_id)) ||
+// // //         Number(tutor.tutor_id) <= 0 ||
+// // //         !String(tutor.day || "").trim() ||
+// // //         !String(tutor.time || "").trim()
+// // //     );
+
+// // //     if (invalidTutor) {
+// // //       Alert.alert(
+// // //         "Invalid Schedule",
+// // //         `Day or time is missing for ${invalidTutor.tutor_name || "a selected tutor"}.`
+// // //       );
+// // //       return;
+// // //     }
+
+// // //     // STEP 3: Learning mode
+
+// // //     if (
+// // //       learningMode !== "FullTime" &&
+// // //       learningMode !== "SpecificTime"
+// // //     ) {
+// // //       Alert.alert("Validation Error", "Invalid learning mode.");
+// // //       return;
+// // //     }
+
+// // //     // STEP 4: Learning duration
+
+// // //     let durationValue = null;
+// // //     let durationUnitValue = null;
+
+// // //     if (learningMode === "SpecificTime") {
+// // //       const parsedDuration = Number(
+// // //         String(learningDuration).trim()
+// // //       );
+
+// // //       if (
+// // //         !String(learningDuration).trim() ||
+// // //         !Number.isFinite(parsedDuration) ||
+// // //         parsedDuration <= 0
+// // //       ) {
+// // //         Alert.alert(
+// // //           "Invalid Duration",
+// // //           "Enter a duration greater than zero."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       durationValue = parsedDuration;
+// // //       durationUnitValue = learningDurationUnit;
+// // //     }
+
+// // //     // STEP 5: Individual tutor requests
+// // //     // Preserve selected order because backend creates tutor sequence
+// // //     // according to the order of tutor_requests.
+
+// // //     const tutorRequests = [];
+// // //     const uniqueTutorIds = new Set();
+
+// // //     for (const tutor of selectedTutors) {
+// // //       const tutorId = Number(tutor.tutor_id);
+
+// // //       if (!Number.isInteger(tutorId) || tutorId <= 0) {
+// // //         Alert.alert(
+// // //           "Validation Error",
+// // //           "Invalid tutor selected."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       if (uniqueTutorIds.has(tutorId)) {
+// // //         Alert.alert(
+// // //           "Duplicate Tutor",
+// // //           "A tutor cannot be selected more than once."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       uniqueTutorIds.add(tutorId);
+
+// // //       tutorRequests.push({
+// // //         tutor_id: tutorId,
+// // //         day: String(tutor.day).trim(),
+// // //         time: String(tutor.time).trim(),
+// // //       });
+// // //     }
+
+// // //     if (tutorRequests.length === 0) {
+// // //       Alert.alert(
+// // //         "Validation Error",
+// // //         "No valid tutor selected."
+// // //       );
+// // //       return;
+// // //     }
+
+// // //     // STEP 6: Course plan defaults
+
+// // //     let requestedWeeks = null;
+// // //     let requestedClasses = null;
+// // //     let startDateValue = null;
+
+// // //     if (planType === "Accelerated") {
+// // //       requestedWeeks = Number(
+// // //         String(requestedDurationWeeks).trim()
+// // //       );
+
+// // //       requestedClasses = Number(
+// // //         String(requestedClassesPerWeek).trim()
+// // //       );
+
+// // //       if (
+// // //         !Number.isInteger(requestedWeeks) ||
+// // //         requestedWeeks <= 0
+// // //       ) {
+// // //         Alert.alert(
+// // //           "Invalid Duration",
+// // //           "Enter a valid accelerated duration in weeks."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       if (
+// // //         !Number.isInteger(requestedClasses) ||
+// // //         requestedClasses <= 0
+// // //       ) {
+// // //         Alert.alert(
+// // //           "Invalid Classes",
+// // //           "Enter a valid number of classes per week."
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       // STEP 7: Validate against Admin's original plan
+
+// // //       if (hasStandardPlan) {
+// // //         if (requestedWeeks >= standardDurationWeeks) {
+// // //           Alert.alert(
+// // //             "Invalid Accelerated Duration",
+// // //             `Accelerated duration must be shorter than the standard duration of ${standardDurationWeeks} weeks.`
+// // //           );
+// // //           return;
+// // //         }
+
+// // //         const requestedTotal =
+// // //           requestedWeeks * requestedClasses;
+
+// // //         if (requestedTotal !== originalTotalClasses) {
+// // //           Alert.alert(
+// // //             "Invalid Course Plan",
+// // //             `Total classes must remain equal to the Admin's original plan.\n\n` +
+// // //               `Original duration: ${standardDurationWeeks} weeks\n` +
+// // //               `Original classes per week: ${standardClassesPerWeek}\n` +
+// // //               `Original total classes: ${originalTotalClasses}\n\n` +
+// // //               `Your requested total: ${requestedTotal}\n\n` +
+// // //               `Please adjust duration or classes per week.`
+// // //           );
+// // //           return;
+// // //         }
+// // //       }
+
+// // //       // STEP 8: Start date
+
+// // //       const dateValidation = validateStartDate(planStartDate);
+
+// // //       if (!dateValidation.valid) {
+// // //         Alert.alert(
+// // //           "Invalid Start Date",
+// // //           dateValidation.message
+// // //         );
+// // //         return;
+// // //       }
+
+// // //       startDateValue = dateValidation.value;
+// // //     } else if (planType !== "Normal") {
+// // //       Alert.alert("Validation Error", "Invalid course plan.");
+// // //       return;
+// // //     }
+
+// // //     // IMPORTANT:
+// // //     // Normal plan:
+// // //     // requested_duration_weeks = null
+// // //     // requested_classes_per_week = null
+// // //     // start_date = null
+// // //     //
+// // //     // Backend automatically uses Admin's original course settings.
+
+// // //     // STEP 9: EXACT REQUEST BODY
+// // //     // Matches the new CreateRequestDto.
+
+// // //     const requestBody = {
+// // //       course_id: Number(courseId),
+
+// // //       // Every tutor has an individual day and time
+// // //       tutor_requests: tutorRequests,
+
+// // //       learning_mode: learningMode,
+// // //       learning_duration: durationValue,
+// // //       learning_duration_unit: durationUnitValue,
+
+// // //       plan_type: planType,
+// // //       requested_duration_weeks: requestedWeeks,
+// // //       requested_classes_per_week: requestedClasses,
+// // //       start_date: startDateValue,
+// // //     };
+
+// // //     console.log(
+// // //       "CREATE REQUEST BODY:",
+// // //       JSON.stringify(requestBody, null, 2)
+// // //     );
+
+// // //     // STEP 10: Authentication
+
+// // //     const token = await AsyncStorage.getItem("token");
+
+// // //     if (!token) {
+// // //       Alert.alert(
+// // //         "Authentication Error",
+// // //         "Your login session has expired. Please login again."
+// // //       );
+// // //       return;
+// // //     }
+
+// // //     // STEP 11: API CALL
+
+// // //     setRequestLoading(true);
+
+// // //     const response = await fetch(
+// // //       `${BASE_URL}/Student/create-request`,
+// // //       {
+// // //         method: "POST",
+// // //         headers: {
+// // //           Accept: "application/json",
+// // //           "Content-Type": "application/json",
+// // //           Authorization: `Bearer ${token}`,
+// // //         },
+// // //         body: JSON.stringify(requestBody),
+// // //       }
+// // //     );
+
+// // //     const responseText = await response.text();
+
+// // //     let data = {};
+
+// // //     try {
+// // //       data = responseText
+// // //         ? JSON.parse(responseText)
+// // //         : {};
+// // //     } catch {
+// // //       data = {
+// // //         message: responseText || "Unknown server response.",
+// // //       };
+// // //     }
+
+// // //     console.log("CREATE REQUEST STATUS:", response.status);
+
+// // //     console.log(
+// // //       "CREATE REQUEST RESPONSE:",
+// // //       JSON.stringify(data, null, 2)
+// // //     );
+
+// // //     // STEP 12: SUCCESS RESPONSE
+
+// // //     if (response.ok && data?.success === true) {
+// // //       let successMessage =
+// // //         data?.message || "Tutor request created successfully.";
+
+// // //       successMessage +=
+// // //         `\n\nRequest Group ID: ${data?.request_group_id ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nRequest ID: ${data?.request_id ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nCourse Plan ID: ${data?.plan_id ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\n\nTotal Tutors: ${data?.total_tutors ?? tutorRequests.length}`;
+
+// // //       successMessage +=
+// // //         `\nCurrent Tutor: #${data?.current_tutor_id ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nTutor Sequence: ${data?.current_tutor_sequence ?? 1}`;
+
+// // //       successMessage +=
+// // //         `\nPlan Type: ${data?.plan_type ?? planType}`;
+
+// // //       successMessage +=
+// // //         `\n\nOriginal Duration: ${data?.original_duration_weeks ?? "N/A"} weeks`;
+
+// // //       successMessage +=
+// // //         `\nOriginal Classes/Week: ${data?.original_classes_per_week ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nRequested Duration: ${data?.requested_duration_weeks ?? "N/A"} weeks`;
+
+// // //       successMessage +=
+// // //         `\nRequested Classes/Week: ${data?.requested_classes_per_week ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nTotal Classes: ${data?.total_classes ?? "N/A"}`;
+
+// // //       successMessage +=
+// // //         `\nStart Date: ${data?.start_date ?? "N/A"}`;
+
+// // //       // Show each tutor's individual schedule
+
+// // //       const returnedTutorRequests = Array.isArray(data?.tutor_requests)
+// // //         ? data.tutor_requests
+// // //         : [];
+
+// // //       if (returnedTutorRequests.length > 0) {
+// // //         successMessage += "\n\nSelected Tutor Schedules:";
+
+// // //         returnedTutorRequests.forEach((tutor, index) => {
+// // //           successMessage +=
+// // //             `\n\n${index + 1}. Tutor #${tutor.tutor_id}` +
+// // //             `\nDay: ${tutor.day}` +
+// // //             `\nTime: ${tutor.time}` +
+// // //             `\nStatus: ${tutor.status}`;
+// // //         });
+// // //       }
+
+// // //       if (data?.response_deadline) {
+// // //         successMessage +=
+// // //           "\n\nThe first selected tutor has 2 minutes to accept your request.";
+// // //       }
+
+// // //       // Clear screen selection only after successful request.
+
+// // //       setRequestModal(false);
+// // //       clearSelectedTutors();
+// // //       resetRequestFields();
+
+// // //       Alert.alert(
+// // //         "Request Sent Successfully",
+// // //         successMessage,
+// // //         [
+// // //           {
+// // //             text: "OK",
+// // //             onPress: () => {
+// // //               // Keep user on this screen.
+// // //               // Refresh tutor availability.
+// // //               fetchTutors(sortBy);
+// // //             },
+// // //           },
+// // //         ]
+// // //       );
+
+// // //       return;
+// // //     }
+
+// // //     // STEP 13: BACKEND VALIDATION ERRORS
+
+// // //     const serverMessage =
+// // //       data?.message ||
+// // //       data?.error ||
+// // //       data?.title ||
+// // //       data?.detail ||
+// // //       `Server returned HTTP ${response.status}.`;
+
+// // //     let extraMessage = "";
+
+// // //     if (data?.request_group_id) {
+// // //       extraMessage +=
+// // //         `\n\nExisting Request Group ID: ${data.request_group_id}`;
+// // //     }
+
+// // //     if (
+// // //       Array.isArray(data?.missing_tutor_ids) &&
+// // //       data.missing_tutor_ids.length > 0
+// // //     ) {
+// // //       extraMessage +=
+// // //         `\n\nMissing Tutor IDs: ${data.missing_tutor_ids.join(", ")}`;
+// // //     }
+
+// // //     if (
+// // //       Array.isArray(data?.duplicate_tutor_ids) &&
+// // //       data.duplicate_tutor_ids.length > 0
+// // //     ) {
+// // //       extraMessage +=
+// // //         `\n\nDuplicate Tutor IDs: ${data.duplicate_tutor_ids.join(", ")}`;
+// // //     }
+
+// // //     if (data?.original_total_classes != null) {
+// // //       extraMessage +=
+// // //         `\n\nOriginal Total Classes: ${data.original_total_classes}`;
+// // //     }
+
+// // //     if (data?.requested_total_classes != null) {
+// // //       extraMessage +=
+// // //         `\nRequested Total Classes: ${data.requested_total_classes}`;
+// // //     }
+
+// // //     if (data?.error) {
+// // //       extraMessage += `\n\nDetails: ${data.error}`;
+// // //     }
+
+// // //     Alert.alert(
+// // //       `Request Failed (${response.status})`,
+// // //       serverMessage + extraMessage
+// // //     );
+// // //   } catch (error) {
+// // //     console.log("CREATE REQUEST ERROR:", error);
+
+// // //     Alert.alert(
+// // //       "Request Failed",
+// // //       error?.message || "Unable to connect to the server."
+// // //     );
+// // //   } finally {
+// // //     setRequestLoading(false);
+// // //   }
+// // // };
+
+
+// // //   // =====================================================
+// // //   // FLATTEN TUTOR RESPONSE
+// // //   // =====================================================
+
+// // //   const flattenedTutors = useMemo(() => {
+// // //     return tutorsData.flatMap((tutor) => {
+// // //       const slots = Array.isArray(tutor?.common_slots)
+// // //         ? tutor.common_slots
+// // //         : [];
+
+// // //       const information = {
+// // //         tutor_id: tutor?.tutor_id,
+// // //         tutor_name: tutor?.tutor_name,
+// // //         location: tutor?.location,
+// // //         distance: tutor?.distance,
+// // //         tutor_radius: tutor?.tutor_radius,
+// // //         institute: tutor?.institute,
+// // //         grade: tutor?.grade,
+// // //         hourly_rate: tutor?.hourly_rate,
+// // //         average_rating: tutor?.average_rating,
+// // //         total_reviews: tutor?.total_reviews,
+// // //         lab_completed: tutor?.lab_completed === true,
+// // //         previous_teachers: getPreviousTeachers(tutor),
+// // //         programming_languages: getProgrammingLanguages(tutor),
+// // //       };
+
+// // //       if (slots.length === 0) {
+// // //         return [{
+// // //           ...information,
+// // //           id: `tutor-${tutor?.tutor_id}`,
+// // //           day: "",
+// // //           time: "",
+// // //           is_available: false,
+// // //           availability_message: "No common schedule available.",
+// // //         }];
+// // //       }
+
+// // //       return slots.map((slot, index) => ({
+// // //         ...information,
+// // //         id: `${tutor?.tutor_id}-${slot?.day}-${slot?.time}-${index}`,
+// // //         day: slot?.day || "",
+// // //         time: slot?.time || "",
+// // //         is_available: slot?.is_available !== false,
+// // //         availability_message: slot?.availability_message || "",
+// // //         request_type: slot?.request_type || "",
+// // //         class_date: slot?.class_date || null,
+// // //       }));
+// // //     });
+// // //   }, [tutorsData]);
+
+// // //   // =====================================================
+// // //   // SEARCH FILTER
+// // //   // =====================================================
+
+// // //   const filteredTutors = useMemo(() => {
+// // //     const searchText = String(search || "")
+// // //       .trim()
+// // //       .toLowerCase();
+
+// // //     if (!searchText) return flattenedTutors;
+
+// // //     return flattenedTutors.filter((item) => {
+// // //       const basicMatch = [
+// // //         item?.tutor_name,
+// // //         item?.institute,
+// // //         item?.grade,
+// // //       ].some((value) =>
+// // //         String(value || "").toLowerCase().includes(searchText)
+// // //       );
+
+// // //       const teacherMatch = getPreviousTeachers(item).some(
+// // //         (teacher) =>
+// // //           [
+// // //             teacher?.teacher_name,
+// // //             teacher?.institute,
+// // //             teacher?.course_id,
+// // //             teacher?.study_year,
+// // //             teacher?.description,
+// // //           ].some((value) =>
+// // //             String(value || "").toLowerCase().includes(searchText)
+// // //           )
+// // //       );
+
+// // //       const languageMatch = getProgrammingLanguages(item).some(
+// // //         (language) =>
+// // //           String(language?.language_name || "")
+// // //             .toLowerCase()
+// // //             .includes(searchText)
+// // //       );
+
+// // //       return basicMatch || teacherMatch || languageMatch;
+// // //     });
+// // //   }, [flattenedTutors, search]);
+
+// // //   // =====================================================
+// // //   // RENDER PREVIOUS TEACHERS
+// // //   // =====================================================
+
+// // //   const renderPreviousTeachers = (item) => {
+// // //     const teachers = getPreviousTeachers(item);
+
+// // //     return (
+// // //       <View style={styles.extraSection}>
+// // //         <View style={styles.sectionHeading}>
+// // //           <Icon name="person-search" size={18} color={PRIMARY_COLOR} />
+// // //           <Text style={styles.sectionTitle}>
+// // //             Previously Studied Under
+// // //           </Text>
+// // //         </View>
+
+// // //         {teachers.length > 0 ? (
+// // //           teachers.map((teacher, index) => (
+// // //             <View
+// // //               key={`${teacher?.previous_teacher_id || index}-${index}`}
+// // //               style={styles.teacherItem}
+// // //             >
+// // //               <Icon name="school" size={17} color={PRIMARY_COLOR} />
+
+// // //               <View style={{ flex: 1, marginLeft: 9 }}>
+// // //                 <Text style={styles.teacherName}>
+// // //                   {teacher?.teacher_name || "Teacher unavailable"}
+// // //                 </Text>
+
+// // //                 {!!teacher?.institute && (
+// // //                   <Text style={styles.smallText}>
+// // //                     Institute: {teacher.institute}
+// // //                   </Text>
+// // //                 )}
+
+// // //                 {!!teacher?.course_id && (
+// // //                   <Text style={styles.smallText}>
+// // //                     Course ID: {teacher.course_id}
+// // //                   </Text>
+// // //                 )}
+
+// // //                 {!!teacher?.study_year && (
+// // //                   <Text style={styles.smallText}>
+// // //                     Study Year: {teacher.study_year}
+// // //                   </Text>
+// // //                 )}
+
+// // //                 {!!teacher?.description && (
+// // //                   <Text style={styles.smallText}>
+// // //                     {teacher.description}
+// // //                   </Text>
+// // //                 )}
+// // //               </View>
+// // //             </View>
+// // //           ))
+// // //         ) : (
+// // //           <Text style={styles.mutedText}>
+// // //             No previous teacher information provided.
+// // //           </Text>
+// // //         )}
+// // //       </View>
+// // //     );
+// // //   };
+
+// // //   // =====================================================
+// // //   // RENDER PROGRAMMING LANGUAGES
+// // //   // =====================================================
+
+// // //   const renderProgrammingLanguages = (item) => {
+// // //     const languages = getProgrammingLanguages(item);
+
+// // //     return (
+// // //       <View style={styles.extraSection}>
+// // //         <View style={styles.sectionHeading}>
+// // //           <Icon name="code" size={18} color={PRIMARY_COLOR} />
+// // //           <Text style={styles.sectionTitle}>
+// // //             Programming Languages
+// // //           </Text>
+// // //         </View>
+
+// // //         {languages.length > 0 ? (
+// // //           <View style={styles.chipContainer}>
+// // //             {languages.map((language, index) => (
+// // //               <View
+// // //                 key={`${language?.language_id || index}-${index}`}
+// // //                 style={styles.chip}
+// // //               >
+// // //                 <Text style={styles.chipText}>
+// // //                   {language?.language_name || "Unknown"}
+// // //                 </Text>
+// // //               </View>
+// // //             ))}
+// // //           </View>
+// // //         ) : (
+// // //           <Text style={styles.mutedText}>
+// // //             No programming languages provided.
+// // //           </Text>
+// // //         )}
+// // //       </View>
+// // //     );
+// // //   };
+
+// // //   // =====================================================
+// // //   // RENDER LAB STATUS
+// // //   // =====================================================
+
+// // //   const renderLabStatus = (item) => {
+// // //     const completed = item?.lab_completed === true;
+
+// // //     return (
+// // //       <View style={styles.extraSection}>
+// // //         <View style={styles.sectionHeading}>
+// // //           <Icon name="science" size={18} color={PRIMARY_COLOR} />
+// // //           <Text style={styles.sectionTitle}>Course Lab Status</Text>
+// // //         </View>
+
+// // //         <View
+// // //           style={[
+// // //             styles.labBadge,
+// // //             {
+// // //               backgroundColor: completed ? "#DCFCE7" : "#FEF3C7",
+// // //             },
+// // //           ]}
+// // //         >
+// // //           <Icon
+// // //             name={completed ? "check-circle" : "info-outline"}
+// // //             size={17}
+// // //             color={completed ? "#15803D" : "#B45309"}
+// // //           />
+
+// // //           <Text
+// // //             style={{
+// // //               marginLeft: 7,
+// // //               fontSize: 12,
+// // //               fontWeight: "700",
+// // //               color: completed ? "#15803D" : "#B45309",
+// // //             }}
+// // //           >
+// // //             {completed
+// // //               ? "Lab Attended / Completed"
+// // //               : "Lab Not Completed"}
+// // //           </Text>
+// // //         </View>
+// // //       </View>
+// // //     );
+// // //   };
+
+// // //   // =====================================================
+// // //   // RENDER SORT BUTTON
+// // //   // =====================================================
+
+// // //   const renderSortButton = (option) => {
+// // //     const active = sortBy === option.key;
+
+// // //     return (
+// // //       <TouchableOpacity
+// // //         key={option.key}
+// // //         style={[
+// // //           styles.sortButton,
+// // //           active && styles.sortButtonActive,
+// // //         ]}
+// // //         onPress={() => setSortBy(option.key)}
+// // //       >
+// // //         <Text
+// // //           style={[
+// // //             styles.sortButtonText,
+// // //             active && styles.sortButtonTextActive,
+// // //           ]}
+// // //         >
+// // //           {option.label}
+// // //         </Text>
+// // //       </TouchableOpacity>
+// // //     );
+// // //   };
+
+// // //   // =====================================================
+// // //   // RENDER TUTOR CARD
+// // //   // =====================================================
+
+// // //   const renderTutor = ({ item }) => {
+// // //     const unavailable = item?.is_available === false;
+// // //     const selected = isTutorSelected(item?.tutor_id);
+
+// // //     return (
+// // //       <View
+// // //         style={[
+// // //           styles.card,
+// // //           selected && styles.cardSelected,
+// // //         ]}
+// // //       >
+// // //         <View style={styles.cardHeader}>
+// // //           <View style={styles.avatar}>
+// // //             <Text style={styles.avatarText}>
+// // //               {item?.tutor_name
+// // //                 ? item.tutor_name.charAt(0).toUpperCase()
+// // //                 : "T"}
+// // //             </Text>
+// // //           </View>
+
+// // //           <View style={{ flex: 1, marginLeft: 12 }}>
+// // //             <Text style={styles.tutorName}>
+// // //               {item?.tutor_name || "Tutor"}
+// // //             </Text>
+
+// // //             <View style={styles.ratingRow}>
+// // //               <Icon name="star" size={16} color="#F59E0B" />
+// // //               <Text style={styles.ratingText}>
+// // //                 {getRating(item).toFixed(1)}
+// // //               </Text>
+// // //               <Text style={styles.mutedText}>
+// // //                 ({getReviewCount(item)} reviews)
+// // //               </Text>
+// // //             </View>
+// // //           </View>
+
+// // //           <Icon
+// // //             name={selected ? "check-circle" : "radio-button-unchecked"}
+// // //             size={25}
+// // //             color={selected ? PRIMARY_COLOR : "#CBD5E1"}
+// // //           />
+// // //         </View>
+
+// // //         <View style={styles.infoRow}>
+// // //           <Icon name="school" size={16} color="#64748B" />
+// // //           <Text style={styles.infoText}>
+// // //             {getInstitute(item)}
+// // //           </Text>
+// // //         </View>
+
+// // //         <View style={styles.infoRow}>
+// // //           <Icon name="grade" size={16} color="#64748B" />
+// // //           <Text style={styles.infoText}>
+// // //             Grade: {getGrade(item)}
+// // //           </Text>
+// // //         </View>
+
+// // //         <View style={styles.infoRow}>
+// // //           <Icon name="payments" size={16} color={PRIMARY_COLOR} />
+// // //           <Text style={styles.feeText}>
+// // //             Rs. {getHourlyRate(item)} / hour
+// // //           </Text>
+// // //         </View>
+
+// // //         <View style={styles.infoRow}>
+// // //           <Icon name="place" size={16} color="#64748B" />
+// // //           <Text style={styles.infoText}>
+// // //             {item?.location || "Location unavailable"}
+// // //           </Text>
+// // //         </View>
+
+// // //         <View style={styles.infoRow}>
+// // //           <Icon name="near-me" size={16} color="#64748B" />
+// // //           <Text style={styles.infoText}>
+// // //             {getDistance(item).toFixed(2)} km away
+// // //           </Text>
+// // //         </View>
+
+// // //         {renderLabStatus(item)}
+// // //         {renderPreviousTeachers(item)}
+// // //         {renderProgrammingLanguages(item)}
+
+// // //         <View
+// // //           style={[
+// // //             styles.slotCard,
+// // //             {
+// // //               backgroundColor: unavailable ? "#FFFBEB" : "#F0FDF4",
+// // //               borderColor: unavailable ? "#FDE68A" : "#BBF7D0",
+// // //             },
+// // //           ]}
+// // //         >
+// // //           <View style={styles.infoRow}>
+// // //             <Icon
+// // //               name={unavailable ? "cancel" : "check-circle"}
+// // //               size={18}
+// // //               color={unavailable ? "#B45309" : "#15803D"}
+// // //             />
+
+// // //             <Text
+// // //               style={{
+// // //                 fontSize: 13,
+// // //                 fontWeight: "700",
+// // //                 color: unavailable ? "#B45309" : "#15803D",
+// // //               }}
+// // //             >
+// // //               {unavailable ? "Slot Unavailable" : "Available Slot"}
+// // //             </Text>
+// // //           </View>
+
+// // //           <View style={styles.infoRow}>
+// // //             <Icon name="event" size={16} color="#475569" />
+// // //             <Text style={styles.infoText}>
+// // //               {item?.day || "Day unavailable"}
+// // //             </Text>
+// // //           </View>
+
+// // //           <View style={styles.infoRow}>
+// // //             <Icon name="schedule" size={16} color="#475569" />
+// // //             <Text style={styles.infoText}>
+// // //               {item?.time || "Time unavailable"}
+// // //             </Text>
+// // //           </View>
+
+// // //           {unavailable && (
+// // //             <Text style={styles.warningText}>
+// // //               {item?.availability_message ||
+// // //                 "Tutor unavailable for this slot."}
+// // //             </Text>
+// // //           )}
+// // //         </View>
+
+// // //         <TouchableOpacity
+// // //           style={[
+// // //             styles.mainButton,
+// // //             selected && { backgroundColor: "#15803D" },
+// // //             unavailable && { opacity: 0.5 },
+// // //           ]}
+// // //           disabled={unavailable}
+// // //           onPress={() => toggleTutorSelection(item)}
+// // //         >
+// // //           <Icon
+// // //             name={selected ? "check-circle" : "add-circle-outline"}
+// // //             size={19}
+// // //             color="#FFFFFF"
+// // //           />
+
+// // //           <Text style={styles.mainButtonText}>
+// // //             {selected ? "Tutor Selected" : "Select Tutor"}
+// // //           </Text>
+// // //         </TouchableOpacity>
+// // //       </View>
+// // //     );
+// // //   };
+
+// // //   // =====================================================
+// // //   // MAIN UI
+// // //   // =====================================================
+
+// // //   return (
+// // //     <SafeAreaView style={styles.container}>
+// // //       <StatusBar
+// // //         barStyle="dark-content"
+// // //         backgroundColor="#F8FAFC"
+// // //       />
+
+// // //       {/* HEADER */}
+
+// // //       <View style={styles.topBar}>
+// // //         <TouchableOpacity
+// // //           style={styles.backButton}
+// // //           onPress={() => navigation.goBack()}
+// // //         >
+// // //           <Icon name="arrow-back" size={22} color="#0F172A" />
+// // //         </TouchableOpacity>
+
+// // //         <View style={{ flex: 1, alignItems: "center" }}>
+// // //           <Text style={styles.headerSubtitle}>
+// // //             TUTOR DISCOVERY
+// // //           </Text>
+
+// // //           <Text style={styles.headerTitle} numberOfLines={1}>
+// // //             {courseName || "Available Tutors"}
+// // //           </Text>
+// // //         </View>
+
+// // //         <View style={{ width: 40 }} />
+// // //       </View>
+
+// // //       {/* SEARCH */}
+
+// // //       <View style={styles.searchContainer}>
+// // //         <Icon name="search" size={20} color="#94A3B8" />
+
+// // //         <TextInput
+// // //           placeholder="Search tutor, teacher, institute..."
+// // //           placeholderTextColor="#94A3B8"
+// // //           value={search}
+// // //           onChangeText={setSearch}
+// // //           style={styles.searchInput}
+// // //         />
+
+// // //         {search.length > 0 && (
+// // //           <TouchableOpacity onPress={() => setSearch("")}>
+// // //             <Icon name="close" size={19} color="#94A3B8" />
+// // //           </TouchableOpacity>
+// // //         )}
+// // //       </View>
+
+// // //       {/* SORT */}
+
+// // //       <View style={styles.sortSection}>
+// // //         <Text style={styles.sortLabel}>Sort by:</Text>
+
+// // //         <View style={styles.sortRow}>
+// // //           {SORT_OPTIONS.map(renderSortButton)}
+// // //         </View>
+// // //       </View>
+
+// // //       {/* SELECTED TUTORS */}
+
+// // //       {selectedTutors.length > 0 && (
+// // //         <View style={styles.selectionBar}>
+// // //           <View style={{ flex: 1 }}>
+// // //             <Text style={styles.selectionTitle}>
+// // //               {selectedTutors.length} Tutor(s) Selected
+// // //             </Text>
+
+// // //             <Text style={styles.mutedText}>
+// // //               Individual schedules selected
+// // //             </Text>
+// // //           </View>
+
+// // //           <TouchableOpacity
+// // //             style={styles.clearButton}
+// // //             onPress={clearSelectedTutors}
+// // //           >
+// // //             <Icon name="delete-outline" size={19} color="#64748B" />
+// // //           </TouchableOpacity>
+
+// // //           <TouchableOpacity
+// // //             style={styles.continueButton}
+// // //             onPress={openRequestModal}
+// // //           >
+// // //             <Text style={styles.continueText}>Continue</Text>
+// // //             <Icon name="arrow-forward" size={17} color="#FFFFFF" />
+// // //           </TouchableOpacity>
+// // //         </View>
+// // //       )}
+
+
+// // //       {/* TUTOR LIST */}
+
+// // //       {loading ? (
+// // //         <View style={styles.centerContainer}>
+// // //           <ActivityIndicator
+// // //             size="large"
+// // //             color={PRIMARY_COLOR}
+// // //           />
+// // //           <Text style={styles.mutedText}>
+// // //             Finding tutors nearby...
+// // //           </Text>
+// // //         </View>
+// // //       ) : (
+// // //         <FlatList
+// // //           data={filteredTutors}
+// // //           keyExtractor={(item) => String(item.id)}
+// // //           renderItem={renderTutor}
+// // //           extraData={selectedTutors}
+// // //           showsVerticalScrollIndicator={false}
+// // //           keyboardShouldPersistTaps="handled"
+// // //           contentContainerStyle={styles.listContent}
+// // //           ListEmptyComponent={
+// // //             <View style={styles.emptyContainer}>
+// // //               <Icon name="search-off" size={42} color="#94A3B8" />
+// // //               <Text style={styles.emptyTitle}>
+// // //                 No Tutors Available
+// // //               </Text>
+// // //               <Text style={styles.mutedText}>
+// // //                 Try changing your search or sort option.
+// // //               </Text>
+// // //             </View>
+// // //           }
+// // //         />
+// // //       )}
+
+// // //       {/* ================================================= */}
+// // //       {/* REQUEST MODAL */}
+// // //       {/* ================================================= */}
+
+// // //       <Modal
+// // //         visible={requestModal}
+// // //         transparent
+// // //         animationType="slide"
+// // //         onRequestClose={closeRequestModal}
+// // //       >
+// // //         <View style={styles.modalOverlay}>
+// // //           <View style={styles.modalCard}>
+// // //             <View style={styles.modalHeader}>
+// // //               <View>
+// // //                 <Text style={styles.modalTitle}>
+// // //                   Class Request
+// // //                 </Text>
+// // //                 <Text style={styles.mutedText}>
+// // //                   {selectedTutors.length} tutor(s) selected
+// // //                 </Text>
+// // //               </View>
+
+// // //               <TouchableOpacity
+// // //                 onPress={closeRequestModal}
+// // //                 disabled={requestLoading}
+// // //               >
+// // //                 <Icon name="close" size={23} color="#64748B" />
+// // //               </TouchableOpacity>
+// // //             </View>
+
+// // //             <ScrollView
+// // //               contentContainerStyle={styles.modalBody}
+// // //               showsVerticalScrollIndicator={false}
+// // //               keyboardShouldPersistTaps="handled"
+// // //             >
+              
+// // //             {/* SELECTED TUTORS */}
+
+// // //             <Text style={styles.fieldLabel}>
+// // //               Selected Tutors & Individual Schedules
+// // //             </Text>
+
+// // //             {selectedTutors.map((tutor, index) => (
+// // //               <View
+// // //                 key={`${tutor.tutor_id}-${index}`}
+// // //                 style={styles.selectedTutorRow}
+// // //               >
+// // //                 <View style={{ flex: 1 }}>
+// // //                   <Text style={styles.teacherName}>
+// // //                     {index + 1}. {tutor.tutor_name}
+// // //                   </Text>
+
+// // //                   <Text style={styles.mutedText}>
+// // //                     {tutor.institute || "Institute unavailable"}
+// // //                   </Text>
+
+// // //                   <View style={{ marginTop: 6 }}>
+// // //                     <Text style={styles.infoText}>
+// // //                       Day: {tutor.day}
+// // //                     </Text>
+
+// // //                     <Text style={styles.infoText}>
+// // //                       Time: {tutor.time}
+// // //                     </Text>
+// // //                   </View>
+// // //                 </View>
+
+// // //                 <TouchableOpacity
+// // //                   disabled={requestLoading}
+// // //                   onPress={() => toggleTutorSelection(tutor)}
+// // //                 >
+// // //                   <Icon name="close" size={20} color="#64748B" />
+// // //                 </TouchableOpacity>
+// // //               </View>
+// // //             ))}
+
+// // //             {/* INDIVIDUAL SCHEDULE NOTICE */}
+
+// // //             <View style={styles.summaryCard}>
+// // //               <Text style={styles.fieldLabel}>
+// // //                 Request Queue
+// // //               </Text>
+
+// // //               <Text style={styles.infoText}>
+// // //                 Total selected tutors: {selectedTutors.length}
+// // //               </Text>
+
+// // //               <Text style={styles.infoText}>
+// // //                 First tutor: {selectedTutors[0]?.tutor_name || "N/A"}
+// // //               </Text>
+
+// // //               <Text style={styles.infoText}>
+// // //                 Each tutor receives their own selected day and time.
+// // //               </Text>
+// // //             </View>
+
+// // //             <View style={styles.notice}>
+// // //               <Icon
+// // //                 name="info-outline"
+// // //                 size={19}
+// // //                 color={PRIMARY_COLOR}
+// // //               />
+
+// // //               <Text style={styles.noticeText}>
+// // //                 The first selected tutor receives your request first.
+// // //                 If they reject or do not accept within 2 minutes,
+// // //                 the request moves to the next selected tutor.
+// // //                 Each tutor keeps their own selected schedule.
+// // //               </Text>
+// // //             </View>
+
+
+// // //               {/* SLOT */}
+
+// // //               <View style={styles.summaryCard}>
+// // //                 <Text style={styles.fieldLabel}>
+// // //                   Selected Schedule
+// // //                 </Text>
+
+// // //                 <Text style={styles.infoText}>
+// // //                   Day: {selectedRequestDay}
+// // //                 </Text>
+
+// // //                 <Text style={styles.infoText}>
+// // //                   Time: {selectedRequestTime}
+// // //                 </Text>
+// // //               </View>
+
+// // //               <View style={styles.notice}>
+// // //                 <Icon name="info-outline" size={19} color={PRIMARY_COLOR} />
+
+// // //                 <Text style={styles.noticeText}>
+// // //                   The first selected tutor receives your request first.
+// // //                   If they do not accept within 2 minutes, the request
+// // //                   moves to the next selected tutor.
+// // //                 </Text>
+// // //               </View>
+
+// // //               {/* LEARNING MODE */}
+
+// // //               {/* <Text style={styles.fieldLabel}>
+// // //                 Learning Mode
+// // //               </Text>
+
+// // //               <View style={styles.segmentedControl}>
+// // //                 {["FullTime", "SpecificTime"].map((mode) => (
+// // //                   <TouchableOpacity
+// // //                     key={mode}
+// // //                     disabled={requestLoading}
+// // //                     style={[
+// // //                       styles.segmentButton,
+// // //                       learningMode === mode &&
+// // //                         styles.segmentButtonActive,
+// // //                     ]}
+// // //                     onPress={() => setLearningMode(mode)}
+// // //                   >
+// // //                     <Text
+// // //                       style={[
+// // //                         styles.segmentText,
+// // //                         learningMode === mode &&
+// // //                           styles.segmentTextActive,
+// // //                       ]}
+// // //                     >
+// // //                       {mode === "FullTime"
+// // //                         ? "Full Time"
+// // //                         : "Specific Time"}
+// // //                     </Text>
+// // //                   </TouchableOpacity>
+// // //                 ))}
+// // //               </View>
+
+// // //               {learningMode === "SpecificTime" && (
+// // //                 <View style={styles.durationSection}>
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Learning Duration
+// // //                   </Text>
+
+// // //                   <TextInput
+// // //                     style={styles.textInput}
+// // //                     placeholder="Enter duration e.g. 4"
+// // //                     placeholderTextColor="#94A3B8"
+// // //                     keyboardType="numeric"
+// // //                     value={learningDuration}
+// // //                     onChangeText={setLearningDuration}
+// // //                     editable={!requestLoading}
+// // //                   />
+
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Duration Unit
+// // //                   </Text>
+
+// // //                   <View style={styles.chipContainer}>
+// // //                     {DURATION_UNITS.map((unit) => (
+// // //                       <TouchableOpacity
+// // //                         key={unit}
+// // //                         disabled={requestLoading}
+// // //                         style={[
+// // //                           styles.chip,
+// // //                           learningDurationUnit === unit &&
+// // //                             styles.chipActive,
+// // //                         ]}
+// // //                         onPress={() =>
+// // //                           setLearningDurationUnit(unit)
+// // //                         }
+// // //                       >
+// // //                         <Text
+// // //                           style={[
+// // //                             styles.chipText,
+// // //                             learningDurationUnit === unit &&
+// // //                               styles.chipTextActive,
+// // //                           ]}
+// // //                         >
+// // //                           {unit}
+// // //                         </Text>
+// // //                       </TouchableOpacity>
+// // //                     ))}
+// // //                   </View>
+// // //                 </View>
+// // //               )} */}
+
+// // //               {/* COURSE COMPLETION PLAN */}
+
+// // //               <Text style={styles.fieldLabel}>
+// // //                 Course Completion Plan
+// // //               </Text>
+
+// // //               <Text style={styles.helperText}>
+// // //                 Normal follows the Admin's original course settings.
+// // //                 Accelerated completes the same total classes in fewer
+// // //                 weeks.
+// // //               </Text>
+
+// // //               {hasStandardPlan && (
+// // //                 <View style={styles.summaryCard}>
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Admin's Original Course Plan
+// // //                   </Text>
+
+// // //                   <Text style={styles.infoText}>
+// // //                     Duration: {standardDurationWeeks} weeks
+// // //                   </Text>
+
+// // //                   <Text style={styles.infoText}>
+// // //                     Classes per week: {standardClassesPerWeek}
+// // //                   </Text>
+
+// // //                   <Text style={styles.infoText}>
+// // //                     Total classes: {originalTotalClasses}
+// // //                   </Text>
+// // //                 </View>
+// // //               )}
+
+// // //               <View style={styles.segmentedControl}>
+// // //                 {["Normal", "Accelerated"].map((type) => (
+// // //                   <TouchableOpacity
+// // //                     key={type}
+// // //                     disabled={requestLoading}
+// // //                     style={[
+// // //                       styles.segmentButton,
+// // //                       planType === type &&
+// // //                         styles.segmentButtonActive,
+// // //                     ]}
+// // //                     onPress={() => {
+// // //                       setPlanType(type);
+
+// // //                       if (type === "Normal") {
+// // //                         setRequestedDurationWeeks("");
+// // //                         setRequestedClassesPerWeek("");
+// // //                         setPlanStartDate("");
+// // //                       }
+// // //                     }}
+// // //                   >
+// // //                     <Text
+// // //                       style={[
+// // //                         styles.segmentText,
+// // //                         planType === type &&
+// // //                           styles.segmentTextActive,
+// // //                       ]}
+// // //                     >
+// // //                       {type}
+// // //                     </Text>
+// // //                   </TouchableOpacity>
+// // //                 ))}
+// // //               </View>
+
+// // //               {planType === "Normal" && (
+// // //                 <View style={styles.successNotice}>
+// // //                   <Icon name="check-circle" size={19} color="#15803D" />
+// // //                   <Text style={styles.successNoticeText}>
+// // //                     The Admin's standard course duration and classes
+// // //                     per week will automatically be used by the backend.
+// // //                     No accelerated settings are required.
+// // //                   </Text>
+// // //                 </View>
+// // //               )}
+
+// // //               {/* ACCELERATED PLAN */}
+
+// // //               {planType === "Accelerated" && (
+// // //                 <View style={styles.durationSection}>
+// // //                   <View style={styles.notice}>
+// // //                     <Icon
+// // //                       name="info-outline"
+// // //                       size={19}
+// // //                       color={PRIMARY_COLOR}
+// // //                     />
+
+// // //                     <Text style={styles.noticeText}>
+// // //                       Your requested total classes must equal the
+// // //                       Admin's original total classes. Only the duration
+// // //                       and weekly frequency can change.
+// // //                     </Text>
+// // //                   </View>
+
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Requested Duration (Weeks)
+// // //                   </Text>
+
+// // //                   <TextInput
+// // //                     style={styles.textInput}
+// // //                     placeholder="Example: 8"
+// // //                     placeholderTextColor="#94A3B8"
+// // //                     keyboardType="numeric"
+// // //                     value={requestedDurationWeeks}
+// // //                     onChangeText={setRequestedDurationWeeks}
+// // //                     editable={!requestLoading}
+// // //                   />
+
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Requested Classes Per Week
+// // //                   </Text>
+
+// // //                   <TextInput
+// // //                     style={styles.textInput}
+// // //                     placeholder="Example: 2"
+// // //                     placeholderTextColor="#94A3B8"
+// // //                     keyboardType="numeric"
+// // //                     value={requestedClassesPerWeek}
+// // //                     onChangeText={setRequestedClassesPerWeek}
+// // //                     editable={!requestLoading}
+// // //                   />
+
+// // //                   {requestedDurationWeeks &&
+// // //                     requestedClassesPerWeek && (
+// // //                       <View style={styles.summaryCard}>
+// // //                         <Text style={styles.fieldLabel}>
+// // //                           Your Requested Plan
+// // //                         </Text>
+
+// // //                         <Text style={styles.infoText}>
+// // //                           Duration: {requestedDurationWeeks} weeks
+// // //                         </Text>
+
+// // //                         <Text style={styles.infoText}>
+// // //                           Classes per week: {requestedClassesPerWeek}
+// // //                         </Text>
+
+// // //                         <Text style={styles.infoText}>
+// // //                           Total classes:{" "}
+// // //                           {Number(requestedDurationWeeks) *
+// // //                             Number(requestedClassesPerWeek)}
+// // //                         </Text>
+
+// // //                         {hasStandardPlan && (
+// // //                           <Text
+// // //                             style={{
+// // //                               color:
+// // //                                 Number(requestedDurationWeeks) *
+// // //                                   Number(requestedClassesPerWeek) ===
+// // //                                 originalTotalClasses
+// // //                                   ? "#15803D"
+// // //                                   : "#B45309",
+// // //                               fontWeight: "700",
+// // //                               fontSize: 12,
+// // //                               marginTop: 7,
+// // //                             }}
+// // //                           >
+// // //                             {Number(requestedDurationWeeks) *
+// // //                               Number(requestedClassesPerWeek) ===
+// // //                             originalTotalClasses
+// // //                               ? "Total classes match the original plan."
+// // //                               : `Original total is ${originalTotalClasses} classes.`}
+// // //                           </Text>
+// // //                         )}
+// // //                       </View>
+// // //                     )}
+
+// // //                   <Text style={styles.fieldLabel}>
+// // //                     Preferred Start Date
+// // //                   </Text>
+
+// // //                   <TextInput
+// // //                     style={styles.textInput}
+// // //                     placeholder="YYYY-MM-DD"
+// // //                     placeholderTextColor="#94A3B8"
+// // //                     value={planStartDate}
+// // //                     onChangeText={setPlanStartDate}
+// // //                     editable={!requestLoading}
+// // //                     autoCapitalize="none"
+// // //                   />
+
+// // //                   <Text style={styles.helperText}>
+// // //                     Example: 2026-11-15. This date cannot be in the past.
+// // //                   </Text>
+// // //                 </View>
+// // //               )}
+
+// // //               {/* SUBMIT */}
+
+// // //               <TouchableOpacity
+// // //                 style={[
+// // //                   styles.submitButton,
+// // //                   requestLoading && { opacity: 0.6 },
+// // //                 ]}
+// // //                 disabled={requestLoading}
+// // //                 onPress={sendRequest}
+// // //               >
+// // //                 {requestLoading ? (
+// // //                   <ActivityIndicator color="#FFFFFF" />
+// // //                 ) : (
+// // //                   <>
+// // //                     <Icon
+// // //                       name="send"
+// // //                       size={18}
+// // //                       color="#FFFFFF"
+// // //                     />
+// // //                     <Text style={styles.submitButtonText}>
+// // //                       Send Request to {selectedTutors.length} Tutor(s)
+// // //                     </Text>
+// // //                   </>
+// // //                 )}
+// // //               </TouchableOpacity>
+
+// // //               <TouchableOpacity
+// // //                 style={styles.cancelButton}
+// // //                 disabled={requestLoading}
+// // //                 onPress={closeRequestModal}
+// // //               >
+// // //                 <Text style={styles.cancelButtonText}>
+// // //                   Cancel
+// // //                 </Text>
+// // //               </TouchableOpacity>
+// // //             </ScrollView>
+// // //           </View>
+// // //         </View>
+// // //       </Modal>
+// // //     </SafeAreaView>
+// // //   );
+// // // };
+
+// // // // =====================================================
+// // // // STYLES
+// // // // =====================================================
+
+// // // const styles = StyleSheet.create({
+// // //   container: {
+// // //     flex: 1,
+// // //     backgroundColor: "#F8FAFC",
+// // //   },
+
+// // //   topBar: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     justifyContent: "space-between",
+// // //     paddingHorizontal: 16,
+// // //     paddingVertical: 12,
+// // //     backgroundColor: "#FFFFFF",
+// // //     borderBottomWidth: 1,
+// // //     borderBottomColor: "#F1F5F9",
+// // //   },
+
+// // //   backButton: {
+// // //     width: 40,
+// // //     height: 40,
+// // //     borderRadius: 20,
+// // //     backgroundColor: "#F1F5F9",
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //   },
+
+// // //   headerSubtitle: {
+// // //     fontSize: 11,
+// // //     color: "#64748B",
+// // //     fontWeight: "600",
+// // //   },
+
+// // //   headerTitle: {
+// // //     fontSize: 16,
+// // //     color: "#0F172A",
+// // //     fontWeight: "700",
+// // //     marginTop: 3,
+// // //   },
+
+// // //   searchContainer: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     backgroundColor: "#FFFFFF",
+// // //     borderRadius: 12,
+// // //     marginHorizontal: 16,
+// // //     marginTop: 12,
+// // //     marginBottom: 8,
+// // //     paddingHorizontal: 14,
+// // //     height: 46,
+// // //     borderWidth: 1,
+// // //     borderColor: "#E2E8F0",
+// // //   },
+
+// // //   searchInput: {
+// // //     flex: 1,
+// // //     marginLeft: 10,
+// // //     fontSize: 14,
+// // //     color: "#0F172A",
+// // //   },
+
+// // //   sortSection: {
+// // //     paddingHorizontal: 13,
+// // //     paddingBottom: 12,
+// // //   },
+
+// // //   sortLabel: {
+// // //     fontSize: 13,
+// // //     fontWeight: "700",
+// // //     color: "#334155",
+// // //     marginBottom: 8,
+// // //   },
+
+// // //   sortRow: {
+// // //     flexDirection: "row",
+// // //     justifyContent: "space-between",
+// // //   },
+
+// // //   sortButton: {
+// // //     flex: 1,
+// // //     marginHorizontal: 3,
+// // //     height: 37,
+// // //     borderRadius: 20,
+// // //     borderWidth: 1,
+// // //     borderColor: "#CBD5E1",
+// // //     backgroundColor: "#F1F5F9",
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //   },
+
+// // //   sortButtonActive: {
+// // //     backgroundColor: PRIMARY_COLOR,
+// // //     borderColor: PRIMARY_COLOR,
+// // //   },
+
+// // //   sortButtonText: {
+// // //     color: "#475569",
+// // //     fontSize: 11,
+// // //     fontWeight: "600",
+// // //   },
+
+// // //   sortButtonTextActive: {
+// // //     color: "#FFFFFF",
+// // //   },
+
+// // //   selectionBar: {
+// // //     marginHorizontal: 16,
+// // //     marginBottom: 10,
+// // //     padding: 10,
+// // //     backgroundColor: "#FFFFFF",
+// // //     borderWidth: 1,
+// // //     borderColor: "#D1FAE5",
+// // //     borderRadius: 12,
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //   },
+
+// // //   selectionTitle: {
+// // //     color: "#0F172A",
+// // //     fontWeight: "700",
+// // //     fontSize: 13,
+// // //   },
+
+// // //   clearButton: {
+// // //     width: 36,
+// // //     height: 36,
+// // //     backgroundColor: "#F1F5F9",
+// // //     borderRadius: 18,
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //     marginHorizontal: 5,
+// // //   },
+
+// // //   continueButton: {
+// // //     flexDirection: "row",
+// // //     backgroundColor: PRIMARY_COLOR,
+// // //     height: 36,
+// // //     paddingHorizontal: 11,
+// // //     borderRadius: 9,
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //   },
+
+// // //   continueText: {
+// // //     color: "#FFFFFF",
+// // //     fontSize: 12,
+// // //     fontWeight: "700",
+// // //     marginRight: 5,
+// // //   },
+
+// // //   centerContainer: {
+// // //     flex: 1,
+// // //     justifyContent: "center",
+// // //     alignItems: "center",
+// // //     gap: 12,
+// // //   },
+
+// // //   listContent: {
+// // //     paddingHorizontal: 16,
+// // //     paddingBottom: 40,
+// // //   },
+
+// // //   card: {
+// // //     backgroundColor: "#FFFFFF",
+// // //     borderRadius: 16,
+// // //     padding: 15,
+// // //     marginBottom: 15,
+// // //     borderWidth: 1,
+// // //     borderColor: "#E2E8F0",
+// // //     elevation: 2,
+// // //   },
+
+// // //   cardSelected: {
+// // //     borderColor: PRIMARY_COLOR,
+// // //     borderWidth: 2,
+// // //   },
+
+// // //   cardHeader: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //   },
+
+// // //   avatar: {
+// // //     width: 44,
+// // //     height: 44,
+// // //     borderRadius: 22,
+// // //     backgroundColor: "#E0F2FE",
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //   },
+
+// // //   avatarText: {
+// // //     fontSize: 18,
+// // //     fontWeight: "700",
+// // //     color: PRIMARY_COLOR,
+// // //   },
+
+// // //   tutorName: {
+// // //     fontSize: 16,
+// // //     fontWeight: "700",
+// // //     color: "#0F172A",
+// // //   },
+
+// // //   ratingRow: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     marginTop: 3,
+// // //     gap: 4,
+// // //   },
+
+// // //   ratingText: {
+// // //     fontSize: 13,
+// // //     fontWeight: "700",
+// // //     color: "#0F172A",
+// // //   },
+
+// // //   infoRow: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     marginTop: 9,
+// // //   },
+
+// // //   infoText: {
+// // //     fontSize: 12,
+// // //     color: "#475569",
+// // //     marginLeft: 7,
+// // //     flex: 1,
+// // //   },
+
+// // //   feeText: {
+// // //     color: PRIMARY_COLOR,
+// // //     fontSize: 13,
+// // //     fontWeight: "700",
+// // //     marginLeft: 7,
+// // //   },
+
+// // //   extraSection: {
+// // //     marginTop: 12,
+// // //     padding: 11,
+// // //     backgroundColor: "#F8FAFC",
+// // //     borderRadius: 11,
+// // //     borderWidth: 1,
+// // //     borderColor: "#E2E8F0",
+// // //   },
+
+// // //   sectionHeading: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     marginBottom: 8,
+// // //   },
+
+// // //   sectionTitle: {
+// // //     fontSize: 13,
+// // //     fontWeight: "700",
+// // //     color: "#334155",
+// // //     marginLeft: 7,
+// // //   },
+
+// // //   teacherItem: {
+// // //     flexDirection: "row",
+// // //     alignItems: "flex-start",
+// // //     borderTopWidth: 1,
+// // //     borderTopColor: "#E2E8F0",
+// // //     paddingVertical: 8,
+// // //   },
+
+// // //   teacherName: {
+// // //     fontSize: 13,
+// // //     color: "#0F172A",
+// // //     fontWeight: "700",
+// // //   },
+
+// // //   smallText: {
+// // //     fontSize: 11,
+// // //     color: "#64748B",
+// // //     marginTop: 3,
+// // //   },
+
+// // //   mutedText: {
+// // //     fontSize: 11,
+// // //     color: "#64748B",
+// // //     marginTop: 3,
+// // //   },
+
+// // //   chipContainer: {
+// // //     flexDirection: "row",
+// // //     flexWrap: "wrap",
+// // //     gap: 7,
+// // //   },
+
+// // //   chip: {
+// // //     backgroundColor: "#E0F2FE",
+// // //     paddingHorizontal: 10,
+// // //     paddingVertical: 7,
+// // //     borderRadius: 8,
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //     borderWidth: 1,
+// // //     borderColor: "#BAE6FD",
+// // //   },
+
+// // //   chipActive: {
+// // //     backgroundColor: "#E8F5F2",
+// // //     borderColor: PRIMARY_COLOR,
+// // //   },
+
+// // //   chipText: {
+// // //     color: "#075985",
+// // //     fontSize: 12,
+// // //     fontWeight: "600",
+// // //   },
+
+// // //   chipTextActive: {
+// // //     color: PRIMARY_COLOR,
+// // //   },
+
+// // //   labBadge: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     padding: 9,
+// // //     borderRadius: 8,
+// // //   },
+
+// // //   slotCard: {
+// // //     marginTop: 12,
+// // //     padding: 12,
+// // //     borderWidth: 1,
+// // //     borderRadius: 11,
+// // //   },
+
+// // //   warningText: {
+// // //     color: "#B45309",
+// // //     fontSize: 11,
+// // //     marginTop: 8,
+// // //   },
+
+// // //   mainButton: {
+// // //     backgroundColor: PRIMARY_COLOR,
+// // //     height: 44,
+// // //     borderRadius: 10,
+// // //     flexDirection: "row",
+// // //     justifyContent: "center",
+// // //     alignItems: "center",
+// // //     marginTop: 13,
+// // //   },
+
+// // //   mainButtonText: {
+// // //     color: "#FFFFFF",
+// // //     fontWeight: "700",
+// // //     fontSize: 13,
+// // //     marginLeft: 7,
+// // //   },
+
+// // //   emptyContainer: {
+// // //     alignItems: "center",
+// // //     paddingVertical: 50,
+// // //   },
+
+// // //   emptyTitle: {
+// // //     fontSize: 16,
+// // //     fontWeight: "700",
+// // //     color: "#0F172A",
+// // //     marginTop: 12,
+// // //   },
+
+// // //   modalOverlay: {
+// // //     flex: 1,
+// // //     backgroundColor: "rgba(15,23,42,0.55)",
+// // //     justifyContent: "center",
+// // //     padding: 16,
+// // //   },
+
+// // //   modalCard: {
+// // //     backgroundColor: "#FFFFFF",
+// // //     borderRadius: 18,
+// // //     maxHeight: "92%",
+// // //     overflow: "hidden",
+// // //   },
+
+// // //   modalHeader: {
+// // //     flexDirection: "row",
+// // //     justifyContent: "space-between",
+// // //     alignItems: "center",
+// // //     padding: 17,
+// // //     borderBottomWidth: 1,
+// // //     borderBottomColor: "#E2E8F0",
+// // //   },
+
+// // //   modalTitle: {
+// // //     fontSize: 18,
+// // //     fontWeight: "700",
+// // //     color: "#0F172A",
+// // //   },
+
+// // //   modalBody: {
+// // //     padding: 17,
+// // //     paddingBottom: 25,
+// // //   },
+
+// // //   selectedTutorRow: {
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     padding: 11,
+// // //     borderWidth: 1,
+// // //     borderColor: "#E2E8F0",
+// // //     borderRadius: 9,
+// // //     backgroundColor: "#F8FAFC",
+// // //     marginBottom: 7,
+// // //   },
+
+// // //   summaryCard: {
+// // //     padding: 12,
+// // //     borderRadius: 10,
+// // //     backgroundColor: "#F8FAFC",
+// // //     borderWidth: 1,
+// // //     borderColor: "#E2E8F0",
+// // //     marginVertical: 12,
+// // //   },
+
+// // //   fieldLabel: {
+// // //     fontSize: 13,
+// // //     color: "#334155",
+// // //     fontWeight: "700",
+// // //     marginTop: 12,
+// // //     marginBottom: 8,
+// // //   },
+
+// // //   notice: {
+// // //     flexDirection: "row",
+// // //     alignItems: "flex-start",
+// // //     padding: 11,
+// // //     borderRadius: 9,
+// // //     backgroundColor: "#F0FDFA",
+// // //     borderWidth: 1,
+// // //     borderColor: "#CCFBF1",
+// // //     marginVertical: 12,
+// // //   },
+
+// // //   noticeText: {
+// // //     flex: 1,
+// // //     marginLeft: 8,
+// // //     fontSize: 12,
+// // //     lineHeight: 18,
+// // //     color: "#115E59",
+// // //   },
+
+// // //   successNotice: {
+// // //     flexDirection: "row",
+// // //     alignItems: "flex-start",
+// // //     backgroundColor: "#DCFCE7",
+// // //     padding: 11,
+// // //     borderRadius: 9,
+// // //     marginBottom: 12,
+// // //   },
+
+// // //   successNoticeText: {
+// // //     flex: 1,
+// // //     marginLeft: 8,
+// // //     fontSize: 12,
+// // //     color: "#166534",
+// // //     lineHeight: 17,
+// // //   },
+
+// // //   helperText: {
+// // //     fontSize: 11,
+// // //     color: "#64748B",
+// // //     lineHeight: 17,
+// // //     marginBottom: 10,
+// // //   },
+
+// // //   segmentedControl: {
+// // //     flexDirection: "row",
+// // //     backgroundColor: "#F1F5F9",
+// // //     borderRadius: 10,
+// // //     padding: 3,
+// // //     marginVertical: 9,
+// // //   },
+
+// // //   segmentButton: {
+// // //     flex: 1,
+// // //     paddingVertical: 11,
+// // //     alignItems: "center",
+// // //     borderRadius: 8,
+// // //   },
+
+// // //   segmentButtonActive: {
+// // //     backgroundColor: "#FFFFFF",
+// // //     elevation: 2,
+// // //   },
+
+// // //   segmentText: {
+// // //     color: "#64748B",
+// // //     fontSize: 13,
+// // //     fontWeight: "600",
+// // //   },
+
+// // //   segmentTextActive: {
+// // //     color: PRIMARY_COLOR,
+// // //     fontWeight: "700",
+// // //   },
+
+// // //   durationSection: {
+// // //     marginTop: 5,
+// // //     marginBottom: 12,
+// // //   },
+
+// // //   textInput: {
+// // //     height: 45,
+// // //     borderWidth: 1,
+// // //     borderColor: "#CBD5E1",
+// // //     borderRadius: 9,
+// // //     paddingHorizontal: 12,
+// // //     fontSize: 14,
+// // //     color: "#0F172A",
+// // //     marginBottom: 10,
+// // //     backgroundColor: "#FFFFFF",
+// // //   },
+
+// // //   submitButton: {
+// // //     backgroundColor: PRIMARY_COLOR,
+// // //     minHeight: 47,
+// // //     borderRadius: 10,
+// // //     flexDirection: "row",
+// // //     alignItems: "center",
+// // //     justifyContent: "center",
+// // //     marginTop: 16,
+// // //     gap: 8,
+// // //   },
+
+// // //   submitButtonText: {
+// // //     color: "#FFFFFF",
+// // //     fontWeight: "700",
+// // //     fontSize: 13,
+// // //   },
+
+// // //   cancelButton: {
+// // //     height: 43,
+// // //     justifyContent: "center",
+// // //     alignItems: "center",
+// // //     marginTop: 5,
+// // //   },
+
+// // //   cancelButtonText: {
+// // //     fontSize: 14,
+// // //     fontWeight: "600",
+// // //     color: "#64748B",
+// // //   },
+// // // });
+
+// // // export default StudentFindTutor;
