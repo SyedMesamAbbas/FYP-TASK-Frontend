@@ -587,6 +587,50 @@ CREATE INDEX IX_CourseEvidence_Status ON Tutor_Course_Evidence(verification_stat
 CREATE INDEX IX_TutorCourse_Verification ON Tutor_Course(grade_verification_status);
 GO
 
+
+CREATE TABLE dbo.Class_Reminder
+(
+    reminder_id    INT           IDENTITY(1,1) NOT NULL,
+
+    -- the confirmed class (Request with status = 'Accepted')
+    request_id     INT           NOT NULL,
+
+    -- who this reminder belongs to
+    recipient_role VARCHAR(20)   NOT NULL,   -- 'Tutor' | 'Student'
+    tutor_id       INT           NULL,
+    student_id     INT           NULL,
+
+    -- backend send bookkeeping
+    sent_count     INT           NOT NULL
+                   CONSTRAINT DF_Class_Reminder_sent_count DEFAULT (0),
+    last_sent_at   DATETIME      NULL,
+
+    -- once accepted -> backend never sends this reminder again
+    is_accepted    BIT           NOT NULL
+                   CONSTRAINT DF_Class_Reminder_is_accepted DEFAULT (0),
+    accepted_at    DATETIME      NULL,
+
+    created_date   DATETIME      NOT NULL
+                   CONSTRAINT DF_Class_Reminder_created_date DEFAULT (getdate()),
+
+    CONSTRAINT PK_Class_Reminder
+        PRIMARY KEY CLUSTERED (reminder_id),
+
+    -- one reminder per class per person
+    CONSTRAINT UQ_Class_Reminder
+        UNIQUE (request_id, recipient_role),
+
+    CONSTRAINT FK_Class_Reminder_Request
+        FOREIGN KEY (request_id) REFERENCES dbo.Request (request_id)
+);
+GO
+
+-- helps the background service find "still unaccepted" rows fast
+CREATE NONCLUSTERED INDEX IX_Class_Reminder_IsAccepted
+    ON dbo.Class_Reminder (is_accepted)
+    INCLUDE (request_id, recipient_role, tutor_id, student_id);
+GO
+
 /* =========================================================
    SEED DATA
    ========================================================= */
@@ -691,6 +735,7 @@ BEGIN
 END;
 
 COMMIT TRANSACTION;
+
 
 ---------------------------------------------------------------------
 /*
@@ -824,7 +869,7 @@ select * from Tutor
 
 
 Select * from Request where Status='Complete'
-Select * from Request where tutor_id=1
+Select * from Request where tutor_id=5
 Select * from Request 
 Select * from Course_Leave_Settlement
 Select * from Request_Group
@@ -844,7 +889,9 @@ Select * from Request where tutor_id=10
 Delete from Course_Leave_Settlement where settlement_id=2
 Delete from Course_Leave_Settlement where student_id=10
 Delete from Course_Leave_Settlement where student_id=16
+Delete from Course_Leave_Settlement where tutor_id=5
 
+Update Request set Time='2026-12-16' where request_id=5
 Update Request set Status='Complete' where request_id=10
 Update Request set Status='Left' where request_id=1
 Update Schedule set start_date=Null

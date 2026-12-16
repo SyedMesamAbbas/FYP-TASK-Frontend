@@ -1,12 +1,54 @@
 import React from "react";
 import RootNavigator from "./src/navigation";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
+
 const App = () => {
+  const navigationRef = useNavigationContainerRef();
   return (
-  <NavigationContainer>
-    <RootNavigator />
-  </NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
+      <RootNavigator navigationRef={navigationRef} />
+    </NavigationContainer>
   );
 };
 
 export default App;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React from "react";
+// import RootNavigator from "./src/navigation";
+// import { NavigationContainer } from "@react-navigation/native";
+// const App = () => {
+//   return (
+//   <NavigationContainer>
+//     <RootNavigator />
+//   </NavigationContainer>
+//   );
+// };
+
+// export default App;
