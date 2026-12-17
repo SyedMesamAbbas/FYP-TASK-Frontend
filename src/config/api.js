@@ -13,7 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // export const BASE_URL =       "http://192.168.18.67:5000/api";
 
 //For Sherazi 
-export const BASE_URL =       "http://192.168.43.74:5000/api";
+export const BASE_URL =       "http://192.168.137.1:5000/api";
 
 // Attach the current session token to Axios API calls. Existing screens can
 // continue to pass explicit Authorization headers; those headers are retained.

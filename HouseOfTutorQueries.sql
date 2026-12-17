@@ -846,6 +846,46 @@ IF NOT EXISTS
 COMMIT TRANSACTION;
 
 
+/* Run once against the existing HouseofTutor database. Existing tables are reused. */
+IF OBJECT_ID(N'dbo.Notification', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Notification
+    (
+        notification_id BIGINT IDENTITY(1,1) NOT NULL,
+        user_id INT NOT NULL,
+        notification_type VARCHAR(40) NOT NULL,
+        title NVARCHAR(160) NOT NULL,
+        message NVARCHAR(1000) NOT NULL,
+        related_request_id INT NULL,
+        related_payment_id INT NULL,
+        related_class_id INT NULL, -- Request.request_id represents a scheduled class in this schema
+        is_read BIT NOT NULL CONSTRAINT DF_Notification_IsRead DEFAULT (0),
+        created_at DATETIME2(0) NOT NULL CONSTRAINT DF_Notification_CreatedAt DEFAULT (SYSUTCDATETIME()),
+        read_at DATETIME2(0) NULL,
+        dedupe_key VARCHAR(200) NOT NULL,
+        action_route VARCHAR(80) NULL,
+        action_id INT NULL,
+        CONSTRAINT PK_Notification PRIMARY KEY CLUSTERED (notification_id),
+        CONSTRAINT FK_Notification_User FOREIGN KEY (user_id) REFERENCES dbo.Users(user_id) ON DELETE NO ACTION,
+        CONSTRAINT FK_Notification_Request FOREIGN KEY (related_request_id) REFERENCES dbo.[Request](request_id) ON DELETE NO ACTION,
+        CONSTRAINT FK_Notification_Payment FOREIGN KEY (related_payment_id) REFERENCES dbo.Payment(payment_id) ON DELETE NO ACTION,
+        CONSTRAINT FK_Notification_ClassRequest FOREIGN KEY (related_class_id) REFERENCES dbo.[Request](request_id) ON DELETE NO ACTION,
+        CONSTRAINT CK_Notification_Type CHECK (notification_type IN
+            ('NewTutorRequest','RequestAccepted','RequestRejected','UpcomingClassReminder','ClassRescheduled','PaymentRecorded','PaymentConfirmed')),
+        CONSTRAINT CK_Notification_ReadAt CHECK ((is_read = 0 AND read_at IS NULL) OR (is_read = 1 AND read_at IS NOT NULL))
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Notification') AND name = N'UX_Notification_User_Dedupe')
+    CREATE UNIQUE INDEX UX_Notification_User_Dedupe ON dbo.Notification(user_id, dedupe_key);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Notification') AND name = N'IX_Notification_User_Read_Created')
+    CREATE INDEX IX_Notification_User_Read_Created ON dbo.Notification(user_id, is_read, created_at DESC) INCLUDE (notification_type, title);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Notification') AND name = N'IX_Notification_CreatedAt')
+    CREATE INDEX IX_Notification_CreatedAt ON dbo.Notification(created_at DESC);
+GO
 
 
 
@@ -863,35 +903,66 @@ COMMIT TRANSACTION;
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Use HouseofTutorDb
 Select * from Users 
 Select * from Student
 select * from Tutor
 
 
+
 Select * from Request where Status='Complete'
-Select * from Request where tutor_id=5
+Select * from Request where tutor_id=1
 Select * from Request 
 Select * from Course_Leave_Settlement
 Select * from Request_Group
-Select * from Schedule
-Select * from Student_Schedule
+Select * from Schedule where tutor_id=1
+Select * from Student_Schedule where student_id=1
+Select * from Course where course_id=14
+Select * from Tutor_Course where course_id=14 and tutor_id=1
+Select * from Student_Course where course_id=14 and student_id=1
 Select * from Student_Course_Fee
 Select * from Request where tutor_id=10
+Select * from Class_Reminder
+
+Update Course set standard_classes_per_week=1 where course_id=14
+Update Course set standard_duration_weeks=16 where course_id=14
+Update Course set total_standard_classes=16 where course_id=14
 
 
+Update Tutor set teaching_mode='Visiting' where user_id=5
+Update Tutor set Latitude='33.5973' where user_id=5
+Update Tutor set Longitude='73.0479' where user_id=5
+
+Update Tutor set Latitude='33.5973' where user_id=2
+Update Tutor set Longitude='73.0479' where user_id=2
 
 
-
-
-
-
-
+select * from Notification
+delete Request where request_id>=22
 Delete from Course_Leave_Settlement where settlement_id=2
 Delete from Course_Leave_Settlement where student_id=10
 Delete from Course_Leave_Settlement where student_id=16
 Delete from Course_Leave_Settlement where tutor_id=5
 
-Update Request set Time='2026-12-16' where request_id=5
+Update Request set Time='10:10 PM - 11:10 PM' where request_id=5
+Update Request set class_date='2026-12-16' where request_id=5
+Update Request set Day='Wednesday' where request_id=5
 Update Request set Status='Complete' where request_id=10
 Update Request set Status='Left' where request_id=1
 Update Schedule set start_date=Null
@@ -906,6 +977,7 @@ Insert into Request Values(10,10,10,GETDATE(),'Accepted','06:00 - 07:00 PM','202
 
 
 
+Select * from Class_Reminder
 
 
 
@@ -937,14 +1009,17 @@ Insert into Request Values(10,10,10,GETDATE(),'Accepted','06:00 - 07:00 PM','202
 
 
 
+SELECT t.tutor_id, t.Status AS TutorStatus, tc.grade_verification_status AS CourseStatus, u.account_status AS UserStatus
+FROM Tutor t
+JOIN [Users] u ON u.user_id = t.user_id
+JOIN Tutor_Course tc ON tc.tutor_id = t.tutor_id
+WHERE tc.course_id = 14;
 
 
 
+UPDATE Student_Schedule SET [Type] = 'Long Time' WHERE student_id = 1;
 
-
-
-
-
+SELECT tutor_id, teaching_mode, Status, Latitude, Longitude FROM Tutor WHERE tutor_id IN (1, 4);
 
 
 
