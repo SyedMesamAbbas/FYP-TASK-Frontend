@@ -19,7 +19,7 @@ import StudentFriendList from "../screens/Student/StudentFriendList"
 import StudentGroup from '../screens/Student/StudentGroup';
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
 import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen";
-
+import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -43,6 +43,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
+      <Stack.Screen name="TopTutors" component={TopTutorsScreen} />
       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
     </Stack.Navigator>
