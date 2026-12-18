@@ -889,6 +889,316 @@ GO
 
 
 
+----------------------------------------------------------------------------------------------------------
+/* =========================================================
+   1. TUTOR PAYMENT ACCOUNT
+   One active account per tutor.
+   ========================================================= */
+
+IF OBJECT_ID('dbo.Tutor_Payment_Account', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Tutor_Payment_Account
+    (
+        account_id INT IDENTITY(1,1) PRIMARY KEY,
+        tutor_id INT NOT NULL,
+        bank_name VARCHAR(100) NOT NULL,
+        account_holder_name VARCHAR(150) NOT NULL,
+        account_number VARCHAR(50) NOT NULL,
+        account_type VARCHAR(20) NOT NULL
+            CONSTRAINT DF_TutorPaymentAccount_Type DEFAULT ('Bank'),
+        is_active BIT NOT NULL
+            CONSTRAINT DF_TutorPaymentAccount_Active DEFAULT (1),
+        created_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_TutorPaymentAccount_Created DEFAULT (SYSUTCDATETIME()),
+        updated_at DATETIME2(0) NULL,
+
+        CONSTRAINT FK_TutorPaymentAccount_Tutor
+            FOREIGN KEY (tutor_id) REFERENCES dbo.Tutor(tutor_id),
+
+        CONSTRAINT CK_TutorPaymentAccount_Type
+            CHECK (account_type IN ('Bank', 'MobileWallet'))
+    );
+END;
+GO
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE name = 'UX_TutorPaymentAccount_Active'
+      AND object_id = OBJECT_ID('dbo.Tutor_Payment_Account')
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_TutorPaymentAccount_Active
+    ON dbo.Tutor_Payment_Account(tutor_id)
+    WHERE is_active = 1;
+END;
+GO
+
+/* =========================================================
+   2. PARENT-STUDENT RELATIONSHIP
+   parent_user_id references Users.user_id.
+   student_id references Students.student_id.
+   ========================================================= */
+
+IF OBJECT_ID('dbo.Parent_Student', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Parent_Student
+    (
+        parent_student_id INT IDENTITY(1,1) PRIMARY KEY,
+        parent_user_id INT NOT NULL,
+        student_id INT NOT NULL,
+        status VARCHAR(20) NOT NULL
+            CONSTRAINT DF_ParentStudent_Status DEFAULT ('Active'),
+        created_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_ParentStudent_Created DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT FK_ParentStudent_User
+            FOREIGN KEY (parent_user_id) REFERENCES dbo.Users(user_id),
+        CONSTRAINT FK_ParentStudent_Student
+            FOREIGN KEY (student_id) REFERENCES dbo.Student(student_id),
+
+        CONSTRAINT CK_ParentStudent_Status
+            CHECK (status IN ('Active', 'Inactive')),
+
+        CONSTRAINT UQ_ParentStudent
+            UNIQUE (parent_user_id, student_id)
+    );
+END;
+GO
+
+/* =========================================================
+   3. PAYMENT TABLE ADDITIONS
+   ========================================================= */
+
+IF COL_LENGTH('dbo.Payment', 'submitted_by_user_id') IS NULL
+    ALTER TABLE dbo.Payment ADD submitted_by_user_id INT NULL;
+
+IF COL_LENGTH('dbo.Payment', 'transaction_reference') IS NULL
+    ALTER TABLE dbo.Payment ADD transaction_reference VARCHAR(100) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'payment_proof_path') IS NULL
+    ALTER TABLE dbo.Payment ADD payment_proof_path VARCHAR(500) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'payment_status') IS NULL
+BEGIN
+    ALTER TABLE dbo.Payment
+    ADD payment_status VARCHAR(20) NOT NULL
+        CONSTRAINT DF_Payment_PaymentStatus DEFAULT ('Pending');
+END;
+
+IF COL_LENGTH('dbo.Payment', 'rejection_reason') IS NULL
+    ALTER TABLE dbo.Payment ADD rejection_reason NVARCHAR(500) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'reviewed_at') IS NULL
+    ALTER TABLE dbo.Payment ADD reviewed_at DATETIME2(0) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'reviewed_by_tutor_id') IS NULL
+    ALTER TABLE dbo.Payment ADD reviewed_by_tutor_id INT NULL;
+
+IF COL_LENGTH('dbo.Payment', 'account_id') IS NULL
+    ALTER TABLE dbo.Payment ADD account_id INT NULL;
+
+IF COL_LENGTH('dbo.Payment', 'paid_to_bank_name') IS NULL
+    ALTER TABLE dbo.Payment ADD paid_to_bank_name VARCHAR(100) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'paid_to_account_holder') IS NULL
+    ALTER TABLE dbo.Payment ADD paid_to_account_holder VARCHAR(150) NULL;
+
+IF COL_LENGTH('dbo.Payment', 'paid_to_account_number') IS NULL
+    ALTER TABLE dbo.Payment ADD paid_to_account_number VARCHAR(50) NULL;
+GO
+
+/* =========================================================
+   4. PAYMENT FOREIGN KEYS
+   ========================================================= */
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Payment_SubmittedByUser')
+    ALTER TABLE dbo.Payment
+    ADD CONSTRAINT FK_Payment_SubmittedByUser
+    FOREIGN KEY (submitted_by_user_id) REFERENCES dbo.Users(user_id);
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Payment_ReviewedByTutor')
+    ALTER TABLE dbo.Payment
+    ADD CONSTRAINT FK_Payment_ReviewedByTutor
+    FOREIGN KEY (reviewed_by_tutor_id) REFERENCES dbo.Tutor(tutor_id);
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Payment_TutorPaymentAccount')
+    ALTER TABLE dbo.Payment
+    ADD CONSTRAINT FK_Payment_TutorPaymentAccount
+    FOREIGN KEY (account_id) REFERENCES dbo.Tutor_Payment_Account(account_id);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Payment_PaymentStatus')
+BEGIN
+    ALTER TABLE dbo.Payment
+    ADD CONSTRAINT CK_Payment_PaymentStatus
+    CHECK (payment_status IN ('Pending', 'Accepted', 'Rejected'));
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Payment_Fee_Status')
+    CREATE INDEX IX_Payment_Fee_Status
+    ON dbo.Payment(fee_id, payment_status);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Payment_Reviewer_Status')
+    CREATE INDEX IX_Payment_Reviewer_Status
+    ON dbo.Payment(reviewed_by_tutor_id, payment_status);
+GO
+
+
+/* ============================================================================
+   House of Tutor - Payment Management System UPDATE Script
+   ----------------------------------------------------------------------------
+   READ FIRST:
+   The core payment database objects were ALREADY created (verified in
+   HouseOfTutor.sql):
+
+     1. dbo.Tutor_Payment_Account   (Tutor Account table)      - section "1. TUTOR PAYMENT ACCOUNT"
+     2. dbo.Parent_Student                                    - section "2. PARENT-STUDENT RELATIONSHIP"
+     3. dbo.Payment ALTER TABLE additions                     - sections "3. PAYMENT TABLE ADDITIONS"
+        (submitted_by_user_id, transaction_reference, payment_proof_path,
+         payment_status, rejection_reason, reviewed_at,
+         reviewed_by_tutor_id, account_id, paid_to_bank_name,
+         paid_to_account_holder, paid_to_account_number)
+     4. Payment FKs / CK_Payment_PaymentStatus / indexes      - section "4. PAYMENT FOREIGN KEYS"
+     5. dbo.Notification table (+ related_payment_id FK)      - HouseOfTutor.sql ~line 850
+
+   THIS SCRIPT ONLY ADDS THE REMAINING CHANGES REQUIRED BY THE UPDATED
+   PAYMENT WORKFLOW. It is fully idempotent - run it as many times as you
+   want. Nothing here drops or rewrites existing payment data.
+
+   REQUIRED FOR:
+   - 'PaymentRejected' in-app notification type (existing CHECK constraint
+     on Notification.notification_type does not include it yet).
+   - Lookup index for payment history filtered by submitter.
+   - Default-safe verification columns already exist; verified below.
+   ========================================================================== */
+
+USE HouseofTutorDb;
+GO
+
+/* ============================================================================
+   1. NOTIFICATION: allow the 'PaymentRejected' notification type
+   ----------------------------------------------------------------------------
+   Existing allowed types:
+     'NewTutorRequest','RequestAccepted','RequestRejected',
+     'UpcomingClassReminder','ClassRescheduled',
+     'PaymentRecorded','PaymentConfirmed'
+
+   The updated payment workflow reuses:
+     PaymentRecorded  -> payment submitted   (Tutor notified)
+     PaymentConfirmed -> payment accepted    (Student/Parent notified)
+     PaymentRejected  -> payment rejected    (Student/Parent notified)  [NEW]
+   ========================================================================== */
+
+IF EXISTS
+(
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = N'CK_Notification_Type'
+      AND parent_object_id = OBJECT_ID(N'dbo.Notification')
+)
+BEGIN
+    ALTER TABLE dbo.Notification DROP CONSTRAINT CK_Notification_Type;
+END;
+GO
+
+IF NOT EXISTS
+(
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = N'CK_Notification_Type'
+      AND parent_object_id = OBJECT_ID(N'dbo.Notification')
+)
+BEGIN
+    ALTER TABLE dbo.Notification
+    ADD CONSTRAINT CK_Notification_Type CHECK (notification_type IN
+        ('NewTutorRequest','RequestAccepted','RequestRejected','UpcomingClassReminder','ClassRescheduled','PaymentRecorded','PaymentConfirmed','PaymentRejected'));
+END;
+GO
+
+
+/* ============================================================================
+   2. PAYMENT: extra index for "who submitted" lookups (payment history)
+   ========================================================================== */
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Payment_SubmittedBy')
+    CREATE INDEX IX_Payment_SubmittedBy
+    ON dbo.Payment(submitted_by_user_id)
+    INCLUDE (fee_id, amount, payment_status, payment_date);
+GO
+
+/* Optional but recommended: fast outstanding-balance lookups per fee
+   (only accepted payments reduce the balance). */
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Payment_Fee_Accepted')
+    CREATE INDEX IX_Payment_Fee_Accepted
+    ON dbo.Payment(fee_id, payment_status)
+    INCLUDE (amount, tutor_status);
+GO
+
+
+/* ============================================================================
+   3. VERIFICATION OF EXISTING OBJECTS (informational only - no changes)
+   ----------------------------------------------------------------------------
+   Run these SELECTs to confirm your database already contains everything
+   the backend expects. All should return rows.
+   ========================================================================== */
+
+-- Should return the 11 added Payment columns:
+SELECT COL_NAME(OBJECT_ID('dbo.Payment'), c.column_id) AS payment_column
+FROM sys.columns c
+WHERE c.object_id = OBJECT_ID('dbo.Payment')
+  AND c.name IN ('submitted_by_user_id','transaction_reference','payment_proof_path',
+                 'payment_status','rejection_reason','reviewed_at','reviewed_by_tutor_id',
+                 'account_id','paid_to_bank_name','paid_to_account_holder','paid_to_account_number')
+ORDER BY 1;
+
+-- Should return 1 row (Tutor Account table):
+SELECT OBJECT_ID('dbo.Tutor_Payment_Account') AS tutor_account_table;
+
+-- Should return 1 row (Parent_Student table):
+SELECT OBJECT_ID('dbo.Parent_Student') AS parent_student_table;
+
+-- payment_status must default to 'Pending' and only allow Pending/Accepted/Rejected:
+SELECT name, definition
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID('dbo.Payment')
+  AND name = 'CK_Payment_PaymentStatus';
+
+
+/* ============================================================================
+   4. PAYMENT STATUS REFERENCE (used by backend + frontend)
+   ----------------------------------------------------------------------------
+   payment_status (new verification workflow):
+     'Pending'   -> submitted by Student/Parent, awaiting tutor verification
+     'Accepted'  -> tutor verified the transaction; reduces outstanding balance
+     'Rejected'  -> tutor rejected; has rejection_reason; does NOT reduce balance
+
+   tutor_status (legacy column, kept in sync for backward compatibility):
+     'Pending'     <-> payment_status 'Pending'
+     'Received'    <-> payment_status 'Accepted'
+     'NotReceived' <-> payment_status 'Rejected'
+
+   parent_status:
+     'Sent'  -> payment submitted by Student/Parent
+     'Paid'  -> payment accepted by Tutor
+
+   BALANCE RULE (implemented in all backend queries):
+     outstanding = Student_Course_Fee.total_fee
+                   - SUM(Payment.amount WHERE payment_status = 'Accepted'
+                                           OR tutor_status = 'Received')
+   Legacy rows created before this update have tutor_status = 'Received'
+   with payment_status = 'Pending'; the OR keeps them counted correctly.
+   Partial payments are supported: payment_type = 'Partial' | 'Full'.
+   ========================================================================== */
+
+PRINT 'Payment system database updates applied.';
+GO
+
+
+SELECT name, definition
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID('dbo.Notification')
+  AND name = 'CK_Notification_Type';
 
 
 
@@ -921,9 +1231,9 @@ GO
 
 Use HouseofTutorDb
 Select * from Users 
-Select * from Student
+Select * from Student where Father_Cnic='3740541728388'
 select * from Tutor
-
+select * from Course
 
 
 Select * from Request where Status='Complete'
@@ -939,6 +1249,9 @@ Select * from Student_Course where course_id=14 and student_id=1
 Select * from Student_Course_Fee
 Select * from Request where tutor_id=10
 Select * from Class_Reminder
+Select * from Tutor_Payment_Account
+
+
 
 Update Course set standard_classes_per_week=1 where course_id=14
 Update Course set standard_duration_weeks=16 where course_id=14
@@ -951,7 +1264,8 @@ Update Tutor set Longitude='73.0479' where user_id=5
 
 Update Tutor set Latitude='33.5973' where user_id=2
 Update Tutor set Longitude='73.0479' where user_id=2
-
+update Student set fee_responsibility='ByParent' where fee_responsibility='Parent'
+update Student set fee_responsibility='ByMe' where fee_responsibility='Student'
 
 select * from Notification
 delete Request where request_id>=22
@@ -979,10 +1293,11 @@ Insert into Request Values(10,10,10,GETDATE(),'Accepted','06:00 - 07:00 PM','202
 
 Select * from Class_Reminder
 
-
-
-
-
+Select * from Request  where student_id=1 and tutor_id=1 and course_id=14 and Status='Complete'
+Update Request set Status='Complete' where student_id=1 and tutor_id=1 and course_id=14
+Update Request set Status='Reschedule'  where request_id=38
+Update Request set Status='Preschedule'  where request_id=37
+update Student set fee_responsibility='ByMe' where student_id=1
 
 
 
