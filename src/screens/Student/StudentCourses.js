@@ -15,6 +15,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import colors from "../utils/colors";
+import {readApiJson, apiErrorMessage} from "../utils/apiResponse";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
 const StudentCourses = ({ navigation }) => {
@@ -56,10 +57,17 @@ const StudentCourses = ({ navigation }) => {
         },
       });
 
-      const data = await res.json();
+      const data = await readApiJson(res, "Student courses endpoint");
+
+      if (!res.ok) {
+        throw new Error(apiErrorMessage(data, `Courses request failed (HTTP ${res.status}).`));
+      }
+      if (!Array.isArray(data)) {
+        throw new Error(`Student courses endpoint returned an unexpected JSON shape (HTTP ${res.status}); expected an array.`);
+      }
 
       if (res.ok) {
-        const formatted = (data || []).map((c) => ({
+        const formatted = data.map((c) => ({
           id: c.course_id,
           name: c.course_name,
           planType: c.selected_plan_type,

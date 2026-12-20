@@ -1201,6 +1201,102 @@ WHERE parent_object_id = OBJECT_ID('dbo.Notification')
   AND name = 'CK_Notification_Type';
 
 
+  ------------------------------------------------------------------------------------------------------------
+Select * from Class_Cancellation_Request
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID(N'dbo.Class_Cancellation_Request', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Class_Cancellation_Request
+    (
+        cancellation_id INT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_Class_Cancellation_Request PRIMARY KEY,
+        request_id INT NOT NULL,
+        initiated_by_role VARCHAR(10) NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_initiated_by DEFAULT ('Student'),
+        reason NVARCHAR(1000) NOT NULL,
+        status VARCHAR(20) NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_status DEFAULT ('Pending'),
+        cancellation_fee DECIMAL(10,2) NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_fee DEFAULT (0),
+        is_late BIT NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_is_late DEFAULT (0),
+        requested_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_requested_at DEFAULT (SYSUTCDATETIME()),
+        decided_at DATETIME2(0) NULL,
+        tutor_response NVARCHAR(1000) NULL,
+        CONSTRAINT FK_Class_Cancellation_Request_Request
+            FOREIGN KEY (request_id) REFERENCES dbo.Request(request_id),
+        CONSTRAINT CK_Class_Cancellation_Request_Status
+            CHECK (status IN ('Pending', 'Approved', 'Rejected')),
+        CONSTRAINT CK_Class_Cancellation_Request_Initiator
+            CHECK (initiated_by_role IN ('Student', 'Tutor')),
+        CONSTRAINT CK_Class_Cancellation_Request_Fee
+            CHECK (cancellation_fee >= 0)
+    );
+
+    CREATE INDEX IX_Class_Cancellation_Request_Request
+        ON dbo.Class_Cancellation_Request(request_id, requested_at DESC);
+
+    -- Allows a new request after a previous rejection while preventing two
+    -- simultaneous pending requests for one existing booking.
+    CREATE UNIQUE INDEX UX_Class_Cancellation_Request_OnePendingPerBooking
+        ON dbo.Class_Cancellation_Request(request_id)
+        WHERE status = 'Pending';
+END;
+
+-- Upgrade an already-created version of this migration without losing history.
+IF COL_LENGTH(N'dbo.Class_Cancellation_Request', N'initiated_by_role') IS NULL
+BEGIN
+    ALTER TABLE dbo.Class_Cancellation_Request
+        ADD initiated_by_role VARCHAR(10) NOT NULL
+            CONSTRAINT DF_Class_Cancellation_Request_initiated_by DEFAULT ('Student') WITH VALUES;
+END;
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.Class_Cancellation_Request')
+      AND name = N'CK_Class_Cancellation_Request_Initiator'
+)
+BEGIN
+    ALTER TABLE dbo.Class_Cancellation_Request WITH CHECK
+        ADD CONSTRAINT CK_Class_Cancellation_Request_Initiator
+        CHECK (initiated_by_role IN ('Student', 'Tutor'));
+END;
+
+/*
+  Find and replace the existing notification_type CHECK constraint by reading
+  its definition from SQL Server metadata (its generated name may differ across
+  database instances). Existing notification rows are not modified.
+*/
+DECLARE @checkName sysname;
+SELECT TOP (1) @checkName = cc.name
+FROM sys.check_constraints AS cc
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.Notification')
+  AND cc.definition LIKE N'%notification_type%';
+
+IF @checkName IS NOT NULL
+BEGIN
+    DECLARE @dropSql nvarchar(max) = N'ALTER TABLE dbo.Notification DROP CONSTRAINT ' + QUOTENAME(@checkName) + N';';
+    EXEC sys.sp_executesql @dropSql;
+END;
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.Notification')
+      AND name = N'CK_Notification_Type_CancellationPolicy'
+)
+BEGIN
+    ALTER TABLE dbo.Notification WITH CHECK ADD CONSTRAINT CK_Notification_Type_CancellationPolicy
+    CHECK (notification_type IN
+    ('NewTutorRequest','RequestAccepted','RequestRejected','UpcomingClassReminder',
+     'ClassRescheduled','PaymentRecorded','PaymentConfirmed','PaymentRejected',
+     'ClassCancellationRequested','ClassCancellationApproved','ClassCancellationRejected'));
+END;
+
+COMMIT TRANSACTION;
+GO
 
 
 
@@ -1250,8 +1346,23 @@ Select * from Student_Course_Fee
 Select * from Request where tutor_id=10
 Select * from Class_Reminder
 Select * from Tutor_Payment_Account
+Select * from Tutor_Course where tutor_id=14
+select * from Notification
+Select * from Tutor_Course_Evidence
 
+Update Course set standard_classes_per_week=1 where course_id=1
+Update Student_Course set selected_classes_per_week=1 where course_id=1
+Update Student_Course set selected_total_classes=16 where course_id=1
 
+Update Tutor set Latitude='33.5973' where tutor_id=14
+Update Tutor set Longitude='73.0479' where tutor_id=14
+Update Tutor set radius='10' where tutor_id=14
+Update Tutor set teaching_mode='Visiting' where tutor_id=14
+
+Update Tutor_Course set grade_verification_status='Verified'where tutor_id=14 and course_id=14 
+Update Tutor_Course set verified_by='1'where tutor_id=14 and course_id=14
+Update Tutor_Course set verified_date='2026-12-21 00:00:00.000'where tutor_id=14 and course_id=14 
+Update Tutor_Course set verification_remarks='Transcript verified by admin.'where tutor_id=14 and course_id=14 
 
 Update Course set standard_classes_per_week=1 where course_id=14
 Update Course set standard_duration_weeks=16 where course_id=14
@@ -1267,12 +1378,14 @@ Update Tutor set Longitude='73.0479' where user_id=2
 update Student set fee_responsibility='ByParent' where fee_responsibility='Parent'
 update Student set fee_responsibility='ByMe' where fee_responsibility='Student'
 
-select * from Notification
+
 delete Request where request_id>=22
 Delete from Course_Leave_Settlement where settlement_id=2
 Delete from Course_Leave_Settlement where student_id=10
 Delete from Course_Leave_Settlement where student_id=16
 Delete from Course_Leave_Settlement where tutor_id=5
+Delete from Tutor_Course where course_id=14 and tutor_id=14
+Delete from Tutor_Course_Evidence where course_id=14 and tutor_id=14
 
 Update Request set Time='10:10 PM - 11:10 PM' where request_id=5
 Update Request set class_date='2026-12-16' where request_id=5

@@ -20,6 +20,8 @@ import StudentGroup from '../screens/Student/StudentGroup';
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
 import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen";
 import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
+import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
+import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -31,6 +33,8 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentCourses" component={StudentCourses} />
       <Stack.Screen name="StudentAddCourses" component={StudentAddCourses} />
       <Stack.Screen name="StudentFindTutor" component={StudentFindTutor} />
+      <Stack.Screen name="CompareTutors" component={CompareTutorsScreen} />
+      {/* <Stack.Screen name="ClassCancellationRequests" component={ClassCancellationRequestsScreen} /> */}
       <Stack.Screen name="StudentFindTutorNonVisting" component={StudentFindTutorNonVisting} />
       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
       <Stack.Screen name="TodayClasses" component={TodayClasses} />
@@ -46,11 +50,13 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="TopTutors" component={TopTutorsScreen} />
       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
+      <Stack.Screen name="StudentCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Student" />}</Stack.Screen>
     </Stack.Navigator>
   );
 };
 
 export default StudentDrawerNavigator;
+
 
 
 
