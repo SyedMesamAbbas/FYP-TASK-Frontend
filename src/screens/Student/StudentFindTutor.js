@@ -21,6 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
+import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 
 const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
 
@@ -1331,11 +1332,17 @@ const sendRequest = async () => {
             </View>
           </View>
 
-          <Icon
-            name={slotSelected ? "check-circle" : "radio-button-unchecked"}
-            size={25}
-            color={slotSelected ? PRIMARY_COLOR : "#CBD5E1"}
-          />
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <FavouriteHeartButton
+              tutorId={item?.tutor_id}
+              tutorName={item?.tutor_name}
+            />
+            <Icon
+              name={slotSelected ? "check-circle" : "radio-button-unchecked"}
+              size={25}
+              color={slotSelected ? PRIMARY_COLOR : "#CBD5E1"}
+            />
+          </View>
         </View>
 
         <TouchableOpacity

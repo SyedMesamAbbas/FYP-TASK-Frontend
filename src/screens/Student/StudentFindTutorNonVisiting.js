@@ -21,6 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
+import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 
 const PRIMARY_COLOR = colors?.primary || "#249688";
 
@@ -1071,8 +1072,14 @@ const sendRequest = async () => {
             </View>
           </View>
 
-          <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
-            {selected && <Icon name="check" size={18} color="#FFFFFF" />}
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <FavouriteHeartButton
+              tutorId={item?.tutor_id}
+              tutorName={item?.tutor_name}
+            />
+            <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
+              {selected && <Icon name="check" size={18} color="#FFFFFF" />}
+            </View>
           </View>
         </View>
 

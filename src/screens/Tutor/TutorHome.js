@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -18,6 +17,7 @@ import colors from "../utils/colors";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import NotificationBell from "../../components/NotificationBell";
+import ChatBadgeButton from "../../components/ChatBadgeButton";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -364,6 +364,7 @@ const TutorHome = ({ navigation }) => {
             </View>
           )}
         </View>
+        <ChatBadgeButton navigation={navigation} />
         <NotificationBell navigation={navigation} />
       </View>
 

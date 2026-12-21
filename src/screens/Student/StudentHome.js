@@ -1,4 +1,3 @@
-
 import React, { useEffect, useCallback, useState } from "react";
 import {
   View,
@@ -24,6 +23,7 @@ import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {readApiJson, apiErrorMessage} from "../utils/apiResponse";
 import NotificationBell from "../../components/NotificationBell";
+import ChatBadgeButton from "../../components/ChatBadgeButton";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -654,9 +654,9 @@ const StudentHome = ({ navigation }) => {
             style={styles.logoImage}
           />
 
-          <Text style={styles.logoText}>
+          {/* <Text style={styles.logoText}>
             House of Tutor
-          </Text>
+          </Text> */}
         </View>
 
         <View style={styles.rightIconsContainer}>
@@ -690,6 +690,7 @@ const StudentHome = ({ navigation }) => {
               </View>
             )}
           </View>
+          <ChatBadgeButton navigation={navigation} />
           <NotificationBell navigation={navigation} />
         </View>
       </View>
@@ -1422,6 +1423,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 });
+
 
 
 

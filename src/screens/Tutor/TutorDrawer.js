@@ -43,6 +43,11 @@ const MENU_ITEMS = [
     screen: "MyStudent",
   },
   {
+    label: "Student Performance",
+    icon: "insights",
+    screen: "TutorStudentPerformance",
+  },
+  {
     label: "Payment Screen",
     icon: "payments",
     screen: "PaymentScreen",

@@ -1303,6 +1303,377 @@ GO
 
 
 
+-- ============================================================================
+-- House of Tutor — Student–Tutor Chat: database migration (STEP 1 of 3)
+-- File: 01_Create_ChatMessage.sql
+-- Database: HouseofTutorDb (same database as HouseOfTutor.sql)
+-- ============================================================================
+-- WHAT THIS SCRIPT DOES
+--   Creates ONE new table: dbo.ChatMessage
+--   Creates 3 indexes on that new table.
+--   Creates NOTHING else. It does NOT alter, drop, or delete any existing
+--   table, column, or row.
+--
+-- WHY A NEW TABLE IS REQUIRED (read before running)
+--   The existing schema has no place to store chat messages:
+--     * Notification stores one-way system alerts (user_id, title, message,
+--       dedupe_key). It has a CHECK constraint that only allows 7 fixed
+--       notification types, so chat messages cannot be stored there without
+--       altering that constraint (risky, and it would mix two features).
+--     * Request / Student / Tutor / Users store bookings and identities,
+--       not message history, read state, or timestamps.
+--   A single ChatMessage table is the minimum needed. A separate
+--   "Conversation" table is deliberately NOT created: a conversation is
+--   always the 1-to-1 pair (student_id, tutor_id), so it is derived with
+--   GROUP BY instead of stored. This follows the "no unnecessary tables"
+--   instruction and avoids sync problems between two tables.
+--
+-- HOW TO RUN (only after approval — do NOT run automatically)
+--   1. Open SQL Server Management Studio (SSMS).
+--   2. Connect to the same server as your API connection string
+--      (appsettings.json -> ConnectionStrings:dbcs).
+--   3. Select the database:  USE HouseofTutorDb;
+--   4. Open this file and click Execute.
+--   5. Run the VERIFY queries at the bottom of this file.
+--
+-- SAFETY
+--   * Idempotent: if ChatMessage already exists, the CREATE TABLE block is
+--     skipped, so the script can be re-run safely.
+--   * No DROP / DELETE / UPDATE / ALTER on existing objects.
+--   * Foreign keys use NO ACTION (like Notification) so deleting a user or
+--     tutor can never silently cascade-delete chat history.
+-- ============================================================================
+
+USE HouseofTutorDb;
+GO
+
+-- ----------------------------------------------------------------------------
+-- 1. CREATE TABLE dbo.ChatMessage (only if it does not already exist)
+-- ----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.ChatMessage', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChatMessage
+    (
+        -- Surrogate key. BIGINT matches Notification.notification_id.
+        message_id        BIGINT IDENTITY(1,1) PRIMARY KEY,
+
+        -- The student–tutor pair this message belongs to.
+        -- A "conversation" = all rows with the same (student_id, tutor_id).
+        student_id        INT NOT NULL,
+        tutor_id          INT NOT NULL,
+
+        -- Who sent it and who should receive it.
+        -- Always Users.user_id values (same IDs used by JWT + Notification).
+        sender_user_id    INT NOT NULL,
+        receiver_user_id  INT NOT NULL,
+
+        -- Optional exact booking/class context within this student–tutor pair.
+        -- Nullable so the pair can discuss general matters too.
+        related_request_id INT NULL,
+
+        -- Plain text body. 2000 chars is plenty for class discussion and
+        -- keeps rows small. The API enforces the same limit.
+        message_text      NVARCHAR(2000) NOT NULL,
+
+        -- Server time (UTC), set by the API on insert. Never trust client time.
+        sent_at           DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
+
+        -- Unread tracking: is_read = 0 means the receiver has not opened
+        -- the conversation yet. read_at is set when it flips to 1.
+        is_read           BIT NOT NULL DEFAULT 0,
+        read_at           DATETIME2(0) NULL,
+
+        -- A user can never message themselves.
+        CONSTRAINT CK_ChatMessage_NotSelf
+            CHECK (sender_user_id <> receiver_user_id),
+
+        -- Message body must contain at least one non-space character.
+        CONSTRAINT CK_ChatMessage_TextNotEmpty
+            CHECK (LEN(LTRIM(RTRIM(message_text))) > 0),
+
+        -- Same read/read_at consistency rule as dbo.Notification.
+        CONSTRAINT CK_ChatMessage_ReadAt
+            CHECK ((is_read = 0 AND read_at IS NULL) OR (is_read = 1 AND read_at IS NOT NULL)),
+
+        -- Reuse existing identities/relationships. No new user table.
+        CONSTRAINT FK_ChatMessage_Student
+            FOREIGN KEY (student_id) REFERENCES dbo.Student (student_id),
+        CONSTRAINT FK_ChatMessage_Tutor
+            FOREIGN KEY (tutor_id) REFERENCES dbo.Tutor (tutor_id),
+        CONSTRAINT FK_ChatMessage_Sender
+            FOREIGN KEY (sender_user_id) REFERENCES dbo.Users (user_id),
+        CONSTRAINT FK_ChatMessage_Receiver
+            FOREIGN KEY (receiver_user_id) REFERENCES dbo.Users (user_id),
+        CONSTRAINT FK_ChatMessage_Request
+            FOREIGN KEY (related_request_id) REFERENCES dbo.Request (request_id)
+    );
+END
+GO
+
+-- ----------------------------------------------------------------------------
+-- 2. INDEXES (only if they do not already exist)
+--    IX_ChatMessage_Conversation : history + "latest message" per pair.
+--    IX_ChatMessage_Receiver_Unread : unread-count badge queries.
+--    IX_ChatMessage_Sender : "messages I sent" queries.
+-- ----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Conversation' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Conversation
+        ON dbo.ChatMessage (student_id, tutor_id, sent_at, message_id);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Receiver_Unread' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Receiver_Unread
+        ON dbo.ChatMessage (receiver_user_id, is_read, sent_at);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Sender' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Sender
+        ON dbo.ChatMessage (sender_user_id, sent_at);
+END
+GO
+
+-- ============================================================================
+-- VERIFY (run manually after Execute — these SELECTs change nothing)
+-- ============================================================================
+-- 1. Table exists with the expected columns:
+--    SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE
+--      FROM INFORMATION_SCHEMA.COLUMNS
+--     WHERE TABLE_NAME = 'ChatMessage'
+--     ORDER BY ORDINAL_POSITION;
+--
+-- 2. Row count starts at 0 (no existing data was touched):
+--    SELECT COUNT(*) AS ChatMessageRows FROM dbo.ChatMessage;
+--
+-- 3. Existing tables are untouched (spot-check counts before/after):
+--    SELECT COUNT(*) AS Users FROM dbo.Users;
+--    SELECT COUNT(*) AS Requests FROM dbo.Request;
+--    SELECT COUNT(*) AS Notifications FROM dbo.Notification;
+--
+-- 4. Relationship check used by the API (eligible pairs = Accepted etc.):
+--    SELECT DISTINCT student_id, tutor_id, Status
+--      FROM dbo.Request
+--     WHERE Status IN ('Accepted','Complete','Completed','Rescheduled','Cancelled','Missed');
+-- ============================================================================
+
+
+IF OBJECT_ID(N'dbo.ChatMessage', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChatMessage
+    (
+        -- Surrogate key. BIGINT matches Notification.notification_id.
+        message_id        BIGINT IDENTITY(1,1) PRIMARY KEY,
+
+        -- The student–tutor pair this message belongs to.
+        -- A "conversation" = all rows with the same (student_id, tutor_id).
+        student_id        INT NOT NULL,
+        tutor_id          INT NOT NULL,
+
+        -- Who sent it and who should receive it.
+        -- Always Users.user_id values (same IDs used by JWT + Notification).
+        sender_user_id    INT NOT NULL,
+        receiver_user_id  INT NOT NULL,
+
+        -- Optional exact booking/class context within this student–tutor pair.
+        -- Nullable so the pair can discuss general matters too.
+        related_request_id INT NULL,
+
+        -- Plain text body. 2000 chars is plenty for class discussion and
+        -- keeps rows small. The API enforces the same limit.
+        message_text      NVARCHAR(2000) NOT NULL,
+
+        -- Server time (UTC), set by the API on insert. Never trust client time.
+        sent_at           DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
+
+        -- Unread tracking: is_read = 0 means the receiver has not opened
+        -- the conversation yet. read_at is set when it flips to 1.
+        is_read           BIT NOT NULL DEFAULT 0,
+        read_at           DATETIME2(0) NULL,
+
+        -- A user can never message themselves.
+        CONSTRAINT CK_ChatMessage_NotSelf
+            CHECK (sender_user_id <> receiver_user_id),
+
+        -- Message body must contain at least one non-space character.
+        CONSTRAINT CK_ChatMessage_TextNotEmpty
+            CHECK (LEN(LTRIM(RTRIM(message_text))) > 0),
+
+        -- Same read/read_at consistency rule as dbo.Notification.
+        CONSTRAINT CK_ChatMessage_ReadAt
+            CHECK ((is_read = 0 AND read_at IS NULL) OR (is_read = 1 AND read_at IS NOT NULL)),
+
+        -- Reuse existing identities/relationships. No new user table.
+        CONSTRAINT FK_ChatMessage_Student
+            FOREIGN KEY (student_id) REFERENCES dbo.Student (student_id),
+        CONSTRAINT FK_ChatMessage_Tutor
+            FOREIGN KEY (tutor_id) REFERENCES dbo.Tutor (tutor_id),
+        CONSTRAINT FK_ChatMessage_Sender
+            FOREIGN KEY (sender_user_id) REFERENCES dbo.Users (user_id),
+        CONSTRAINT FK_ChatMessage_Receiver
+            FOREIGN KEY (receiver_user_id) REFERENCES dbo.Users (user_id),
+        CONSTRAINT FK_ChatMessage_Request
+            FOREIGN KEY (related_request_id) REFERENCES dbo.Request (request_id)
+    );
+END
+GO
+
+-- ----------------------------------------------------------------------------
+-- 2. INDEXES (only if they do not already exist)
+--    IX_ChatMessage_Conversation : history + "latest message" per pair.
+--    IX_ChatMessage_Receiver_Unread : unread-count badge queries.
+--    IX_ChatMessage_Sender : "messages I sent" queries.
+-- ----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Conversation' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Conversation
+        ON dbo.ChatMessage (student_id, tutor_id, sent_at, message_id);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Receiver_Unread' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Receiver_Unread
+        ON dbo.ChatMessage (receiver_user_id, is_read, sent_at);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChatMessage_Sender' AND object_id = OBJECT_ID(N'dbo.ChatMessage'))
+BEGIN
+    CREATE INDEX IX_ChatMessage_Sender
+        ON dbo.ChatMessage (sender_user_id, sent_at);
+END
+GO
+
+-- ============================================================================
+-- VERIFY (run manually after Execute — these SELECTs change nothing)
+-- ============================================================================
+-- 1. Table exists with the expected columns:
+--    SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE
+--      FROM INFORMATION_SCHEMA.COLUMNS
+--     WHERE TABLE_NAME = 'ChatMessage'
+--     ORDER BY ORDINAL_POSITION;
+--
+-- 2. Row count starts at 0 (no existing data was touched):
+--    SELECT COUNT(*) AS ChatMessageRows FROM dbo.ChatMessage;
+--
+-- 3. Existing tables are untouched (spot-check counts before/after):
+--    SELECT COUNT(*) AS Users FROM dbo.Users;
+--    SELECT COUNT(*) AS Requests FROM dbo.Request;
+--    SELECT COUNT(*) AS Notifications FROM dbo.Notification;
+--
+-- 4. Relationship check used by the API (eligible pairs = Accepted etc.):
+--    SELECT DISTINCT student_id, tutor_id, Status
+--      FROM dbo.Request
+--     WHERE Status IN ('Accepted','Complete','Completed','Rescheduled','Cancelled','Missed');
+-- ============================================================================
+
+/* ==========================================================
+   MIGRATION: Student_Favourite_Tutor
+   ----------------------------------------------------------
+   Feature : Favourite Tutors (House of Tutor)
+   Target  : SQL Server - HouseofTutorDb
+   Safety  : ADDITIVE ONLY.
+             * Creates ONE new table (+ 1 index).
+             * Does NOT alter, drop or truncate any existing
+               table, column or record.
+             * Re-runnable (idempotent): safe to execute twice.
+             * Nothing is executed until YOU run this script.
+
+   WHY A NEW TABLE IS REQUIRED
+   ----------------------------------------------------------
+   The "favourite tutors" list is a persistent, per-student
+   many-to-many relationship between Student and Tutor. None of
+   the existing tables can store it:
+     - Student_Friend  links students to STUDENTS, not tutors.
+     - Request / Student_Course / Student_Course_Fee represent
+       bookings and enrolments. A student must be able to
+       favourite a tutor WITHOUT booking or enrolling.
+     - Feedback stores one-off ratings, not a saved list.
+   So one junction table is the minimal, standard design. It
+   REUSES the existing Student and Tutor rows (foreign keys
+   only) and adds no columns to any existing table.
+
+   Run with:
+     sqlcmd -S <server> -d HouseofTutorDb -i Migration_Student_Favourite_Tutor.sql
+   or paste into SSMS against HouseofTutorDb and execute.
+   ========================================================== */
+
+SET XACT_ABORT ON;
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- 1. Table ---------------------------------------------------
+IF OBJECT_ID('dbo.Student_Favourite_Tutor', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Student_Favourite_Tutor
+    (
+        favourite_id INT IDENTITY(1,1) NOT NULL,
+        student_id   INT NOT NULL,
+        tutor_id     INT NOT NULL,
+        created_date DATETIME NOT NULL
+                     CONSTRAINT DF_Student_Favourite_Tutor_CreatedDate
+                     DEFAULT (GETDATE()),
+
+        -- One tutor can appear only ONCE per student's list.
+        CONSTRAINT PK_Student_Favourite_Tutor
+            PRIMARY KEY (favourite_id),
+
+        CONSTRAINT UQ_Student_Favourite_Tutor_Student_Tutor
+            UNIQUE (student_id, tutor_id),
+
+        -- Reuse the existing identities; nothing else changes.
+        CONSTRAINT FK_Student_Favourite_Tutor_Student
+            FOREIGN KEY (student_id) REFERENCES dbo.Student (student_id),
+
+        CONSTRAINT FK_Student_Favourite_Tutor_Tutor
+            FOREIGN KEY (tutor_id) REFERENCES dbo.Tutor (tutor_id)
+    );
+
+    -- Fast "load my favourites" lookups (always filtered by student_id).
+    CREATE INDEX IX_Student_Favourite_Tutor_Student
+        ON dbo.Student_Favourite_Tutor (student_id)
+        INCLUDE (tutor_id, created_date);
+
+    PRINT 'Table Student_Favourite_Tutor created.';
+END
+ELSE
+BEGIN
+    PRINT 'Table Student_Favourite_Tutor already exists - nothing to do.';
+END
+GO
+
+-- 2. Verification (read-only) -------------------------------
+SELECT
+    TABLE_NAME   = t.name,
+    COLUMN_NAME  = c.name,
+    DATA_TYPE    = ty.name,
+    IS_NULLABLE  = c.is_nullable
+FROM sys.tables t
+JOIN sys.columns c ON c.object_id = t.object_id
+JOIN sys.types   ty ON ty.user_type_id = c.user_type_id
+WHERE t.name = 'Student_Favourite_Tutor'
+ORDER BY c.column_id;
+GO
+
+/* ==========================================================
+   ROLLBACK (only if you ever need it - deletes the new table
+   and its data; touches nothing else):
+   DROP TABLE IF EXISTS dbo.Student_Favourite_Tutor;
+   GO
+   ========================================================== */
+
+
+
+
+
+
+
+
 
 
 
@@ -1331,7 +1702,8 @@ Select * from Student where Father_Cnic='3740541728388'
 select * from Tutor
 select * from Course
 
-
+Update Tutor set Latitude='33.5973' where tutor_id=1
+Update Tutor set Longitude='73.0479' where tutor_id=1
 Select * from Request where Status='Complete'
 Select * from Request where tutor_id=1
 Select * from Request 
@@ -1349,6 +1721,10 @@ Select * from Tutor_Payment_Account
 Select * from Tutor_Course where tutor_id=14
 select * from Notification
 Select * from Tutor_Course_Evidence
+select * from Class_Cancellation_Request
+select * from ChatMessage
+select * from Student_Favourite_Tutor
+
 
 Update Course set standard_classes_per_week=1 where course_id=1
 Update Student_Course set selected_classes_per_week=1 where course_id=1
