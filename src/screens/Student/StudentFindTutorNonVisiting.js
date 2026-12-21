@@ -937,7 +937,7 @@ const sendRequest = async () => {
     const maxDistance = numberOrNull(filters.maxDistance);
     const ratingValue = toNumber(item?.average_rating, 0);
     const feeValue = toNumber(item?.hourly_rate, 0);
-    const experienceValue = toNumber(item?.experience, 0);
+    const experienceValue = Number.parseFloat(String(item?.experience ?? item?.experience_years ?? "").replace(",", "."));
     const distanceValue = item?.distance_km == null ? null : toNumber(item.distance_km, null);
     const qualificationQuery = String(filters.qualification || "").trim().toLowerCase();
     const matchesQualification = !qualificationQuery || qualification.includes(qualificationQuery);

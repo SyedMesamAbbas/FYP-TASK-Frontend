@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -277,8 +276,23 @@ const StudentFindTutor = ({ navigation, route }) => {
   };
 
   const getDistance = (item) => {
-    const value = Number(item?.distance ?? 0);
+    const value = Number(item?.distance_km ?? item?.distance ?? item?.straight_line_distance_km ?? 0);
     return Number.isFinite(value) ? value : 0;
+  };
+
+  const getTravelEstimateText = (item) => {
+    const raw = item?.travel_time_minutes ?? item?.travelTimeMinutes;
+    if (raw === null || raw === undefined || raw === "") {
+      return item?.travel_message || item?.travelMessage || "Travel-time estimate unavailable";
+    }
+    const minutes = Math.max(0, Math.round(Number(raw)));
+    if (!Number.isFinite(minutes)) return item?.travel_message || "Travel-time estimate unavailable";
+    const duration = minutes < 60
+      ? `${minutes} min by car`
+      : `${Math.floor(minutes / 60)} hr${minutes % 60 ? ` ${minutes % 60} min` : ""} by car`;
+    return item?.travel_status === "estimated_fallback"
+      ? `About ${duration} (live route unavailable)`
+      : duration;
   };
 
   const getPreviousTeachers = (item) =>
@@ -955,7 +969,15 @@ const sendRequest = async () => {
         tutor_name: tutor?.tutor_name,
         location: tutor?.location,
         distance: tutor?.distance,
+        distance_km: tutor?.distance_km,
+        straight_line_distance_km: tutor?.straight_line_distance_km,
+        travel_time_minutes: tutor?.travel_time_minutes,
+        travel_mode: tutor?.travel_mode,
+        travel_status: tutor?.travel_status,
+        travel_message: tutor?.travel_message,
         tutor_radius: tutor?.tutor_radius,
+        qualification: tutor?.qualification ?? tutor?.tutor_qualification ?? "",
+        experience: tutor?.experience ?? tutor?.experience_years ?? "",
         institute: tutor?.institute,
         grade: tutor?.grade,
         hourly_rate: tutor?.hourly_rate,
@@ -1032,10 +1054,11 @@ const sendRequest = async () => {
       const numeric = (value) => value === "" ? null : Number(value);
       const rating = Number(item?.average_rating ?? 0);
       const fee = Number(item?.hourly_rate ?? 0);
-      const experience = Number(item?.experience ?? 0);
+      const experience = Number.parseFloat(String(item?.experience ?? item?.experience_years ?? "").replace(",", "."));
       const distance = Number(item?.distance_km ?? item?.distance);
       const qualificationQuery = String(filters.qualification || "").trim().toLowerCase();
-      const qualificationMatch = !qualificationQuery || String(item?.qualification || "").toLowerCase().includes(qualificationQuery);
+      const qualificationValue = String(item?.qualification ?? item?.tutor_qualification ?? "").trim().toLowerCase();
+      const qualificationMatch = !qualificationQuery || qualificationValue.includes(qualificationQuery);
       const labMatch = !filters.labOnly || item?.lab_completed === true || String(item?.lab_completed).toLowerCase() === "true";
       return matchesSearch && qualificationMatch && labMatch &&
         (numeric(filters.minRating) == null || rating >= numeric(filters.minRating)) &&
@@ -1360,6 +1383,13 @@ const sendRequest = async () => {
           <Icon name="near-me" size={16} color="#64748B" />
           <Text style={styles.infoText}>
             {getDistance(item).toFixed(2)} km away
+          </Text>
+        </View>
+
+        <View style={styles.infoRow}>
+          <Icon name="directions-car" size={16} color={PRIMARY_COLOR} />
+          <Text style={styles.infoText}>
+            Estimated travel time: {getTravelEstimateText(item)}
           </Text>
         </View>
 
