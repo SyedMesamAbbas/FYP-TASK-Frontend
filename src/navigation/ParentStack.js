@@ -9,6 +9,9 @@ import ParentChildTutors from "../screens/Parents/ParentChildTutors";
 import ParentChildDetail from "../screens/Parents/ParentChildDetail";
 import ParentChildClasses from "../screens/Parents/ParentChildClasses";
 import ParentChildFee from "../screens/Parents/ParentChildFee";
+import { MyAttendance, AttendanceReport } from "../screens/Attendance/AttendanceViews";
+import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
+import { Updates } from "../screens/Attendance/Updates";
 
 const Stack = createNativeStackNavigator();
 
@@ -24,6 +27,11 @@ const AuthStack = () => {
       <Stack.Screen name="ParentChildTutors" component={ParentChildTutors}/>
       <Stack.Screen name="ParentChildClasses" component={ParentChildClasses}/>
       <Stack.Screen name="ParentChildFee" component={ParentChildFee}/>
+      <Stack.Screen name="MyAttendance" component={MyAttendance} />
+      <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
+      <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "parent" }} />
+      <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
+      <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "parent" }} />
     </Stack.Navigator>
   );
 };
@@ -77,7 +85,9 @@ export default AuthStack;
 
 
 
+
 // import React from "react";
+// import NotificationScreen from "../screens/utils/NotificationScreen";
 // import { createNativeStackNavigator } from "@react-navigation/native-stack";
 // import Dashboard from "../screens/Parents/Dashboard";
 // import ParentChildProfile from "../screens/Parents/ParentChildProfile";
@@ -94,6 +104,7 @@ export default AuthStack;
 //   return (
 //     <Stack.Navigator screenOptions={{ headerShown: false }}>
 //       <Stack.Screen name="Dashboard" component={Dashboard} />
+//       <Stack.Screen name="InAppNotifications" component={NotificationScreen} />
 //       <Stack.Screen name="ParentChildProfile" component={ParentChildProfile}/>
 //       <Stack.Screen name="ParentChildCourses" component={ParentChildCourses}/>
 //       <Stack.Screen name="ParentChildSchedule" component={ParentChildSchedule}/>
@@ -106,3 +117,80 @@ export default AuthStack;
 // };
 
 // export default AuthStack;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// // import React from "react";
+// // import { createNativeStackNavigator } from "@react-navigation/native-stack";
+// // import Dashboard from "../screens/Parents/Dashboard";
+// // import ParentChildProfile from "../screens/Parents/ParentChildProfile";
+// // import ParentChildCourses from "../screens/Parents/ParentChildCourses";
+// // import ParentChildSchedule from "../screens/Parents/ParentChildSchedule";
+// // import ParentChildTutors from "../screens/Parents/ParentChildTutors";
+// // import ParentChildDetail from "../screens/Parents/ParentChildDetail";
+// // import ParentChildClasses from "../screens/Parents/ParentChildClasses";
+// // import ParentChildFee from "../screens/Parents/ParentChildFee";
+
+// // const Stack = createNativeStackNavigator();
+
+// // const AuthStack = () => {
+// //   return (
+// //     <Stack.Navigator screenOptions={{ headerShown: false }}>
+// //       <Stack.Screen name="Dashboard" component={Dashboard} />
+// //       <Stack.Screen name="ParentChildProfile" component={ParentChildProfile}/>
+// //       <Stack.Screen name="ParentChildCourses" component={ParentChildCourses}/>
+// //       <Stack.Screen name="ParentChildSchedule" component={ParentChildSchedule}/>
+// //       <Stack.Screen name="ParentChildDetail" component={ParentChildDetail}/>
+// //       <Stack.Screen name="ParentChildTutors" component={ParentChildTutors}/>
+// //       <Stack.Screen name="ParentChildClasses" component={ParentChildClasses}/>
+// //       <Stack.Screen name="ParentChildFee" component={ParentChildFee}/>
+// //     </Stack.Navigator>
+// //   );
+// // };
+
+// // export default AuthStack;

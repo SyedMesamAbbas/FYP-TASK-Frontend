@@ -220,6 +220,39 @@ const ParentChildDetail = ({ navigation, route }) => {
           </View>
         </View>
 
+        {/* GROUP STUDY ATTENDANCE & MAKE-UP CLASSES */}
+        <View style={{ marginBottom: 12 }}>
+          <TouchableOpacity
+            style={{
+              backgroundColor: colors.primary || "#2563EB",
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: "center",
+              marginBottom: 8,
+            }}
+            onPress={() => navigation.navigate("MyAttendance", { studentId })}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>
+              Attendance & Missed Topics
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              borderWidth: 1,
+              borderColor: colors.primary || "#2563EB",
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: "center",
+            }}
+            onPress={() => navigation.navigate("MakeupList", { studentId })}
+          >
+            <Text style={{ color: colors.primary || "#2563EB", fontWeight: "700" }}>
+              Make-Up Classes
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* SCHEDULE MATRIX CARD */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>

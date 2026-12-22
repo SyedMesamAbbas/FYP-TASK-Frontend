@@ -1918,6 +1918,298 @@ GO
 
 
 
+---===================================================================================================================
+/* =========================================================
+   Attendance + Course Topics + Make-Up Classes
+   Run once against the existing HouseofTutor database.
+   Existing tables are reused; every statement is idempotent.
+   ========================================================= */
+
+-- 1. Notification type check: allow make-up class notifications.
+IF EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = N'CK_Notification_Type'
+      AND parent_object_id = OBJECT_ID(N'dbo.Notification')
+)
+    ALTER TABLE dbo.Notification DROP CONSTRAINT CK_Notification_Type;
+GO
+
+ALTER TABLE dbo.Notification WITH CHECK
+ADD CONSTRAINT CK_Notification_Type CHECK (
+    notification_type IN (
+        N'NewTutorRequest',
+        N'RequestAccepted',
+        N'RequestRejected',
+        N'UpcomingClassReminder',
+        N'ClassRescheduled',
+        N'PaymentRecorded',
+        N'PaymentConfirmed',
+        N'MakeupScheduled',
+        N'MakeupCancelled',
+        N'ClassCancellationRequested',
+        N'ClassCancellationApproved',
+        N'ClassCancellationRejected',
+        N'PaymentRejected'
+    )
+);
+GO
+
+-- 2. Course_Topic ---------------------------------------------------
+IF OBJECT_ID(N'dbo.Course_Topic', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Course_Topic
+    (
+        topic_id INT PRIMARY KEY IDENTITY(1,1),
+        course_id INT NOT NULL,
+        topic_name VARCHAR(200) NOT NULL,
+        description VARCHAR(500) NULL,
+        topic_order INT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'Active'
+            CHECK (status IN ('Active', 'Inactive')),
+        created_date DATETIME DEFAULT GETDATE(),
+        CONSTRAINT FK_Course_Topic_Course FOREIGN KEY (course_id) REFERENCES dbo.Course(course_id),
+        CONSTRAINT UQ_Course_Topic_Name UNIQUE (course_id, topic_name)
+    );
+END;
+GO
+
+-- 3. Group_Class ----------------------------------------------------
+IF OBJECT_ID(N'dbo.Group_Class', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Group_Class
+    (
+        group_class_id INT PRIMARY KEY IDENTITY(1,1),
+        study_group_id INT NOT NULL,
+        tutor_id INT NOT NULL,
+        course_id INT NOT NULL,
+        class_date DATE NOT NULL,
+        start_time TIME NOT NULL,
+        end_time TIME NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
+            CHECK (status IN ('Scheduled', 'Completed', 'Cancelled')),
+        remarks VARCHAR(500) NULL,
+        created_date DATETIME DEFAULT GETDATE(),
+        CONSTRAINT FK_Group_Class_Study_Group FOREIGN KEY (study_group_id) REFERENCES dbo.Study_Group(study_group_id),
+        CONSTRAINT CK_Group_Class_Time CHECK (start_time < end_time)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Group_Class_Topic', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Group_Class_Topic
+    (
+        group_class_topic_id INT PRIMARY KEY IDENTITY(1,1),
+        group_class_id INT NOT NULL,
+        topic_id INT NOT NULL,
+        created_date DATETIME DEFAULT GETDATE(),
+        CONSTRAINT FK_Group_Class_Topic_Class FOREIGN KEY (group_class_id) REFERENCES dbo.Group_Class(group_class_id) ON DELETE CASCADE,
+        CONSTRAINT FK_Group_Class_Topic_Topic FOREIGN KEY (topic_id) REFERENCES dbo.Course_Topic(topic_id),
+        CONSTRAINT UQ_Group_Class_Topic UNIQUE (group_class_id, topic_id)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Group_Class_Attendance', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Group_Class_Attendance
+    (
+        attendance_id INT PRIMARY KEY IDENTITY(1,1),
+        group_class_id INT NOT NULL,
+        student_id INT NOT NULL,
+        attendance_status VARCHAR(20) NOT NULL
+            CHECK (attendance_status IN ('Present', 'Absent', 'Late', 'Excused')),
+        marked_by_tutor_id INT NOT NULL,
+        marked_date DATETIME DEFAULT GETDATE(),
+        remarks VARCHAR(300) NULL,
+        CONSTRAINT FK_Group_Class_Attendance_Class FOREIGN KEY (group_class_id) REFERENCES dbo.Group_Class(group_class_id) ON DELETE CASCADE,
+        CONSTRAINT UQ_Group_Class_Attendance_Student UNIQUE (group_class_id, student_id)
+    );
+END;
+GO
+
+-- 4. Makeup_Class ---------------------------------------------------
+IF OBJECT_ID(N'dbo.Makeup_Class', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Makeup_Class
+    (
+        makeup_class_id INT PRIMARY KEY IDENTITY(1,1),
+        tutor_id INT NOT NULL,
+        course_id INT NOT NULL,
+        study_group_id INT NOT NULL,
+        class_date DATE NOT NULL,
+        start_time TIME NOT NULL,
+        end_time TIME NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
+            CHECK (status IN ('Scheduled', 'Completed', 'Cancelled')),
+        remarks VARCHAR(500) NULL,
+        created_date DATETIME DEFAULT GETDATE(),
+        CONSTRAINT FK_Makeup_Class_Study_Group FOREIGN KEY (study_group_id) REFERENCES dbo.Study_Group(study_group_id),
+        CONSTRAINT CK_Makeup_Class_Time CHECK (start_time < end_time)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Makeup_Class_Topic', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Makeup_Class_Topic
+    (
+        makeup_topic_id INT PRIMARY KEY IDENTITY(1,1),
+        makeup_class_id INT NOT NULL,
+        topic_id INT NOT NULL,
+        CONSTRAINT FK_Makeup_Class_Topic_Class FOREIGN KEY (makeup_class_id) REFERENCES dbo.Makeup_Class(makeup_class_id) ON DELETE CASCADE,
+        CONSTRAINT FK_Makeup_Class_Topic_Topic FOREIGN KEY (topic_id) REFERENCES dbo.Course_Topic(topic_id),
+        CONSTRAINT UQ_Makeup_Class_Topic UNIQUE (makeup_class_id, topic_id)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Makeup_Class_Student', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Makeup_Class_Student
+    (
+        makeup_student_id INT PRIMARY KEY IDENTITY(1,1),
+        makeup_class_id INT NOT NULL,
+        student_id INT NOT NULL,
+        invitation_status VARCHAR(20) NOT NULL DEFAULT 'Invited'
+            CHECK (invitation_status IN ('Invited', 'Rejected')),
+        attendance_status VARCHAR(20) NULL
+            CHECK (attendance_status IN ('Present', 'Absent', 'Late', 'Excused')),
+        selected_date DATETIME2 NULL,
+        remarks VARCHAR(300) NULL,
+        CONSTRAINT FK_Makeup_Class_Student_Class FOREIGN KEY (makeup_class_id) REFERENCES dbo.Makeup_Class(makeup_class_id) ON DELETE CASCADE,
+        CONSTRAINT UQ_Makeup_Class_Student UNIQUE (makeup_class_id, student_id)
+    );
+END;
+GO
+
+-- Helpful look-ups.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Group_Class_study_group_id' AND object_id = OBJECT_ID(N'dbo.Group_Class'))
+    CREATE INDEX IX_Group_Class_study_group_id ON dbo.Group_Class(study_group_id);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Makeup_Class_study_group_id' AND object_id = OBJECT_ID(N'dbo.Makeup_Class'))
+    CREATE INDEX IX_Makeup_Class_study_group_id ON dbo.Makeup_Class(study_group_id);
+GO
+
+
+
+-- ============================================================================
+-- Adds the Visiting / Non-Visiting admin fee-range columns.
+--
+-- The EF model (Course + Tutor_Course_Rate) already maps these columns and
+-- FeeRangeHelper / AdminController / TutorController.AddTutorCourses read and
+-- write them, but no migration ever created them. Any query touching Course
+-- therefore failed with:
+--     Invalid column name 'VisitingAdminSetMinHourlyRate' ...
+--
+-- Safe to run more than once (each ADD is guarded by its own existence check).
+-- ============================================================================
+
+SET NOCOUNT ON;
+
+-- ----------------------------------------------------------------------------
+-- 1. Course
+-- ----------------------------------------------------------------------------
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Course')
+      AND name = N'visiting_admin_set_min_hourly_rate'
+)
+    ALTER TABLE dbo.Course
+        ADD visiting_admin_set_min_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Course')
+      AND name = N'visiting_admin_set_max_hourly_rate'
+)
+    ALTER TABLE dbo.Course
+        ADD visiting_admin_set_max_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Course')
+      AND name = N'non_visiting_admin_set_min_hourly_rate'
+)
+    ALTER TABLE dbo.Course
+        ADD non_visiting_admin_set_min_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Course')
+      AND name = N'non_visiting_admin_set_max_hourly_rate'
+)
+    ALTER TABLE dbo.Course
+        ADD non_visiting_admin_set_max_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+-- ----------------------------------------------------------------------------
+-- 2. Tutor_Course_Rate (snapshot of both ranges on each tutor's rate row)
+-- ----------------------------------------------------------------------------
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Tutor_Course_Rate')
+      AND name = N'visiting_admin_set_min_hourly_rate'
+)
+    ALTER TABLE dbo.Tutor_Course_Rate
+        ADD visiting_admin_set_min_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Tutor_Course_Rate')
+      AND name = N'visiting_admin_set_max_hourly_rate'
+)
+    ALTER TABLE dbo.Tutor_Course_Rate
+        ADD visiting_admin_set_max_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Tutor_Course_Rate')
+      AND name = N'non_visiting_admin_set_min_hourly_rate'
+)
+    ALTER TABLE dbo.Tutor_Course_Rate
+        ADD non_visiting_admin_set_min_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.Tutor_Course_Rate')
+      AND name = N'non_visiting_admin_set_max_hourly_rate'
+)
+    ALTER TABLE dbo.Tutor_Course_Rate
+        ADD non_visiting_admin_set_max_hourly_rate DECIMAL(10, 2) NULL;
+GO
+
+-- ----------------------------------------------------------------------------
+-- 3. Backfill: subjects that only have the legacy pair get the same values in
+--    both type pairs, so FeeRangeHelper resolves the same range as before.
+--    (Only fills rows that are still NULL - never overwrites an admin's edit.)
+-- ----------------------------------------------------------------------------
+UPDATE c
+SET    visiting_admin_set_min_hourly_rate      = ISNULL(c.visiting_admin_set_min_hourly_rate, c.admin_set_min_hourly_rate),
+       visiting_admin_set_max_hourly_rate      = ISNULL(c.visiting_admin_set_max_hourly_rate, c.admin_set_max_hourly_rate),
+       non_visiting_admin_set_min_hourly_rate  = ISNULL(c.non_visiting_admin_set_min_hourly_rate, c.admin_set_min_hourly_rate),
+       non_visiting_admin_set_max_hourly_rate  = ISNULL(c.non_visiting_admin_set_max_hourly_rate, c.admin_set_max_hourly_rate)
+FROM   dbo.Course c
+WHERE  c.visiting_admin_set_min_hourly_rate     IS NULL
+   OR  c.visiting_admin_set_max_hourly_rate     IS NULL
+   OR  c.non_visiting_admin_set_min_hourly_rate IS NULL
+   OR  c.non_visiting_admin_set_max_hourly_rate IS NULL;
+GO
+
+PRINT 'Visiting / Non-Visiting fee-range columns are in place.';
+GO
+
+
+
+
+
 
 
 
@@ -1941,13 +2233,19 @@ GO
 
 
 Use HouseofTutorDb
-Select * from Users 
 Select * from Student where Father_Cnic='3740541728388'
+Select * from Users 
+Select * from Student 
 select * from Tutor
 select * from Course
-
+Select * from Student_Course where student_id=1
+Update Tutor set status='Approved' where tutor_id=2
 Update Tutor set Latitude='33.5973' where tutor_id=1
 Update Tutor set Longitude='73.0479' where tutor_id=1
+
+Update Tutor set radius=null where teaching_mode='Non-Visiting'
+Update Tutor set Latitude=null where teaching_mode='Non-Visiting'
+Update Tutor set Longitude=null where teaching_mode='Non-Visiting'
 Select * from Request where Status='Complete'
 Select * from Request where tutor_id=1
 Select * from Request 
@@ -1968,8 +2266,9 @@ Select * from Tutor_Course_Evidence
 select * from Class_Cancellation_Request
 select * from ChatMessage
 select * from Student_Favourite_Tutor
-
-
+Select * from Request where course_id=1 and class_date='2026-12-28'
+update Request set class_date='2026-12-23' where request_id=57
+Update Request set Status='Complete' where student_id=1 and course_id=1 and Status!='Left'
 Update Course set standard_classes_per_week=1 where course_id=1
 Update Student_Course set selected_classes_per_week=1 where course_id=1
 Update Student_Course set selected_total_classes=16 where course_id=1
@@ -2101,6 +2400,20 @@ SELECT tutor_id, teaching_mode, Status, Latitude, Longitude FROM Tutor WHERE tut
 
 
 -------------------------------INSERTING DATA---------------------------------------
+INSERT INTO Course_Topic (course_id, topic_name, description, topic_order)
+VALUES
+    (1, 'Introduction to Programming and Environments', 'How programs execute, compilers vs. interpreters, IDEs, syntax errors, and basic input/output.', 1),
+    (1, 'Variables, Data Types, and Constants', 'Primitive types, memory basics, type casting, naming conventions, and constants.', 2),
+    (1, 'Operators and Expressions', 'Arithmetic, relational, logical, and assignment operators, operator precedence, and short-circuit evaluation.', 3),
+    (1, 'Conditional Statements', 'if, else if, else, switch/match constructs, guard clauses, and boolean logic.', 4),
+    (1, 'Loops and Iteration', 'for, while, and do-while loops, loop control (break/continue), nested loops, and off-by-one avoidance.', 5),
+    (1, 'Functions and Modularity', 'Function declarations, parameters vs. arguments, return values, scope, lifetime, and call stack basics.', 6),
+    (1, 'Arrays and Basic Collections', 'Indexing, iterating, copying, searching, and basic operations on linear collections.', 7),
+    (1, 'Strings and Text Processing', 'Character encoding, string immutability/mutability, concatenation, slicing, and formatting.', 8),
+    (1, 'Pointers, References, and Memory Basics', 'Stack vs. heap concepts, references/aliases, null safety, and avoiding common memory leaks.', 9),
+    (1, 'Structured Data and Records', 'Structs, records, tuples, or dictionaries for grouping related fields.', 10),
+    (1, 'File I/O and Error Handling', 'Reading/writing text and CSV files, exceptions vs. error codes, validation, and defensive coding.', 11),
+    (1, 'Debugging, Testing, and Code Style', 'Breakpoints, trace logs, unit test basics, edge cases, refactoring, and readable documentation.', 12);
 /* =========================================================
    HouseofTutorDb - SEED DATA (20 records per table)
    ---------------------------------------------------------

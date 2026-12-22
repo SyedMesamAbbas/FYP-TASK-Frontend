@@ -24,6 +24,10 @@ import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
 import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen";
 import ChatListScreen from "../screens/Chat/ChatListScreen";
 import ChatThreadScreen from "../screens/Chat/ChatThreadScreen";
+import { MyAttendance, AttendanceReport } from "../screens/Attendance/AttendanceViews";
+import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
+import { Updates } from "../screens/Attendance/Updates";
+import { GroupClasses } from "../screens/Attendance/GroupClasses";
 
 const Stack = createNativeStackNavigator();
 
@@ -55,11 +59,26 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Student" />}</Stack.Screen>
+      <Stack.Screen name="MyAttendance" component={MyAttendance} />
+      <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
+      <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "student" }} />
+      <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
+      <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "student" }} />
+      <Stack.Screen name="GroupClasses" component={GroupClasses} />
     </Stack.Navigator>
   );
 };
 
 export default StudentDrawerNavigator;
+
+
+
+
+
+
+
+
+
 
 
 
@@ -123,7 +142,8 @@ export default StudentDrawerNavigator;
 // import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
 // import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
 // import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen";
-// import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
+// import ChatListScreen from "../screens/Chat/ChatListScreen";
+// import ChatThreadScreen from "../screens/Chat/ChatThreadScreen";
 
 // const Stack = createNativeStackNavigator();
 
@@ -146,7 +166,8 @@ export default StudentDrawerNavigator;
 //       <Stack.Screen name="StudentProfile" component={StudentProfile} />
 //       <Stack.Screen name="StudentFee" component={StudentFee} />
 //       <Stack.Screen name="MyTutor" component={MyTutor} />
-//       <Stack.Screen name="StudentFavouriteTutors" component={StudentFavouriteTutors} />
+//       <Stack.Screen name="ChatList" component={ChatListScreen} />
+//       <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
 //       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
 //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
 //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
@@ -159,15 +180,6 @@ export default StudentDrawerNavigator;
 // };
 
 // export default StudentDrawerNavigator;
-
-
-
-
-
-
-
-
-
 
 
 
@@ -231,6 +243,7 @@ export default StudentDrawerNavigator;
 // // import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
 // // import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
 // // import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen";
+// // import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
 
 // // const Stack = createNativeStackNavigator();
 
@@ -253,6 +266,7 @@ export default StudentDrawerNavigator;
 // //       <Stack.Screen name="StudentProfile" component={StudentProfile} />
 // //       <Stack.Screen name="StudentFee" component={StudentFee} />
 // //       <Stack.Screen name="MyTutor" component={MyTutor} />
+// //       <Stack.Screen name="StudentFavouriteTutors" component={StudentFavouriteTutors} />
 // //       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
 // //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
 // //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
@@ -313,9 +327,8 @@ export default StudentDrawerNavigator;
 
 
 
-
-
 // // // import React from "react";
+// // // import NotificationScreen from "../screens/utils/NotificationScreen";
 // // // import { createNativeStackNavigator } from "@react-navigation/native-stack";
 // // // import StudentHome from "../screens/Student/StudentHome";
 // // // import StudentFindTutor from "../screens/Student/StudentFindTutor";
@@ -335,7 +348,9 @@ export default StudentDrawerNavigator;
 // // // import StudentGroup from '../screens/Student/StudentGroup';
 // // // import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
 // // // import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen";
-
+// // // import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
+// // // import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
+// // // import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen";
 
 // // // const Stack = createNativeStackNavigator();
 
@@ -347,10 +362,13 @@ export default StudentDrawerNavigator;
 // // //       <Stack.Screen name="StudentCourses" component={StudentCourses} />
 // // //       <Stack.Screen name="StudentAddCourses" component={StudentAddCourses} />
 // // //       <Stack.Screen name="StudentFindTutor" component={StudentFindTutor} />
+// // //       <Stack.Screen name="CompareTutors" component={CompareTutorsScreen} />
+// // //       {/* <Stack.Screen name="ClassCancellationRequests" component={ClassCancellationRequestsScreen} /> */}
 // // //       <Stack.Screen name="StudentFindTutorNonVisting" component={StudentFindTutorNonVisting} />
 // // //       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
 // // //       <Stack.Screen name="TodayClasses" component={TodayClasses} />
 // // //       <Stack.Screen name="Notification" component={Notification} />
+// // //       <Stack.Screen name="InAppNotifications" component={NotificationScreen} />
 // // //       <Stack.Screen name="StudentHistory" component={StudentHistory} />
 // // //       <Stack.Screen name="StudentProfile" component={StudentProfile} />
 // // //       <Stack.Screen name="StudentFee" component={StudentFee} />
@@ -358,13 +376,26 @@ export default StudentDrawerNavigator;
 // // //       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
 // // //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
 // // //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
+// // //       <Stack.Screen name="TopTutors" component={TopTutorsScreen} />
 // // //       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
 // // //       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
+// // //       <Stack.Screen name="StudentCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Student" />}</Stack.Screen>
 // // //     </Stack.Navigator>
 // // //   );
 // // // };
 
 // // // export default StudentDrawerNavigator;
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -423,6 +454,7 @@ export default StudentDrawerNavigator;
 // // // // import StudentFriendList from "../screens/Student/StudentFriendList"
 // // // // import StudentGroup from '../screens/Student/StudentGroup';
 // // // // import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
+// // // // import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen";
 
 
 // // // // const Stack = createNativeStackNavigator();
@@ -447,21 +479,12 @@ export default StudentDrawerNavigator;
 // // // //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
 // // // //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
 // // // //       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
+// // // //       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
 // // // //     </Stack.Navigator>
 // // // //   );
 // // // // };
 
 // // // // export default StudentDrawerNavigator;
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -519,6 +542,7 @@ export default StudentDrawerNavigator;
 // // // // // import StudentAddFiend from "../screens/Student/StudentAddFriend"
 // // // // // import StudentFriendList from "../screens/Student/StudentFriendList"
 // // // // // import StudentGroup from '../screens/Student/StudentGroup';
+// // // // // import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
 
 
 // // // // // const Stack = createNativeStackNavigator();
@@ -542,8 +566,104 @@ export default StudentDrawerNavigator;
 // // // // //       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
 // // // // //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
 // // // // //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
+// // // // //       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
 // // // // //     </Stack.Navigator>
 // // // // //   );
 // // // // // };
 
 // // // // // export default StudentDrawerNavigator;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// // // // // // import React from "react";
+// // // // // // import { createNativeStackNavigator } from "@react-navigation/native-stack";
+// // // // // // import StudentHome from "../screens/Student/StudentHome";
+// // // // // // import StudentFindTutor from "../screens/Student/StudentFindTutor";
+// // // // // // import StudentAllClasses from "../screens/Student/StudentAllClasses";
+// // // // // // import TodayClasses from "../screens/Student/TodayClasses"
+// // // // // // import StudentDrawer from "../screens/Student/StudentDrawer";
+// // // // // // import StudentCourses from "../screens/Student/StudentCourses";
+// // // // // // import StudentAddCourses from "../screens/Student/StudentAddCourses";
+// // // // // // import MyTutor from "../screens/Student/MyTutor"
+// // // // // // import Notification from "../screens/Student/Notification";
+// // // // // // import StudentHistory from "../screens/Student/StudentHistory";
+// // // // // // import StudentProfile from "../screens/Student/StudentProfile";
+// // // // // // import StudentFee from "../screens/Student/StudentFee";
+// // // // // // import StudentFindTutorNonVisting from "../screens/Student/StudentFindTutorNonVisiting"
+// // // // // // import StudentAddFiend from "../screens/Student/StudentAddFriend"
+// // // // // // import StudentFriendList from "../screens/Student/StudentFriendList"
+// // // // // // import StudentGroup from '../screens/Student/StudentGroup';
+
+
+// // // // // // const Stack = createNativeStackNavigator();
+
+// // // // // // const StudentDrawerNavigator = () => {
+// // // // // //   return (
+// // // // // //     <Stack.Navigator screenOptions={{ headerShown: false }}>
+// // // // // //       <Stack.Screen name="StudentHome" component={StudentHome} />
+// // // // // //       <Stack.Screen name="StudentDrawer" component={StudentDrawer} options={{ headerShown: false, presentation: "modal" }}/>
+// // // // // //       <Stack.Screen name="StudentCourses" component={StudentCourses} />
+// // // // // //       <Stack.Screen name="StudentAddCourses" component={StudentAddCourses} />
+// // // // // //       <Stack.Screen name="StudentFindTutor" component={StudentFindTutor} />
+// // // // // //       <Stack.Screen name="StudentFindTutorNonVisting" component={StudentFindTutorNonVisting} />
+// // // // // //       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
+// // // // // //       <Stack.Screen name="TodayClasses" component={TodayClasses} />
+// // // // // //       <Stack.Screen name="Notification" component={Notification} />
+// // // // // //       <Stack.Screen name="StudentHistory" component={StudentHistory} />
+// // // // // //       <Stack.Screen name="StudentProfile" component={StudentProfile} />
+// // // // // //       <Stack.Screen name="StudentFee" component={StudentFee} />
+// // // // // //       <Stack.Screen name="MyTutor" component={MyTutor} />
+// // // // // //       <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
+// // // // // //       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
+// // // // // //       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
+// // // // // //     </Stack.Navigator>
+// // // // // //   );
+// // // // // // };
+
+// // // // // // export default StudentDrawerNavigator;

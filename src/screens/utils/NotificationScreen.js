@@ -6,6 +6,14 @@ import colors from "./colors";
 import { useNotifications } from "../../context/NotificationContext";
 import { getMyNotifications, markAllNotificationsRead, markNotificationRead } from "../../services/notificationApi";
 
+// Which make-up list role the notification opens as (tutor sees all students).
+const roleFor = navigation => {
+  const names = navigation.getState?.()?.routeNames || [];
+  if (names.includes("TutorGroups")) return "tutor";
+  if (names.includes("StudentGroup")) return "student";
+  return "parent";
+};
+
 const typeInfo = {
   NewTutorRequest: ["Tutor request", "school"],
   RequestAccepted: ["Request", "check-circle-outline"],
@@ -14,6 +22,8 @@ const typeInfo = {
   ClassRescheduled: ["Schedule update", "update"],
   PaymentRecorded: ["Payment", "payments"],
   PaymentConfirmed: ["Payment", "verified"],
+  MakeupScheduled: ["Make-up class", "event-repeat"],
+  MakeupCancelled: ["Make-up class", "event-busy"],
 };
 
 export default function NotificationScreen({ navigation }) {
@@ -76,7 +86,9 @@ export default function NotificationScreen({ navigation }) {
       if (target && routeNames.includes(target)) {
         const params = target === "ParentChildFee" && item.actionId
           ? { studentId: item.actionId }
-          : item.actionId ? { requestId: item.actionId } : undefined;
+          : target === "MakeupDetail" && item.actionId
+            ? { makeupClassId: item.actionId, role: roleFor(navigation) }
+            : item.actionId ? { requestId: item.actionId } : undefined;
         navigation.navigate(target, params);
       } else if (target && target === "StudentFee" && routeNames.includes("ParentChildFee")) navigation.navigate("Dashboard");
     } catch (error) {

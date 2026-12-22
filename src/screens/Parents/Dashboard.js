@@ -19,6 +19,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 
 import { BASE_URL } from "../../config/api";
 import colors from "../utils/colors";
+import { UpdatesBanner } from "../Attendance/Updates";
 
 // --- Sub-components for clean architecture ---
 
@@ -196,6 +197,7 @@ const ParentChildren = ({ navigation }) => {
             </View>
           }
           ListEmptyComponent={EmptyState}
+          ListFooterComponent={<UpdatesBanner navigation={navigation} />}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
