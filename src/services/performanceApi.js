@@ -2,22 +2,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BASE_URL, apiFetch } from "../config/api";
 
 // ===========================================================================
-// Performance / progress API - React Native port of the ApiClient calls used
-// by the group member's StudentProgressSection.dart and
-// StudentPerformanceScreen.dart.
+// Performance / progress API used by the student dashboard and performance
+// screens. The performance report is assembled by PerformanceController from
+// the existing Student_Course, Request, Feedback and attendance tables.
 //
 // Endpoints:
-//   GET /api/student/progress            -> [ {courseId, courseTitle, ...} ]
-//                                           (backend: StudentProgressController ✓)
-//   GET /api/performance/mine            -> student performance report
-//   GET /api/performance/students        -> [ {studentId, name} ]  (tutor mode)
-//   GET /api/performance/students/{id}   -> selected student report
-//
-// NOTE: the three /api/performance/* endpoints are NOT implemented in
-// FYP-TASK-Backend yet (they are missing from the group member's backend
-// too - their Flutter screen was never wired up). StudentProgressSection
-// works today; StudentPerformanceScreen needs a PerformanceController
-// added to the backend before it returns data.
+//   GET /api/student/progress            -> course progress rows
+//   GET /api/performance/mine            -> signed-in student's report
+//   GET /api/performance/students        -> students linked to the tutor
+//   GET /api/performance/students/{id}   -> selected student's report
 // ===========================================================================
 
 async function request(path, options = {}) {
