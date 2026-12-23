@@ -47,6 +47,7 @@ const primaryMenuItems = [
   { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorPendingCourse", badge: null },
   { id: "7", title: "Restore Requests", icon: "restore", screen: "AdminRestoreRequests", badge: null },
   { id: "8", title: "Complaints", icon: "report-problem", screen: "AdminComplaints", badge: null },
+  { id: "9", title: "Academic Performance", icon: "insights", screen: "AdminAcademics", badge: null },
   // { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorCourses" },
 ];
 
@@ -393,8 +394,6 @@ const styles = StyleSheet.create({
     color: Theme.danger,
   },
 });
-
-
 
 
 

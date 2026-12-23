@@ -13,6 +13,8 @@ import { MyAttendance, AttendanceReport } from "../screens/Attendance/Attendance
 import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
 import { Updates } from "../screens/Attendance/Updates";
 
+import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+
 const Stack = createNativeStackNavigator();
 
 const AuthStack = () => {
@@ -32,6 +34,7 @@ const AuthStack = () => {
       <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "parent" }} />
       <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
       <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "parent" }} />
+      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
     </Stack.Navigator>
   );
 };

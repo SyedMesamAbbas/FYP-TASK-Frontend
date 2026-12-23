@@ -2235,7 +2235,153 @@ END;
 COMMIT TRANSACTION;
 GO
 
+---===================================================================================
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
 
+IF OBJECT_ID(N'dbo.Assessment', N'U') IS NULL
+CREATE TABLE dbo.Assessment
+(
+    assessment_id           INT IDENTITY(1,1) CONSTRAINT PK_Assessment PRIMARY KEY,
+    tutor_id                INT NOT NULL,
+    course_id               INT NOT NULL,
+    study_group_id          INT NULL,           -- NULL = all of the tutor's students in the course
+    assessment_type         VARCHAR(20) NOT NULL,
+    title                   NVARCHAR(150) NOT NULL,
+    description             NVARCHAR(1000) NULL,
+    instructions            NVARCHAR(2000) NULL,
+    total_marks             DECIMAL(7,2) NOT NULL,
+    passing_marks           DECIMAL(7,2) NOT NULL,
+    assessment_date         DATE NOT NULL,
+    submission_deadline     DATETIME2(0) NULL,  -- assignments only, Pakistan time
+    status                  VARCHAR(10) NOT NULL CONSTRAINT DF_Assessment_Status DEFAULT ('Draft'),
+    retake_of_assessment_id INT NULL,
+    created_at              DATETIME2(0) NOT NULL CONSTRAINT DF_Assessment_Created DEFAULT (SYSUTCDATETIME()),
+    updated_at              DATETIME2(0) NULL,
+    published_at            DATETIME2(0) NULL,
+    closed_at               DATETIME2(0) NULL,
+    CONSTRAINT FK_Assessment_Tutor  FOREIGN KEY (tutor_id)  REFERENCES dbo.Tutor(tutor_id),
+    CONSTRAINT FK_Assessment_Course FOREIGN KEY (course_id) REFERENCES dbo.Course(course_id),
+    CONSTRAINT FK_Assessment_Group  FOREIGN KEY (study_group_id) REFERENCES dbo.Study_Group(study_group_id),
+    CONSTRAINT FK_Assessment_Retake FOREIGN KEY (retake_of_assessment_id) REFERENCES dbo.Assessment(assessment_id),
+    CONSTRAINT CK_Assessment_Type   CHECK (assessment_type IN ('Quiz','Assignment','MonthlyTest','MidTerm','Final')),
+    CONSTRAINT CK_Assessment_Status CHECK (status IN ('Draft','Published','Closed')),
+    CONSTRAINT CK_Assessment_Marks  CHECK (total_marks > 0 AND passing_marks >= 0 AND passing_marks <= total_marks)
+);
+
+IF OBJECT_ID(N'dbo.Assessment_Topic', N'U') IS NULL
+CREATE TABLE dbo.Assessment_Topic
+(
+    assessment_id INT NOT NULL,
+    topic_id      INT NOT NULL,
+    CONSTRAINT PK_Assessment_Topic PRIMARY KEY (assessment_id, topic_id),
+    CONSTRAINT FK_Assessment_Topic_Assessment FOREIGN KEY (assessment_id) REFERENCES dbo.Assessment(assessment_id) ON DELETE CASCADE,
+    CONSTRAINT FK_Assessment_Topic_Topic      FOREIGN KEY (topic_id)      REFERENCES dbo.Course_Topic(topic_id)
+);
+
+-- One row per student per assessment: submission state and result.
+IF OBJECT_ID(N'dbo.Assessment_Student', N'U') IS NULL
+CREATE TABLE dbo.Assessment_Student
+(
+    assessment_student_id INT IDENTITY(1,1) CONSTRAINT PK_Assessment_Student PRIMARY KEY,
+    assessment_id         INT NOT NULL,
+    student_id            INT NOT NULL,
+    obtained_marks        DECIMAL(7,2) NULL,
+    is_absent             BIT NOT NULL CONSTRAINT DF_AssessmentStudent_Absent DEFAULT (0),
+    feedback              NVARCHAR(2000) NULL,
+    submitted_at          DATETIME2(0) NULL,
+    is_late               BIT NOT NULL CONSTRAINT DF_AssessmentStudent_Late DEFAULT (0),
+    resubmission_until    DATETIME2(0) NULL,
+    reviewed_at           DATETIME2(0) NULL,
+    marked_at             DATETIME2(0) NULL,
+    result_published_at   DATETIME2(0) NULL,    -- NULL = draft, hidden from student/parent
+    row_version           ROWVERSION,
+    CONSTRAINT UQ_Assessment_Student UNIQUE (assessment_id, student_id),
+    CONSTRAINT FK_AssessmentStudent_Assessment FOREIGN KEY (assessment_id) REFERENCES dbo.Assessment(assessment_id),
+    CONSTRAINT FK_AssessmentStudent_Student    FOREIGN KEY (student_id)    REFERENCES dbo.Student(student_id),
+    CONSTRAINT CK_AssessmentStudent_Marks CHECK (obtained_marks IS NULL OR obtained_marks >= 0),
+    CONSTRAINT CK_AssessmentStudent_Absent CHECK (is_absent = 0 OR obtained_marks IS NULL)
+);
+
+IF OBJECT_ID(N'dbo.Assessment_Submission_File', N'U') IS NULL
+CREATE TABLE dbo.Assessment_Submission_File
+(
+    file_id               INT IDENTITY(1,1) CONSTRAINT PK_Assessment_Submission_File PRIMARY KEY,
+    assessment_student_id INT NOT NULL,
+    original_name         NVARCHAR(255) NOT NULL,
+    stored_name           VARCHAR(100) NOT NULL,  -- random name, kept outside wwwroot
+    content_type          VARCHAR(100) NOT NULL,
+    size_bytes            BIGINT NOT NULL,
+    uploaded_at           DATETIME2(0) NOT NULL CONSTRAINT DF_SubmissionFile_Uploaded DEFAULT (SYSUTCDATETIME()),
+    is_current            BIT NOT NULL CONSTRAINT DF_SubmissionFile_Current DEFAULT (1),
+    CONSTRAINT FK_SubmissionFile_Student FOREIGN KEY (assessment_student_id) REFERENCES dbo.Assessment_Student(assessment_student_id)
+);
+
+IF OBJECT_ID(N'dbo.Assessment_Mark_Correction', N'U') IS NULL
+CREATE TABLE dbo.Assessment_Mark_Correction
+(
+    correction_id         INT IDENTITY(1,1) CONSTRAINT PK_Assessment_Mark_Correction PRIMARY KEY,
+    assessment_student_id INT NOT NULL,
+    old_marks             DECIMAL(7,2) NULL,
+    old_is_absent         BIT NOT NULL,
+    new_marks             DECIMAL(7,2) NULL,
+    new_is_absent         BIT NOT NULL,
+    reason                NVARCHAR(500) NOT NULL,
+    corrected_by_tutor_id INT NOT NULL,
+    corrected_at          DATETIME2(0) NOT NULL CONSTRAINT DF_MarkCorrection_At DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_MarkCorrection_Student FOREIGN KEY (assessment_student_id) REFERENCES dbo.Assessment_Student(assessment_student_id),
+    CONSTRAINT FK_MarkCorrection_Tutor   FOREIGN KEY (corrected_by_tutor_id) REFERENCES dbo.Tutor(tutor_id)
+);
+
+-- Single settings row, edited by Admin.
+IF OBJECT_ID(N'dbo.Academic_Setting', N'U') IS NULL
+CREATE TABLE dbo.Academic_Setting
+(
+    setting_id              TINYINT NOT NULL CONSTRAINT PK_Academic_Setting PRIMARY KEY
+                                             CONSTRAINT CK_AcademicSetting_Single CHECK (setting_id = 1),
+    weak_threshold          DECIMAL(5,2) NOT NULL,
+    strong_threshold        DECIMAL(5,2) NOT NULL,
+    trend_margin            DECIMAL(5,2) NOT NULL,   -- change within +/- this = "Consistent"
+    deadline_reminder_hours INT NOT NULL,
+    retake_policy           VARCHAR(10) NOT NULL,
+    updated_by_user_id      INT NULL,
+    updated_at              DATETIME2(0) NULL,
+    CONSTRAINT FK_AcademicSetting_User FOREIGN KEY (updated_by_user_id) REFERENCES dbo.Users(user_id),
+    CONSTRAINT CK_AcademicSetting_Range CHECK (weak_threshold BETWEEN 0 AND 100
+        AND strong_threshold BETWEEN weak_threshold AND 100 AND trend_margin >= 0 AND deadline_reminder_hours > 0),
+    CONSTRAINT CK_AcademicSetting_Retake CHECK (retake_policy IN ('Latest','Best','Original'))
+);
+
+-- Initial values only; Admin can change them in the app.
+IF NOT EXISTS (SELECT 1 FROM dbo.Academic_Setting)
+    EXEC (N'INSERT INTO dbo.Academic_Setting
+          (setting_id, weak_threshold, strong_threshold, trend_margin, deadline_reminder_hours, retake_policy)
+          VALUES (1, 50, 75, 5, 24, ''Latest'')');
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Assessment_Tutor_Course' AND object_id = OBJECT_ID(N'dbo.Assessment'))
+    CREATE INDEX IX_Assessment_Tutor_Course ON dbo.Assessment(tutor_id, course_id, status);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AssessmentStudent_Student' AND object_id = OBJECT_ID(N'dbo.Assessment_Student'))
+    CREATE INDEX IX_AssessmentStudent_Student ON dbo.Assessment_Student(student_id, result_published_at);
+
+/* Notification types: replace the old check constraint(s) with one list.
+   WITH CHECK fails, and the whole script rolls back, if the database holds a type not listed. */
+IF OBJECT_ID(N'dbo.CK_Notification_Type', N'C') IS NOT NULL
+    ALTER TABLE dbo.Notification DROP CONSTRAINT CK_Notification_Type;
+IF OBJECT_ID(N'dbo.CK_Notification_Type_CancellationPolicy', N'C') IS NOT NULL
+    ALTER TABLE dbo.Notification DROP CONSTRAINT CK_Notification_Type_CancellationPolicy;
+
+ALTER TABLE dbo.Notification WITH CHECK ADD CONSTRAINT CK_Notification_Type CHECK (notification_type IN
+(
+    'NewTutorRequest','RequestAccepted','RequestRejected','UpcomingClassReminder','ClassRescheduled',
+    'PaymentRecorded','PaymentConfirmed','PaymentRejected','MakeupScheduled','MakeupCancelled',
+    'ClassCancellationRequested','ClassCancellationApproved','ClassCancellationRejected',
+    'AssessmentCreated','AssignmentPublished','AssignmentDeadline','AssignmentSubmitted','AssignmentReviewed',
+    'ResultPublished','AssessmentFailed','MarksCorrected','PerformanceBelowThreshold','MonthlyReportAvailable'
+));
+
+COMMIT TRANSACTION;
+GO
 
 
 
@@ -2294,7 +2440,13 @@ Select * from Tutor_Course_Evidence
 select * from Class_Cancellation_Request
 select * from ChatMessage
 select * from Student_Favourite_Tutor
+Select * from Makeup_Class
+Select * from Makeup_Class_Student
+Select * from Makeup_Class_Topic
+
+
 Select * from Request where course_id=1 and class_date='2026-12-28'
+update Makeup_Class set class_date='2026-12-23' where makeup_class_id=16
 update Request set class_date='2026-12-23' where request_id=57
 Update Request set Status='Complete' where student_id=1 and course_id=1 and Status!='Left'
 Update Course set standard_classes_per_week=1 where course_id=1

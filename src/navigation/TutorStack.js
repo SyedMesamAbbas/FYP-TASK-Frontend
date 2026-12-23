@@ -27,6 +27,12 @@ import { MakeupList, MakeupDetail, MakeupCreate } from "../screens/Attendance/Ma
 import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen";
 
 
+import TutorAssessments from "../screens/Assessment/TutorAssessments";
+import TutorAssessmentForm from "../screens/Assessment/TutorAssessmentForm";
+import TutorAssessmentDetail from "../screens/Assessment/TutorAssessmentDetail";
+import TutorProgress from "../screens/Assessment/TutorProgress";
+import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+
 const Stack = createNativeStackNavigator();
 
 const TutorStack = () => {
@@ -66,6 +72,12 @@ const TutorStack = () => {
         <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "tutor" }} />
         <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
         <Stack.Screen name="MakeupCreate" component={MakeupCreate} />
+      <Stack.Screen name="TutorAssessments" component={TutorAssessments} />
+      <Stack.Screen name="TutorExams" component={TutorAssessments} initialParams={{ examsOnly: true }} />
+      <Stack.Screen name="TutorAssessmentForm" component={TutorAssessmentForm} />
+      <Stack.Screen name="TutorAssessmentDetail" component={TutorAssessmentDetail} />
+      <Stack.Screen name="TutorProgress" component={TutorProgress} />
+      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
     </Stack.Navigator>
   );
 };

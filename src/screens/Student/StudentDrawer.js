@@ -51,6 +51,12 @@ const MENU_ITEMS = [
     description: "View and manage your course fee",
   },
   {
+    label: "Assessments & Results",
+    icon: "assignment",
+    route: "StudentAssessments",
+    description: "Quizzes, assignments, exams and results",
+  },
+  {
     label: "My Performance",
     icon: "insights",
     route: "StudentPerformance",
@@ -378,6 +384,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 });
+
 
 
 

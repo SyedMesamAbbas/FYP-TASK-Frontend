@@ -30,6 +30,10 @@ import { Updates } from "../screens/Attendance/Updates";
 import { GroupClasses } from "../screens/Attendance/GroupClasses";
 import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen";
 
+import StudentAssessments from "../screens/Assessment/StudentAssessments";
+import StudentAssessmentDetail from "../screens/Assessment/StudentAssessmentDetail";
+import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+
 const Stack = createNativeStackNavigator();
 
 const StudentDrawerNavigator = () => {
@@ -67,6 +71,9 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
       <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "student" }} />
       <Stack.Screen name="GroupClasses" component={GroupClasses} />
+      <Stack.Screen name="StudentAssessments" component={StudentAssessments} />
+      <Stack.Screen name="StudentAssessmentDetail" component={StudentAssessmentDetail} />
+      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
     </Stack.Navigator>
   );
 };

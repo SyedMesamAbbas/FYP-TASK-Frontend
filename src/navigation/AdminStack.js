@@ -22,6 +22,9 @@ import { AdminTopics } from "../screens/Attendance/TopicScreens";
 
 
 
+import { AdminAcademics, AcademicSettings } from "../screens/Assessment/AdminAcademics";
+import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+
 const Stack = createNativeStackNavigator();
 
 const AdminStack = () => {
@@ -50,6 +53,9 @@ const AdminStack = () => {
       <Stack.Screen name="AdminRestoreRequests" component={AdminRestoreRequestsScreen} />
       <Stack.Screen name="AdminComplaints" component={AdminComplaintManagement} />
       <Stack.Screen name="AdminTopics" component={AdminTopics} />
+      <Stack.Screen name="AdminAcademics" component={AdminAcademics} />
+      <Stack.Screen name="AcademicSettings" component={AcademicSettings} />
+      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
     </Stack.Navigator>
   );
 };

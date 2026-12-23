@@ -24,6 +24,26 @@ const typeInfo = {
   PaymentConfirmed: ["Payment", "verified"],
   MakeupScheduled: ["Make-up class", "event-repeat"],
   MakeupCancelled: ["Make-up class", "event-busy"],
+  AssessmentCreated: ["Assessment", "quiz"],
+  AssignmentPublished: ["Assignment", "assignment"],
+  AssignmentDeadline: ["Assignment deadline", "alarm"],
+  AssignmentSubmitted: ["Submission", "upload-file"],
+  AssignmentReviewed: ["Submission", "rate-review"],
+  ResultPublished: ["Result", "grade"],
+  AssessmentFailed: ["Result", "error-outline"],
+  MarksCorrected: ["Result", "edit"],
+  PerformanceBelowThreshold: ["Performance", "trending-down"],
+  MonthlyReportAvailable: ["Monthly report", "insights"],
+};
+
+// Assessment notifications open the matching screen with the parameters it expects.
+const academicTarget = (route, id) => {
+  switch (route) {
+    case "StudentAssessment": return ["StudentAssessmentDetail", { assessmentId: id }];
+    case "TutorAssessment": return ["TutorAssessmentDetail", { assessmentId: id }];
+    case "ParentAcademic": return ["AcademicDashboard", { path: `academics/parent/children/${id}`, title: "Child Progress" }];
+    default: return null;
+  }
 };
 
 export default function NotificationScreen({ navigation }) {
@@ -83,7 +103,10 @@ export default function NotificationScreen({ navigation }) {
       }
       const target = routeFor(item);
       const routeNames = navigation.getState?.()?.routeNames || [];
-      if (target && routeNames.includes(target)) {
+      const academic = item.actionId ? academicTarget(target, item.actionId) : null;
+      if (academic && routeNames.includes(academic[0])) {
+        navigation.navigate(academic[0], academic[1]);
+      } else if (target && routeNames.includes(target)) {
         const params = target === "ParentChildFee" && item.actionId
           ? { studentId: item.actionId }
           : target === "MakeupDetail" && item.actionId

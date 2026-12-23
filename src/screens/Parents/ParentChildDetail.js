@@ -230,6 +230,24 @@ const ParentChildDetail = ({ navigation, route }) => {
               alignItems: "center",
               marginBottom: 8,
             }}
+            onPress={() => navigation.navigate("AcademicDashboard", {
+              path: `academics/parent/children/${studentId}`,
+              title: "Child Progress",
+            })}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>
+              Academic Performance & Reports
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              backgroundColor: colors.primary || "#2563EB",
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: "center",
+              marginBottom: 8,
+            }}
             onPress={() => navigation.navigate("MyAttendance", { studentId })}
           >
             <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>

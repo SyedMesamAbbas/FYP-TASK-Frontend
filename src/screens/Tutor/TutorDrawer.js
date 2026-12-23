@@ -48,6 +48,16 @@ const MENU_ITEMS = [
     screen: "TutorStudentPerformance",
   },
   {
+    label: "Assessments",
+    icon: "quiz",
+    screen: "TutorAssessments",
+  },
+  {
+    label: "Mid-Term & Final Exams",
+    icon: "assignment",
+    screen: "TutorExams",
+  },
+  {
     label: "Group Attendance",
     icon: "how-to-reg",
     screen: "TutorGroups",
@@ -327,6 +337,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 });
+
 
 
 
