@@ -2206,6 +2206,34 @@ GO
 PRINT 'Visiting / Non-Visiting fee-range columns are in place.';
 GO
 
+----===================================================================================
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID(N'dbo.Payment_Admin_Audit', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Payment_Admin_Audit
+    (
+        audit_id               INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Payment_Admin_Audit PRIMARY KEY,
+        payment_id             INT NOT NULL,
+        admin_user_id          INT NOT NULL,
+        action                 VARCHAR(30) NOT NULL,
+        previous_status        VARCHAR(20) NOT NULL,
+        new_status             VARCHAR(20) NOT NULL,
+        confirmation_reference NVARCHAR(100) NOT NULL,
+        note                   NVARCHAR(500) NULL,
+        created_at             DATETIME2(0) NOT NULL
+            CONSTRAINT DF_PaymentAdminAudit_Created DEFAULT (SYSUTCDATETIME()),
+
+        CONSTRAINT FK_PaymentAdminAudit_Payment FOREIGN KEY (payment_id) REFERENCES dbo.Payment(payment_id),
+        CONSTRAINT FK_PaymentAdminAudit_Admin FOREIGN KEY (admin_user_id) REFERENCES dbo.Users(user_id),
+        -- a payment can be confirmed by an admin only once
+        CONSTRAINT UQ_PaymentAdminAudit_Action UNIQUE (payment_id, action)
+    );
+END;
+
+COMMIT TRANSACTION;
+GO
 
 
 

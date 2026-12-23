@@ -188,10 +188,11 @@ export const DateField = ({ label, mode = "date", value, onChange, minimumDate, 
           mode={mode}
           minimumDate={minimumDate}
           maximumDate={maximumDate}
-          onChange={(event, picked) => {
+          onValueChange={(event, picked) => {
             if (Platform.OS !== "ios") setOpen(false);
             if (event.type !== "dismissed" && picked) onChange(mode === "date" ? toDate(picked) : toTime(picked));
           }}
+          onDismiss={() => setOpen(false)}
         />
       ) : null}
       {open && Platform.OS === "ios" ? <Button title="Done" outline onPress={() => setOpen(false)} /> : null}
