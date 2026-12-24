@@ -184,6 +184,23 @@ const StudentGroup = () => {
     item?.invitationDate ?? item?.InvitationDate;
 
   // --------------------------------------------------
+  // LT ROOM (Non-Visiting tutor classes)
+  // The backend returns the room held for the group, so an
+  // invited student knows where the class will be held.
+  // --------------------------------------------------
+  const getLtRoomName = item =>
+    item?.ltRoomName ??
+    item?.LtRoomName ??
+    item?.lt_room_name ??
+    null;
+
+  const getClassDay = item =>
+    item?.classDay ?? item?.ClassDay ?? null;
+
+  const getClassTime = item =>
+    item?.classTime ?? item?.ClassTime ?? null;
+
+  // --------------------------------------------------
   // LOAD MY STUDY GROUPS
   // GET /Student/my-study-groups
   // --------------------------------------------------
@@ -1354,6 +1371,10 @@ const StudentGroup = () => {
 
             const date = getInvitationDate(item);
 
+            const ltRoomName = getLtRoomName(item);
+            const classDay = getClassDay(item);
+            const classTime = getClassTime(item);
+
             return (
               <View style={styles.invitationCard}>
                 <View style={styles.invitationTop}>
@@ -1416,6 +1437,37 @@ const StudentGroup = () => {
 
                     <Text style={styles.invitationDetailText}>
                       Members: {getMemberCount(item)}/{getMaxStudents(item)}
+                    </Text>
+                  </View>
+
+                  {(classDay || classTime) && (
+                    <View style={styles.invitationDetailRow}>
+                      <MaterialIcons
+                        name="schedule"
+                        size={17}
+                        color={colors.muted}
+                      />
+
+                      <Text style={styles.invitationDetailText}>
+                        Class: {[classDay, classTime].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.invitationDetailRow}>
+                    <MaterialIcons
+                      name="meeting-room"
+                      size={17}
+                      color={ltRoomName ? colors.primary : colors.muted}
+                    />
+
+                    <Text
+                      style={[
+                        styles.invitationDetailText,
+                        ltRoomName && styles.ltRoomText,
+                      ]}
+                    >
+                      LT Room: {ltRoomName || 'Not assigned yet'}
                     </Text>
                   </View>
 
@@ -2540,6 +2592,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  ltRoomText: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+
   invitationInfo: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -2739,6 +2796,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 });
+
 
 
 

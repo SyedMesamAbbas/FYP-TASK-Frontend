@@ -2384,7 +2384,66 @@ COMMIT TRANSACTION;
 GO
 
 
+---------============================================================================
+/* ============================================================================
+   LT room booking for Non-Visiting tutor classes
+   ----------------------------------------------------------------------------
+   Run this once on the HouseOfTutor database (SSMS / sqlcmd) if you apply the
+   schema by script instead of `dotnet ef database update`.
 
+   Adds LT_Room_Booking.student_id so a room can be held for a single student's
+   Non-Visiting class (previously a booking always belonged to a study group or
+   a make-up class).
+
+   Values used by the API:
+     student_id  NULL          -> study group / make-up class booking
+     class_date  NULL          -> recurring weekly booking for the whole course
+     status      Booked        -> room is occupied
+                 Completed     -> course finished, room released
+                 Cancelled     -> course left / class cancelled, room released
+   ========================================================================== */
+
+IF COL_LENGTH('LT_Room_Booking', 'student_id') IS NULL
+BEGIN
+    ALTER TABLE LT_Room_Booking
+        ADD student_id INT NULL;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_LT_Room_Booking_student_id'
+                 AND object_id = OBJECT_ID('LT_Room_Booking'))
+BEGIN
+    CREATE INDEX IX_LT_Room_Booking_student_id
+        ON LT_Room_Booking (student_id);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_LT_Room_Booking_tutor_course_day_status'
+                 AND object_id = OBJECT_ID('LT_Room_Booking'))
+BEGIN
+    CREATE INDEX IX_LT_Room_Booking_tutor_course_day_status
+        ON LT_Room_Booking (tutor_id, course_id, [day], status);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys
+               WHERE name = 'FK_LT_Room_Booking_Student'
+                 AND parent_object_id = OBJECT_ID('LT_Room_Booking'))
+BEGIN
+    ALTER TABLE LT_Room_Booking
+        ADD CONSTRAINT FK_LT_Room_Booking_Student
+            FOREIGN KEY (student_id) REFERENCES Student (student_id);
+END
+GO
+
+/* --------------------------------------------------------------------------
+   No backfill is needed: before this change no booking was ever written for a
+   one-on-one Non-Visiting class, so every existing row is either a study group
+   booking (study_group_id set) or a make-up class booking. Those keep
+   student_id = NULL and keep working exactly as before.
+   -------------------------------------------------------------------------- */
 
 
 
@@ -2409,8 +2468,8 @@ GO
 Use HouseofTutorDb
 Select * from Student where Father_Cnic='3740541728388'
 Select * from Users 
-Select * from Student 
 select * from Tutor
+Select * from Student 
 select * from Course
 Select * from Student_Course where student_id=1
 Update Tutor set status='Approved' where tutor_id=2
@@ -2443,6 +2502,9 @@ select * from Student_Favourite_Tutor
 Select * from Makeup_Class
 Select * from Makeup_Class_Student
 Select * from Makeup_Class_Topic
+Select * from LT_Room
+Select * from LT_Room_Schedule
+Select * from LT_Room_Booking
 
 
 Select * from Request where course_id=1 and class_date='2026-12-28'
