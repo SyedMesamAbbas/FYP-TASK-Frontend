@@ -262,6 +262,22 @@ const ParentChildDetail = ({ navigation, route }) => {
               paddingVertical: 12,
               borderRadius: 10,
               alignItems: "center",
+              marginBottom: 8,
+            }}
+            onPress={() => navigation.navigate("ParentAttendanceHistory", { studentId })}
+          >
+            <Text style={{ color: colors.primary || "#2563EB", fontWeight: "700" }}>
+              Attendance History & Topics Covered
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              borderWidth: 1,
+              borderColor: colors.primary || "#2563EB",
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: "center",
             }}
             onPress={() => navigation.navigate("MakeupList", { studentId })}
           >

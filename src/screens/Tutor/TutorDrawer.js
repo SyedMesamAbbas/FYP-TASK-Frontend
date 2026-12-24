@@ -58,9 +58,19 @@ const MENU_ITEMS = [
     screen: "TutorExams",
   },
   {
-    label: "Group Attendance",
+    label: "Attendance",
     icon: "how-to-reg",
+    screen: "TutorAttendance",
+  },
+  {
+    label: "Group Attendance",
+    icon: "groups",
     screen: "TutorGroups",
+  },
+  {
+    label: "Attendance History",
+    icon: "history-edu",
+    screen: "TutorAttendanceHistory",
   },
   {
     label: "Make-Up Classes",

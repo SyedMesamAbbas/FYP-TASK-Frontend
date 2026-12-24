@@ -22,6 +22,12 @@ import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationR
 import ChatListScreen from "../screens/Chat/ChatListScreen"
 import ChatThreadScreen from "../screens/Chat/ChatThreadScreen"
 import { TutorGroups, TutorGroup, ClassForm } from "../screens/Attendance/TutorAttendance";
+import {
+  TutorAttendanceHome,
+  TutorIndividualClasses,
+  IndividualAttendanceForm,
+} from "../screens/Attendance/TutorIndividualAttendance";
+import { AttendanceHistoryScreen, AttendanceRecordDetail } from "../screens/Attendance/AttendanceHistory";
 import { AttendanceReport } from "../screens/Attendance/AttendanceViews";
 import { MakeupList, MakeupDetail, MakeupCreate } from "../screens/Attendance/MakeupScreens";
 import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen";
@@ -65,7 +71,12 @@ const TutorStack = () => {
         <Stack.Screen name="TutorCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorComplaints">{props => <ComplaintUserScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorClassReminders">{props => <ClassRemindersScreen {...props} role="Tutor" />}</Stack.Screen>
+        <Stack.Screen name="TutorAttendance" component={TutorAttendanceHome} />
         <Stack.Screen name="TutorGroups" component={TutorGroups} />
+        <Stack.Screen name="TutorIndividualClasses" component={TutorIndividualClasses} />
+        <Stack.Screen name="IndividualAttendanceForm" component={IndividualAttendanceForm} />
+        <Stack.Screen name="TutorAttendanceHistory" component={AttendanceHistoryScreen} initialParams={{ role: "tutor" }} />
+        <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
         <Stack.Screen name="TutorGroup" component={TutorGroup} />
         <Stack.Screen name="ClassForm" component={ClassForm} />
         <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
@@ -83,6 +94,7 @@ const TutorStack = () => {
 };
 
 export default TutorStack;
+
 
 
 

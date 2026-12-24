@@ -15,6 +15,14 @@ export const STATUS_COLORS = {
   AttendedLater: colors.success,
 };
 
+// Verification is a separate axis from attendance (Present/Absent/...).
+// Pending = waiting for the student, Accepted = confirmed, Rejected = refused.
+export const VERIFICATION_COLORS = {
+  Pending: "#B7791F",
+  Accepted: colors.success,
+  Rejected: colors.danger,
+};
+
 export const Screen = ({ navigation, title, state, children }) => (
   <SafeAreaView style={styles.screen}>
     <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
@@ -44,11 +52,13 @@ export const Screen = ({ navigation, title, state, children }) => (
   </SafeAreaView>
 );
 
-export const Card = ({ children, onPress }) =>
+export const Card = ({ children, onPress, style }) =>
   onPress ? (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>{children}</TouchableOpacity>
+    <TouchableOpacity style={[styles.card, style]} onPress={onPress} activeOpacity={0.75}>
+      {children}
+    </TouchableOpacity>
   ) : (
-    <View style={styles.card}>{children}</View>
+    <View style={[styles.card, style]}>{children}</View>
   );
 
 export const Title = ({ children }) => <Text style={styles.title}>{children}</Text>;
@@ -60,6 +70,48 @@ export const Badge = ({ status, label }) => (
   <View style={[styles.badge, { borderColor: STATUS_COLORS[status] || colors.muted }]}>
     <Text style={[styles.badgeText, { color: STATUS_COLORS[status] || colors.muted }]}>{label || status}</Text>
   </View>
+);
+
+// Pending / Accepted / Rejected badge for a submitted attendance record.
+export const VerifyBadge = ({ status, label }) => {
+  const tint = VERIFICATION_COLORS[status] || colors.muted;
+  return (
+    <View style={[styles.badge, { borderColor: tint }]}>
+      <Text style={[styles.badgeText, { color: tint }]}>{label || status || "Pending"}</Text>
+    </View>
+  );
+};
+
+// The four attendance statuses as a row of tappable chips.
+export const StatusPicker = ({ value, onChange, statuses }) => (
+  <View style={styles.wrap}>
+    {(statuses || ["Present", "Absent", "Late", "Excused"]).map(status => {
+      const on = value === status;
+      return (
+        <TouchableOpacity
+          key={status}
+          accessibilityLabel={status}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: on }}
+          onPress={() => onChange(status)}
+          style={[styles.badge, { borderColor: STATUS_COLORS[status], paddingVertical: 6 },
+            on && { backgroundColor: STATUS_COLORS[status] }]}>
+          <Text style={[styles.badgeText, { color: on ? colors.white : STATUS_COLORS[status] }]}>
+            {status}
+          </Text>
+        </TouchableOpacity>
+      );
+    })}
+  </View>
+);
+
+// "Topics covered: A, B" line that tolerates an empty list.
+export const TopicLine = ({ topics, empty = "No topics recorded." }) => (
+  <Text style={styles.sub}>
+    {topics && topics.length > 0
+      ? `Topics covered: ${topics.map(t => t.topicName || t.TopicName).join(", ")}`
+      : empty}
+  </Text>
 );
 
 export const Button = ({ title, onPress, outline, danger, disabled, busy }) => {

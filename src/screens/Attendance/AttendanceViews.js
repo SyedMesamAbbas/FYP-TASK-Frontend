@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { api, useLoad, niceDate, niceTime } from "./api";
-import { Screen, Card, Title, Sub, Section, Empty, Badge, Tabs, Stats, styles } from "./ui";
+import { Screen, Card, Title, Sub, Section, Empty, Badge, Tabs, Stats, VerifyBadge, TopicLine, styles } from "./ui";
 
 const STATE_LABELS = {
   Pending: "Make-up needed",
@@ -56,13 +56,19 @@ export const AttendanceReport = ({ navigation, route }) => {
           <Tabs options={["Classes", "Absent Dates", "Missed Topics"]} value={tab} onChange={setTab} />
           {tab === "Classes" ? (
             r.classes.length === 0 ? <Empty>No classes conducted yet.</Empty> : r.classes.map(c => (
-              <Card key={c.groupClassId}>
+              <Card key={c.groupClassId}
+                onPress={c.attendanceId ? () => navigation.navigate("AttendanceRecordDetail",
+                  { kind: "group", attendanceId: c.attendanceId, role }) : undefined}>
                 <View style={styles.row}>
                   <View style={styles.flex}><Title>{niceDate(c.classDate)}</Title></View>
                   <Badge status={c.attendanceStatus} />
                 </View>
                 <Sub>{niceTime(c.startTime)} – {niceTime(c.endTime)}</Sub>
-                <Sub>Topics covered: {c.topics.map(t => t.topicName).join(", ")}</Sub>
+                <TopicLine topics={c.topics} />
+                <View style={styles.wrap}>
+                  <VerifyBadge status={c.verificationStatus} />
+                </View>
+                {c.rejectionReason ? <Sub>Rejected: {c.rejectionReason}</Sub> : null}
               </Card>
             ))
           ) : null}

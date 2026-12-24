@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Alert, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, Alert, ActivityIndicator } from "react-native";
 import colors from "../utils/colors";
 import { api, useLoad, niceDate, niceTime, STATUSES } from "./api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Tabs, Stats, Dropdown,
-  STATUS_COLORS, styles,
+  StatusPicker, VerifyBadge, TopicLine, styles,
 } from "./ui";
 
 export const TutorGroups = ({ navigation }) => {
@@ -46,12 +46,22 @@ export const TutorGroup = ({ navigation, route }) => {
                 onPress={() => navigation.navigate("ClassForm", { studyGroupId, existing: c })}>
                 <Title>{niceDate(c.classDate)}</Title>
                 <Sub>{niceTime(c.startTime)} – {niceTime(c.endTime)}</Sub>
-                <Sub>Topics: {c.topics.map(t => t.topicName).join(", ")}</Sub>
+                <TopicLine topics={c.topics} />
                 <View style={styles.wrap}>
                   {c.attendance.map(a => (
                     <Badge key={a.studentId} status={a.attendanceStatus} label={`${a.studentName}: ${a.attendanceStatus}`} />
                   ))}
                 </View>
+                <View style={styles.wrap}>
+                  {c.attendance.map(a => (
+                    <VerifyBadge key={`v-${a.studentId}`} status={a.verificationStatus || "Pending"}
+                      label={`${a.studentName}: ${a.verificationStatus || "Pending"}`} />
+                  ))}
+                </View>
+                {c.attendance.some(a => a.rejectionReason) ? (
+                  <Sub>{c.attendance.filter(a => a.rejectionReason)
+                    .map(a => `${a.studentName} rejected: ${a.rejectionReason}`).join(" · ")}</Sub>
+                ) : null}
                 <Sub>Tap to edit</Sub>
               </Card>
             ))
@@ -158,23 +168,13 @@ export const ClassForm = ({ navigation, route }) => {
           {students.map(s => (
             <Card key={s.studentId}>
               <Title>{s.studentName}</Title>
-              <View style={styles.wrap}>
-                {STATUSES.map(status => {
-                  const on = marks[s.studentId] === status;
-                  return (
-                    <TouchableOpacity key={status}
-                      accessibilityLabel={`${s.studentName} ${status}`}
-                      accessibilityState={{ selected: on }}
-                      onPress={() => setMarks({ ...marks, [s.studentId]: status })}
-                      style={[styles.badge, { borderColor: STATUS_COLORS[status], paddingVertical: 6 },
-                        on && { backgroundColor: STATUS_COLORS[status] }]}>
-                      <Text style={[styles.badgeText, { color: on ? colors.white : STATUS_COLORS[status] }]}>
-                        {status}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <StatusPicker value={marks[s.studentId]}
+                onChange={status => setMarks({ ...marks, [s.studentId]: status })} statuses={STATUSES} />
+              {existing ? (
+                <View style={styles.wrap}>
+                  <VerifyBadge status={existing.attendance.find(a => a.studentId === s.studentId)?.verificationStatus || "Pending"} />
+                </View>
+              ) : null}
             </Card>
           ))}
           <Input label="Remarks (optional)" value={remarks} onChangeText={setRemarks} maxLength={500} />

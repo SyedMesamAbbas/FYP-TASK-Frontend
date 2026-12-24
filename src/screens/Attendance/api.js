@@ -72,3 +72,77 @@ export const niceTime = value => {
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "am" : "pm"}`;
 };
 export const STATUSES = ["Present", "Absent", "Late", "Excused"];
+
+// ============================================================================
+// Attendance verification (tutor submits -> student accepts / rejects)
+// These values mirror AttendanceRules.VerificationStatuses on the API.
+// ============================================================================
+export const VERIFICATION_STATUSES = ["Pending", "Accepted", "Rejected"];
+
+export const isIndividualKind = kind => String(kind || "").toLowerCase() === "individual";
+export const kindLabel = kind => (isIndividualKind(kind) ? "Individual class" : "Group class");
+
+// Builds "?a=1&b=2", skipping empty values.
+const query = params => {
+  const pairs = Object.entries(params || {})
+    .filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  return pairs.length ? `?${pairs.join("&")}` : "";
+};
+
+// ---------------------------------------------------------------- Tutor side
+
+// Individual classes (Visiting + Non-Visiting) that can be marked.
+export const loadIndividualClasses = (params = {}) =>
+  api(`Attendance/tutor/individual-classes${query(params)}`);
+
+// Topics of the class + the attendance already saved for it (if any).
+export const loadIndividualClassForm = requestId =>
+  api(`Attendance/tutor/individual-classes/${requestId}/form`);
+
+// Create or correct the attendance of one individual class.
+export const saveIndividualAttendance = (requestId, body) =>
+  api(`Attendance/tutor/individual-classes/${requestId}`, "POST", body);
+
+// -------------------------------------------------------------- Shared reads
+
+export const historyPath = (role, studentId) => {
+  if (role === "tutor") return "Attendance/tutor/attendance/history";
+  if (role === "parent") return `Attendance/parent/children/${studentId}/attendance/history`;
+  return "Attendance/student/attendance/history";
+};
+
+export const pendingPath = studentId =>
+  studentId
+    ? `Attendance/parent/children/${studentId}/attendance/pending`
+    : "Attendance/student/attendance/pending";
+
+// role: "tutor" | "student" | "parent". filters: { kind, verificationStatus, from, to }
+export const loadHistory = (role, studentId, filters = {}) =>
+  api(`${historyPath(role, studentId)}${query(filters)}`);
+
+// Submissions that are still waiting for the student's decision.
+export const loadPendingVerifications = studentId => api(pendingPath(studentId));
+
+// One record in full detail (topics, statuses, rejection reason, remarks).
+export const loadAttendanceRecord = (kind, attendanceId) =>
+  api(`Attendance/records/${isIndividualKind(kind) ? "individual" : "group"}/${attendanceId}`);
+
+// Student decision. reason is required when rejecting.
+export const verifyAttendance = (kind, attendanceId, decision, reason) =>
+  api(
+    `Attendance/student/attendance/${isIndividualKind(kind) ? "individual" : "group"}/${attendanceId}/verify`,
+    "PUT",
+    { decision, reason: decision === "Rejected" ? (reason || "").trim() : null },
+  );
+
+// --------------------------------------------------------------- Formatting
+
+export const niceDateTime = (date, start, end) => {
+  const datePart = niceDate(date);
+  if (!start) return datePart;
+  return end ? `${datePart} · ${niceTime(start)} – ${niceTime(end)}` : `${datePart} · ${niceTime(start)}`;
+};
+
+export const topicNames = topics =>
+  (topics || []).map(t => t.topicName || t.TopicName).filter(Boolean).join(", ");

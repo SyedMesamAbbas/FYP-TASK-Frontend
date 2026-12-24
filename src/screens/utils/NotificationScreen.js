@@ -34,6 +34,10 @@ const typeInfo = {
   MarksCorrected: ["Result", "edit"],
   PerformanceBelowThreshold: ["Performance", "trending-down"],
   MonthlyReportAvailable: ["Monthly report", "insights"],
+  // Attendance verification (tutor submits, student accepts / rejects)
+  AttendanceSubmitted: ["Attendance", "fact-check"],
+  AttendanceAccepted: ["Attendance", "task-alt"],
+  AttendanceRejected: ["Attendance", "report-problem"],
 };
 
 // Assessment notifications open the matching screen with the parameters it expects.
@@ -89,6 +93,10 @@ export default function NotificationScreen({ navigation }) {
       case "ClassRescheduled": return "StudentAllClasses";
       case "PaymentRecorded":
       case "PaymentConfirmed": return "StudentFee";
+      // Attendance: students verify, tutors review what was accepted/rejected.
+      case "AttendanceSubmitted": return "StudentAttendanceVerify";
+      case "AttendanceAccepted":
+      case "AttendanceRejected": return "TutorAttendanceHistory";
       default: return null;
     }
   };
@@ -111,7 +119,11 @@ export default function NotificationScreen({ navigation }) {
           ? { studentId: item.actionId }
           : target === "MakeupDetail" && item.actionId
             ? { makeupClassId: item.actionId, role: roleFor(navigation) }
-            : item.actionId ? { requestId: item.actionId } : undefined;
+            : target === "StudentAttendanceVerify" && item.actionId
+              ? { attendanceId: item.actionId }
+              : target === "TutorAttendanceHistory" && item.actionId
+                ? { attendanceId: item.actionId }
+                : item.actionId ? { requestId: item.actionId } : undefined;
         navigation.navigate(target, params);
       } else if (target && target === "StudentFee" && routeNames.includes("ParentChildFee")) navigation.navigate("Dashboard");
     } catch (error) {

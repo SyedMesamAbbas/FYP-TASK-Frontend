@@ -28,6 +28,8 @@ import { MyAttendance, AttendanceReport } from "../screens/Attendance/Attendance
 import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
 import { Updates } from "../screens/Attendance/Updates";
 import { GroupClasses } from "../screens/Attendance/GroupClasses";
+import { StudentAttendanceVerify } from "../screens/Attendance/StudentVerification";
+import { AttendanceHistoryScreen, AttendanceRecordDetail } from "../screens/Attendance/AttendanceHistory";
 import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen";
 
 import StudentAssessments from "../screens/Assessment/StudentAssessments";
@@ -71,6 +73,9 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
       <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "student" }} />
       <Stack.Screen name="GroupClasses" component={GroupClasses} />
+      <Stack.Screen name="StudentAttendanceVerify" component={StudentAttendanceVerify} />
+      <Stack.Screen name="StudentAttendanceHistory" component={AttendanceHistoryScreen} initialParams={{ role: "student" }} />
+      <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
       <Stack.Screen name="StudentAssessments" component={StudentAssessments} />
       <Stack.Screen name="StudentAssessmentDetail" component={StudentAssessmentDetail} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
@@ -79,7 +84,6 @@ const StudentDrawerNavigator = () => {
 };
 
 export default StudentDrawerNavigator;
-
 
 
 

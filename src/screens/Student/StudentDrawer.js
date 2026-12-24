@@ -69,6 +69,18 @@ const MENU_ITEMS = [
     description: "Your LT group attendance and missed topics",
   },
   {
+    label: "Verify Attendance",
+    icon: "task-alt",
+    route: "StudentAttendanceVerify",
+    description: "Confirm or reject the attendance your tutor submitted",
+  },
+  {
+    label: "Attendance History",
+    icon: "history",
+    route: "StudentAttendanceHistory",
+    description: "Group and individual classes with the topics covered",
+  },
+  {
     label: "Make-Up Classes",
     icon: "event-repeat",
     route: "MakeupList",

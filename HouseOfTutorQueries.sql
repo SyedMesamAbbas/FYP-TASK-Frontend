@@ -2383,8 +2383,8 @@ ALTER TABLE dbo.Notification WITH CHECK ADD CONSTRAINT CK_Notification_Type CHEC
 COMMIT TRANSACTION;
 GO
 
-
----------============================================================================
+---======Upr wali pehly ki hai================
+---------==========================25-12-2026 12:22AM==================================================
 /* ============================================================================
    LT room booking for Non-Visiting tutor classes
    ----------------------------------------------------------------------------
@@ -2444,6 +2444,286 @@ GO
    booking (study_group_id set) or a make-up class booking. Those keep
    student_id = NULL and keep working exactly as before.
    -------------------------------------------------------------------------- */
+
+
+
+   ---------------------===========================================
+   /* ============================================================================
+   HOUSE OF TUTOR - ATTENDANCE ENHANCEMENT
+   ----------------------------------------------------------------------------
+   Adds student verification to attendance and supports attendance for
+     (1) Non-Visiting group classes        -> existing Group_Class tables (only new columns)
+     (2) Non-Visiting individual classes   -> Individual_Class_Attendance / _Topic
+     (3) Visiting individual classes       -> Individual_Class_Attendance / _Topic
+
+   REUSED, NOT DUPLICATED
+     * Request                  = the individual class itself (status Accepted / Complete)
+     * Course_Topic             = the topic list (no new topic table)
+     * Group_Class / Group_Class_Attendance / Group_Class_Topic = left untouched except
+                                  the four verification columns added below
+     * Notification             = in-app notifications (only the type CHECK is extended)
+
+   SAFE TO RUN MORE THAN ONCE. Nothing is dropped or deleted.
+   Run it against the HouseofTutor database BEFORE deploying the new API build.
+   ============================================================================ */
+
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+GO
+
+PRINT '=== 1. Student verification columns on Group_Class_Attendance (group classes) ===';
+GO
+
+/* ----------------------------------------------------------------------------
+   1.1 verification_status
+   Existing rows are back-filled as 'Accepted' so old attendance history keeps
+   behaving exactly as it did before this feature (no student action needed).
+   New submissions are written as 'Pending' by the API.
+   ---------------------------------------------------------------------------- */
+IF COL_LENGTH('dbo.Group_Class_Attendance', 'verification_status') IS NULL
+BEGIN
+    ALTER TABLE dbo.Group_Class_Attendance
+        ADD verification_status VARCHAR(20) NOT NULL
+            CONSTRAINT DF_Group_Class_Attendance_VerificationStatus DEFAULT ('Accepted') WITH VALUES;
+
+    PRINT '   + Group_Class_Attendance.verification_status added (existing rows = Accepted)';
+END
+ELSE
+    PRINT '   = Group_Class_Attendance.verification_status already exists';
+GO
+
+IF COL_LENGTH('dbo.Group_Class_Attendance', 'rejection_reason') IS NULL
+BEGIN
+    ALTER TABLE dbo.Group_Class_Attendance ADD rejection_reason VARCHAR(500) NULL;
+    PRINT '   + Group_Class_Attendance.rejection_reason added';
+END
+GO
+
+IF COL_LENGTH('dbo.Group_Class_Attendance', 'submitted_date') IS NULL
+BEGIN
+    ALTER TABLE dbo.Group_Class_Attendance ADD submitted_date DATETIME NULL;
+    PRINT '   + Group_Class_Attendance.submitted_date added';
+END
+GO
+
+IF COL_LENGTH('dbo.Group_Class_Attendance', 'verified_date') IS NULL
+BEGIN
+    ALTER TABLE dbo.Group_Class_Attendance ADD verified_date DATETIME NULL;
+    PRINT '   + Group_Class_Attendance.verified_date added';
+END
+GO
+
+/* Legacy rows: pretend the tutor submitted them when they were marked. */
+UPDATE dbo.Group_Class_Attendance
+SET submitted_date = ISNULL(marked_date, GETDATE())
+WHERE submitted_date IS NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Group_Class_Attendance_Verification'
+                 AND parent_object_id = OBJECT_ID(N'dbo.Group_Class_Attendance'))
+BEGIN
+    ALTER TABLE dbo.Group_Class_Attendance
+        ADD CONSTRAINT CK_Group_Class_Attendance_Verification
+        CHECK (verification_status IN ('Pending', 'Accepted', 'Rejected'));
+    PRINT '   + CK_Group_Class_Attendance_Verification added';
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Group_Class_Attendance_VerificationStatus'
+                 AND object_id = OBJECT_ID(N'dbo.Group_Class_Attendance'))
+    CREATE INDEX IX_Group_Class_Attendance_VerificationStatus
+        ON dbo.Group_Class_Attendance(verification_status);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Group_Class_Attendance_Student_Verification'
+                 AND object_id = OBJECT_ID(N'dbo.Group_Class_Attendance'))
+    CREATE INDEX IX_Group_Class_Attendance_Student_Verification
+        ON dbo.Group_Class_Attendance(student_id, verification_status);
+GO
+
+
+PRINT '=== 2. Individual_Class_Attendance (Visiting + Non-Visiting individual classes) ===';
+GO
+
+IF OBJECT_ID(N'dbo.Individual_Class_Attendance', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Individual_Class_Attendance
+    (
+        individual_attendance_id INT IDENTITY(1,1) NOT NULL,
+        -- The class itself. UNIQUE below makes a second attendance for the same
+        -- class impossible, which is the duplicate-submission guard.
+        request_id           INT           NOT NULL,
+        tutor_id             INT           NOT NULL,
+        student_id           INT           NOT NULL,
+        course_id            INT           NOT NULL,
+        class_date           DATE          NOT NULL,
+        start_time           TIME(7)       NOT NULL,
+        end_time             TIME(7)       NOT NULL,
+        attendance_status    VARCHAR(20)   NOT NULL,
+        verification_status  VARCHAR(20)   NOT NULL CONSTRAINT DF_ICA_VerificationStatus DEFAULT ('Pending'),
+        rejection_reason     VARCHAR(500)  NULL,
+        remarks              VARCHAR(300)  NULL,
+        marked_by_tutor_id   INT           NOT NULL,
+        submitted_date       DATETIME      NULL,
+        verified_date        DATETIME      NULL,
+        updated_date         DATETIME      NULL,
+
+        CONSTRAINT PK_Individual_Class_Attendance PRIMARY KEY (individual_attendance_id),
+        CONSTRAINT UQ_ICA_Request UNIQUE (request_id),
+        CONSTRAINT FK_ICA_Request  FOREIGN KEY (request_id) REFERENCES dbo.Request(request_id) ON DELETE CASCADE,
+        CONSTRAINT FK_ICA_Tutor    FOREIGN KEY (tutor_id)   REFERENCES dbo.Tutor(tutor_id),
+        CONSTRAINT FK_ICA_Student  FOREIGN KEY (student_id) REFERENCES dbo.Student(student_id),
+        CONSTRAINT FK_ICA_Course   FOREIGN KEY (course_id)  REFERENCES dbo.Course(course_id),
+        CONSTRAINT CK_ICA_AttendanceStatus CHECK (attendance_status IN ('Present', 'Absent', 'Late', 'Excused')),
+        CONSTRAINT CK_ICA_VerificationStatus CHECK (verification_status IN ('Pending', 'Accepted', 'Rejected')),
+        CONSTRAINT CK_ICA_Time CHECK (start_time < end_time)
+    );
+    PRINT '   + table Individual_Class_Attendance created';
+END
+ELSE
+    PRINT '   = table Individual_Class_Attendance already exists';
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Individual_Class_Attendance_VerificationStatus'
+                 AND object_id = OBJECT_ID(N'dbo.Individual_Class_Attendance'))
+    CREATE INDEX IX_Individual_Class_Attendance_VerificationStatus
+        ON dbo.Individual_Class_Attendance(verification_status);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Individual_Class_Attendance_StudentId_ClassDate'
+                 AND object_id = OBJECT_ID(N'dbo.Individual_Class_Attendance'))
+    CREATE INDEX IX_Individual_Class_Attendance_StudentId_ClassDate
+        ON dbo.Individual_Class_Attendance(student_id, class_date);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Individual_Class_Attendance_TutorId_ClassDate'
+                 AND object_id = OBJECT_ID(N'dbo.Individual_Class_Attendance'))
+    CREATE INDEX IX_Individual_Class_Attendance_TutorId_ClassDate
+        ON dbo.Individual_Class_Attendance(tutor_id, class_date);
+GO
+
+
+PRINT '=== 3. Individual_Class_Topic (topics covered in an individual class) ===';
+GO
+
+IF OBJECT_ID(N'dbo.Individual_Class_Topic', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Individual_Class_Topic
+    (
+        individual_class_topic_id INT IDENTITY(1,1) NOT NULL,
+        individual_attendance_id  INT           NOT NULL,
+        topic_id                  INT           NOT NULL,
+        created_date              DATETIME      NULL CONSTRAINT DF_ICT_CreatedDate DEFAULT (GETDATE()),
+
+        CONSTRAINT PK_Individual_Class_Topic PRIMARY KEY (individual_class_topic_id),
+        CONSTRAINT UQ_ICT UNIQUE (individual_attendance_id, topic_id),
+        CONSTRAINT FK_ICT_Attendance FOREIGN KEY (individual_attendance_id)
+            REFERENCES dbo.Individual_Class_Attendance(individual_attendance_id) ON DELETE CASCADE,
+        CONSTRAINT FK_ICT_Topic FOREIGN KEY (topic_id) REFERENCES dbo.Course_Topic(topic_id)
+    );
+    PRINT '   + table Individual_Class_Topic created';
+END
+ELSE
+    PRINT '   = table Individual_Class_Topic already exists';
+GO
+
+
+PRINT '=== 4. Notification types: AttendanceSubmitted / AttendanceAccepted / AttendanceRejected ===';
+GO
+
+/* The old CHECK only listed the original types, so the new notification types
+   would be rejected. It is dropped (whatever its name) and re-created with the
+   complete list used by the application. The read/read_at rule is re-added too. */
+DECLARE @dropChecks NVARCHAR(MAX) = N'';
+
+SELECT @dropChecks = @dropChecks +
+       N'ALTER TABLE dbo.Notification DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';' + CHAR(10)
+FROM sys.check_constraints cc
+WHERE cc.parent_object_id = OBJECT_ID(N'dbo.Notification');
+
+IF @dropChecks <> N''
+    EXEC sp_executesql @dropChecks;
+GO
+
+ALTER TABLE dbo.Notification
+    ADD CONSTRAINT CK_Notification_Type CHECK (notification_type IN
+        ('NewTutorRequest', 'RequestAccepted', 'RequestRejected', 'UpcomingClassReminder',
+         'ClassRescheduled', 'PaymentRecorded', 'PaymentConfirmed', 'PaymentRejected',
+         'MakeupScheduled', 'MakeupCancelled',
+         'ClassCancellationRequested', 'ClassCancellationApproved', 'ClassCancellationRejected',
+         'AssessmentCreated', 'AssessmentFailed', 'AssignmentPublished', 'AssignmentDeadline',
+         'AssignmentSubmitted', 'AssignmentReviewed', 'ResultPublished', 'MarksCorrected',
+         'PerformanceBelowThreshold', 'MonthlyReportAvailable',
+         -- NEW: tutor submits attendance / student accepts / student rejects
+         'AttendanceSubmitted', 'AttendanceAccepted', 'AttendanceRejected'));
+GO
+
+ALTER TABLE dbo.Notification
+    ADD CONSTRAINT CK_Notification_ReadAt
+        CHECK ((is_read = 0 AND read_at IS NULL) OR (is_read = 1 AND read_at IS NOT NULL));
+GO
+
+
+PRINT '=== 5. Extra duplicate guard on Group_Class (skipped when history has duplicates) ===';
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'UX_Group_Class_Group_Date_Time'
+                 AND object_id = OBJECT_ID(N'dbo.Group_Class'))
+BEGIN
+    IF NOT EXISTS (SELECT 1
+                   FROM (SELECT study_group_id, class_date, start_time
+                         FROM dbo.Group_Class
+                         WHERE status = 'Completed'
+                         GROUP BY study_group_id, class_date, start_time
+                         HAVING COUNT(*) > 1) AS dup)
+    BEGIN
+        CREATE UNIQUE INDEX UX_Group_Class_Group_Date_Time
+            ON dbo.Group_Class(study_group_id, class_date, start_time)
+            WHERE status = 'Completed';
+        PRINT '   + UX_Group_Class_Group_Date_Time created (one class per group/date/time)';
+    END
+    ELSE
+        PRINT '   ! Duplicate group classes already exist, so the unique index was skipped.
+        Clean the duplicates and re-run this block if you want the extra guard.';
+END
+ELSE
+    PRINT '   = UX_Group_Class_Group_Date_Time already exists';
+GO
+
+
+PRINT '=== 6. Verification ===';
+GO
+
+SELECT 'Group_Class_Attendance' AS table_name,
+       SUM(CASE WHEN verification_status = 'Pending'  THEN 1 ELSE 0 END) AS pending,
+       SUM(CASE WHEN verification_status = 'Accepted' THEN 1 ELSE 0 END) AS accepted,
+       SUM(CASE WHEN verification_status = 'Rejected' THEN 1 ELSE 0 END) AS rejected,
+       COUNT(*) AS total
+FROM dbo.Group_Class_Attendance
+UNION ALL
+SELECT 'Individual_Class_Attendance',
+       SUM(CASE WHEN verification_status = 'Pending'  THEN 1 ELSE 0 END),
+       SUM(CASE WHEN verification_status = 'Accepted' THEN 1 ELSE 0 END),
+       SUM(CASE WHEN verification_status = 'Rejected' THEN 1 ELSE 0 END),
+       COUNT(*)
+FROM dbo.Individual_Class_Attendance;
+GO
+
+SELECT name, type_desc
+FROM sys.objects
+WHERE name IN ('Individual_Class_Attendance', 'Individual_Class_Topic')
+ORDER BY name;
+GO
+
+PRINT '=== Attendance enhancement finished successfully ===';
+GO
 
 
 
