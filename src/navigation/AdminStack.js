@@ -19,7 +19,9 @@ import AdminTutorPendingCourse from "../screens/Admin/AdminTutorPendingCourses"
 import AdminRestoreRequestsScreen from "../screens/Admin/AdminRestoreRequestsScreen";
 import AdminComplaintManagement from "../screens/Admin/AdminComplaintManagement";
 import { AdminTopics } from "../screens/Attendance/TopicScreens";
-
+import AdminReplacementDetails from "../screens/Admin/AdminReplacementDetail"
+import AdminTutorReplacement from "../screens/Admin/AdminTutorReplacement"
+import AdminPaymentsScreen from "../screens/Admin/AdminPaymentsScreen";
 
 
 import { AdminAcademics, AcademicSettings } from "../screens/Assessment/AdminAcademics";
@@ -56,6 +58,9 @@ const AdminStack = () => {
       <Stack.Screen name="AdminAcademics" component={AdminAcademics} />
       <Stack.Screen name="AcademicSettings" component={AcademicSettings} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
+      <Stack.Screen name="AdminTutorReplacement" component={AdminTutorReplacement} />
+      <Stack.Screen name="AdminPayments" component={AdminPaymentsScreen} />
+      <Stack.Screen name="AdminReplacementDetail" component={AdminReplacementDetails} />
     </Stack.Navigator>
   );
 };

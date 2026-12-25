@@ -13,6 +13,7 @@ import {
   ScrollView,
   StatusBar,
   Platform,
+  Switch,
 } from "react-native";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -22,6 +23,8 @@ import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
+import ExtendedRadiusBadge from "../../components/ExtendedRadiusBadge";
+import { isUrgentTutor } from "../../services/extendedRadiusApi";
 
 const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
 
@@ -84,6 +87,7 @@ const StudentFindTutor = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("feedback");
+  const [urgentSearch, setUrgentSearch] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const emptyFilters = {minRating: "", minFee: "", maxFee: "", minExperience: "", qualification: "", maxDistance: "", labOnly: false};
   const [filters, setFilters] = useState(emptyFilters);
@@ -124,7 +128,7 @@ const StudentFindTutor = ({ navigation, route }) => {
   useEffect(() => {
     fetchTutors(sortBy);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy, courseId, userLat, userLng]);
+  }, [sortBy, courseId, userLat, userLng, urgentSearch]);
 
   const fetchTutors = async (selectedSort = "feedback") => {
     try {
@@ -174,7 +178,8 @@ const StudentFindTutor = ({ navigation, route }) => {
         `?userLat=${encodeURIComponent(latitude)}` +
         `&userLng=${encodeURIComponent(longitude)}` +
         `&courseId=${encodeURIComponent(courseId)}` +
-        `&sortBy=${encodeURIComponent(selectedSort)}`;
+        `&sortBy=${encodeURIComponent(selectedSort)}` +
+        `&urgentSearch=${urgentSearch}`;
 
       console.log("SEARCH VISITING TUTORS:", url);
 
@@ -1379,6 +1384,12 @@ const sendRequest = async () => {
           </Text>
         </View>
 
+        {isUrgentTutor(item) && (
+          <View style={styles.infoRow}>
+            <ExtendedRadiusBadge tutor={item} />
+          </View>
+        )}
+
         <View style={styles.infoRow}>
           <Icon name="place" size={16} color="#64748B" />
           <Text style={styles.infoText}>
@@ -1620,6 +1631,40 @@ const sendRequest = async () => {
         </View>
       </View>
 
+{/* SEARCH URGENT TUTOR (Extended Teaching Radius) */}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          backgroundColor: urgentSearch ? "#FFF7ED" : "#FFFFFF",
+          borderWidth: 1,
+          borderColor: urgentSearch ? "#EA580C" : "#E2E8F0",
+          borderRadius: 12,
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          marginHorizontal: 14,
+          marginBottom: 10,
+        }}
+      >
+        <Icon name="bolt" size={22} color={urgentSearch ? "#EA580C" : "#94A3B8"} />
+        <View style={{ flex: 1, marginHorizontal: 10 }}>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: "#0F172A" }}>
+            Search Urgent Tutor
+          </Text>
+          <Text style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+            {urgentSearch
+              ? `${tutorsData.filter(isUrgentTutor).length} tutor(s) teach you through their extended radius — Urgent Tutor / Double Fee applies outside their normal radius.`
+              : "Also show tutors who teach outside their normal radius (double fee)."}
+          </Text>
+        </View>
+        <Switch
+          value={urgentSearch}
+          onValueChange={setUrgentSearch}
+          trackColor={{ false: "#D8D8D8", true: "#EA580C" }}
+          thumbColor="#FFFFFF"
+        />
+      </View>
+
       {/* SELECTED TUTORS */}
 
       {selectedTutors.length > 0 && (
@@ -1632,6 +1677,12 @@ const sendRequest = async () => {
             <Text style={styles.mutedText}>
               {requiredSlots} slot(s) per week per tutor
             </Text>
+
+            {selectedTutors.some((t) => isUrgentTutor(t)) && (
+              <Text style={{ fontSize: 11.5, color: "#C2410C", fontWeight: "700", marginTop: 4 }}>
+                Includes an Urgent Tutor / Double Fee tutor — double fee applies for your location.
+              </Text>
+            )}
           </View>
 
           <TouchableOpacity

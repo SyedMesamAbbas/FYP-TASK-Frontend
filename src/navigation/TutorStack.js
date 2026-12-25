@@ -16,6 +16,7 @@ import StudentProfile from "../screens/Tutor/StudentProfile"
 import History from "../screens/Tutor/History"
 import PaymentScreen from "../screens/Tutor/TutorPaymentScreen"
 import CancelClasses from "../screens/Tutor/TutorCancelClasses"
+import TutorReplacementAssignments from "../screens/Tutor/TutorReplacementAssignments";
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen"
 import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen"
 import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen"
@@ -68,6 +69,7 @@ const TutorStack = () => {
         <Stack.Screen name="InAppNotifications" component={NotificationScreen} />
         <Stack.Screen name="PaymentScreen" component={PaymentScreen} />
         <Stack.Screen name="CancelClasses" component={CancelClasses} />
+        <Stack.Screen name="TutorReplacementAssignments" component={TutorReplacementAssignments} />
         <Stack.Screen name="TutorCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorComplaints">{props => <ComplaintUserScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorClassReminders">{props => <ClassRemindersScreen {...props} role="Tutor" />}</Stack.Screen>

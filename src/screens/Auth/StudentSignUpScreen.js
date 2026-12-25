@@ -163,6 +163,7 @@ const StudentSignUpScreen = ({ navigation }) => {
             onPress: () => {
               navigation.navigate("Map", {
                 userId: Number(userId),
+                locationToken: response.data.locationToken,
               });
             },
           },

@@ -26,7 +26,6 @@ import {
   Platform,
   Modal,
   TextInput,
-  Linking,
 } from "react-native";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -38,6 +37,7 @@ import {
 
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import { openFile } from "../../services/fileLinks";
 
 const AdminTutorPendingCourses = () => {
   const navigation = useNavigation();
@@ -194,17 +194,7 @@ const AdminTutorPendingCourses = () => {
     }
 
     try {
-      const supported = await Linking.canOpenURL(url);
-
-      if (!supported) {
-        Alert.alert(
-          "Unable to Open",
-          "Unable to open the transcript file."
-        );
-        return;
-      }
-
-      await Linking.openURL(url);
+      await openFile(url);
     } catch (error) {
       console.log("Open Transcript Error:", error);
 

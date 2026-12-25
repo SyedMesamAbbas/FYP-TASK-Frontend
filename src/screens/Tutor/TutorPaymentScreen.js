@@ -36,6 +36,7 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import colors from "../utils/colors";
+import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
 import {
   getTutorPayments,
@@ -48,7 +49,6 @@ import {
   getEarningsSummary,
   getEarningsTransactions,
   formatCurrency,
-  proofUrl,
   responseMessage,
 } from "../../services/paymentService";
 
@@ -107,8 +107,9 @@ const StatusBadge = ({ status }) => {
 };
 
 // =========================================================
-const TutorPaymentScreen = () => {
-  const [tab, setTab] = useState("payments");
+const TutorPaymentScreen = ({ route }) => {
+  // An earnings notification opens the earnings tab.
+  const [tab, setTab] = useState(route?.params?.tab || "payments");
 
   return (
     <View style={styles.screen}>
@@ -361,11 +362,7 @@ const PaymentsTab = () => {
           >
             <Icon name="close-circle" size={36} color="#fff" />
           </TouchableOpacity>
-          <Image
-            source={{ uri: proofUrl(proofPath) }}
-            style={styles.proofImage}
-            resizeMode="contain"
-          />
+          <ProtectedImage path={proofPath} style={styles.proofImage} />
         </View>
       </Modal>
     </ScrollView>

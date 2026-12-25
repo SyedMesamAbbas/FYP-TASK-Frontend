@@ -2728,6 +2728,313 @@ GO
 
 
 
+----===========Bhena Scripts for Smart Tutor Replacement and Student Transfer Management System && Extended Teaching Radius========
+/* ============================================================================
+   HOUSE OF TUTOR - DATABASE MIGRATION
+   Extended Teaching Radius  +  Smart Tutor Replacement & Student Transfer
+   ----------------------------------------------------------------------------
+   Target : PRIMARY backend database  (connection string "dbcs", appsettings.json)
+   Server : DESKTOP-FANR662\SQLEXPRESS      Database : HouseofTutorDb
+
+   SAFETY
+   ------
+   * 100% additive and IDEMPOTENT - safe to run more than once.
+   * Never drops, renames, truncates or rewrites an existing table/column.
+   * Creates only:
+        1. Tutor.teach_outside_radius          (BIT   NOT NULL, default 0)
+        2. Tutor.maximum_extended_radius       (FLOAT NULL)
+        3. CK_Tutor_ExtendedRadius             (optional data-integrity rule)
+        4. Tutor_Replacement_Request           (new table)
+        5. Tutor_Replacement_Class_Transfer    (new table)
+   * Every existing row keeps working: existing tutors get
+     teach_outside_radius = 0 and maximum_extended_radius = NULL, which is
+     exactly the current behaviour (normal radius / normal fee only).
+
+   WHY THESE TWO NEW TABLES
+   ------------------------
+   No existing table can hold the replacement workflow:
+     Request / Request_Group / Request_Course_Plan model individual classes
+     and course plans - not a replacement request, its admin decision, the
+     replacement tutor's response, the financial adjustment and the audit trail.
+
+   Run it with:
+        sqlcmd -S DESKTOP-FANR662\SQLEXPRESS -d HouseofTutorDb -i this_file.sql
+   or paste it into SQL Server Management Studio and press F5.
+   ============================================================================ */
+
+USE [HouseofTutorDb];   -- << change if your database name is different
+GO
+
+SET XACT_ABORT ON;
+GO
+
+PRINT '=== 1/3  Tutor extended-radius columns ===============================';
+GO
+
+/* ----------------------------------------------------------------------------
+   1) teach_outside_radius  - "I Also Teach Outside My Radius" opt-in flag.
+      BIT NOT NULL DEFAULT 0 so every existing tutor row stays valid and keeps
+      the current behaviour (only students inside the normal radius are found).
+   ---------------------------------------------------------------------------- */
+IF COL_LENGTH('dbo.Tutor', 'teach_outside_radius') IS NULL
+BEGIN
+    ALTER TABLE dbo.Tutor
+        ADD teach_outside_radius BIT NOT NULL
+            CONSTRAINT DF_Tutor_TeachOutsideRadius DEFAULT (0);
+
+    PRINT '     + added dbo.Tutor.teach_outside_radius';
+END
+ELSE
+    PRINT '     = dbo.Tutor.teach_outside_radius already exists (skipped)';
+GO
+
+/* ----------------------------------------------------------------------------
+   2) maximum_extended_radius - the maximum extended teaching radius in KM.
+      Nullable, because it only applies to Visiting tutors who opted in.
+      Stored as FLOAT to match the existing Tutor.Latitude / Tutor.Longitude
+      columns; the API rounds it to 2 decimals before saving.
+   ---------------------------------------------------------------------------- */
+IF COL_LENGTH('dbo.Tutor', 'maximum_extended_radius') IS NULL
+BEGIN
+    ALTER TABLE dbo.Tutor
+        ADD maximum_extended_radius FLOAT NULL;
+
+    PRINT '     + added dbo.Tutor.maximum_extended_radius';
+END
+ELSE
+    PRINT '     = dbo.Tutor.maximum_extended_radius already exists (skipped)';
+GO
+
+/* ----------------------------------------------------------------------------
+   3) CK_Tutor_ExtendedRadius - makes the business rule impossible to violate
+      from ANY code path (API, SSMS, scripts):
+
+          feature OFF -> maximum_extended_radius must be NULL
+          feature ON  -> normal radius must exist (> 0) and
+                         maximum_extended_radius must be > radius
+
+      Existing data (teach_outside_radius = 0, maximum_extended_radius = NULL)
+      satisfies the first branch, so the constraint validates cleanly.
+      Only ONE place in the code base writes Tutor.radius (Tutor/edit-profile),
+      and it enforces the same rule in C#, so this cannot break existing flows.
+   ---------------------------------------------------------------------------- */
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = 'CK_Tutor_ExtendedRadius'
+      AND parent_object_id = OBJECT_ID('dbo.Tutor'))
+BEGIN
+    ALTER TABLE dbo.Tutor WITH CHECK
+        ADD CONSTRAINT CK_Tutor_ExtendedRadius CHECK (
+            (teach_outside_radius = 0 AND maximum_extended_radius IS NULL)
+            OR
+            (teach_outside_radius = 1
+             AND radius IS NOT NULL AND radius > 0
+             AND maximum_extended_radius IS NOT NULL
+             AND maximum_extended_radius > radius)
+        );
+
+    PRINT '     + added CK_Tutor_ExtendedRadius';
+END
+ELSE
+    PRINT '     = CK_Tutor_ExtendedRadius already exists (skipped)';
+GO
+
+-- Verification of the two new columns
+SELECT
+    COL_NAME(OBJECT_ID('dbo.Tutor'), column_id) AS column_name,
+    TYPE_NAME(system_type_id)                   AS data_type,
+    is_nullable
+FROM sys.columns
+WHERE object_id = OBJECT_ID('dbo.Tutor')
+  AND COL_NAME(OBJECT_ID('dbo.Tutor'), column_id)
+      IN ('teach_outside_radius', 'maximum_extended_radius');
+GO
+
+
+PRINT '';
+PRINT '=== 2/3  Tutor_Replacement_Request ===================================';
+GO
+
+/* ----------------------------------------------------------------------------
+   ONE ROW PER REPLACEMENT REQUEST.
+   Carries the complete workflow + audit history:
+     student request -> admin review -> replacement-tutor assignment ->
+     tutor accept/reject -> class transfer -> financial adjustment.
+   ---------------------------------------------------------------------------- */
+IF OBJECT_ID('dbo.Tutor_Replacement_Request', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Tutor_Replacement_Request (
+        replacement_request_id   INT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_TutorReplacementRequest PRIMARY KEY,
+
+        student_id               INT NOT NULL,
+        course_id                INT NOT NULL,
+        request_group_id         INT NULL,          -- active assignment's Request_Group (when known)
+
+        current_tutor_id         INT NOT NULL,      -- tutor being replaced
+        preferred_tutor_id       INT NULL,          -- student's preferred replacement (optional)
+        assigned_tutor_id        INT NULL,          -- tutor asked to take over
+
+        reason                   VARCHAR(60) NOT NULL,
+        description              NVARCHAR(1000) NULL,
+
+        -- Pending | Under Review | Approved | Rejected |
+        -- Tutor Assignment Pending | Completed | Cancelled
+        status                   VARCHAR(30) NOT NULL
+            CONSTRAINT DF_TutorReplacement_Status DEFAULT ('Pending'),
+
+        admin_remarks            NVARCHAR(1000) NULL,
+        reviewed_by_user_id      INT NULL,
+        reviewed_at              DATETIME2(0) NULL,
+
+        tutor_response           VARCHAR(20) NULL,  -- Accepted | Rejected
+        tutor_response_at        DATETIME2(0) NULL,
+        tutor_reject_reason      NVARCHAR(500) NULL,
+
+        -- remaining-classes snapshot (taken when Admin approves)
+        total_classes            INT NULL,
+        completed_classes        INT NULL,
+        remaining_classes        INT NULL,
+        transferred_classes      INT NULL
+            CONSTRAINT DF_TutorReplacement_Transferred DEFAULT (0),
+
+        -- financial adjustment (Admin-reviewed, never auto-charged)
+        previous_hourly_rate     DECIMAL(10,2) NULL,
+        new_hourly_rate          DECIMAL(10,2) NULL,
+        fee_difference           DECIMAL(12,2) NULL,   -- (new - previous) * remaining
+        financial_status         VARCHAR(30) NULL,     -- None | Pending Approval | Approved | Rejected
+        financial_reviewed_by    INT NULL,
+        financial_reviewed_at    DATETIME2(0) NULL,
+        financial_remarks        NVARCHAR(500) NULL,
+
+        request_date             DATETIME2(0) NOT NULL
+            CONSTRAINT DF_TutorReplacement_RequestDate DEFAULT (SYSUTCDATETIME()),
+        approval_date            DATETIME2(0) NULL,
+        transfer_date            DATETIME2(0) NULL,
+
+        CONSTRAINT FK_TutorReplacement_Student
+            FOREIGN KEY (student_id) REFERENCES dbo.Student(student_id),
+        CONSTRAINT FK_TutorReplacement_Course
+            FOREIGN KEY (course_id) REFERENCES dbo.Course(course_id),
+        CONSTRAINT FK_TutorReplacement_CurrentTutor
+            FOREIGN KEY (current_tutor_id) REFERENCES dbo.Tutor(tutor_id),
+        CONSTRAINT FK_TutorReplacement_PreferredTutor
+            FOREIGN KEY (preferred_tutor_id) REFERENCES dbo.Tutor(tutor_id),
+        CONSTRAINT FK_TutorReplacement_AssignedTutor
+            FOREIGN KEY (assigned_tutor_id) REFERENCES dbo.Tutor(tutor_id),
+
+        CONSTRAINT CK_TutorReplacement_Status CHECK (
+            status IN ('Pending','Under Review','Approved','Rejected',
+                       'Tutor Assignment Pending','Completed','Cancelled')),
+        CONSTRAINT CK_TutorReplacement_TutorResponse CHECK (
+            tutor_response IS NULL OR tutor_response IN ('Accepted','Rejected')),
+        CONSTRAINT CK_TutorReplacement_FinancialStatus CHECK (
+            financial_status IS NULL OR
+            financial_status IN ('None','Pending Approval','Approved','Rejected')),
+        CONSTRAINT CK_TutorReplacement_DifferentTutors CHECK (
+            (preferred_tutor_id IS NULL OR preferred_tutor_id <> current_tutor_id) AND
+            (assigned_tutor_id  IS NULL OR assigned_tutor_id  <> current_tutor_id))
+    );
+
+    -- Business rule (DB-enforced): a student can never have two ACTIVE
+    -- replacement requests for the same assignment. The filtered unique index
+    -- is what makes the API's duplicate check race-proof.
+    CREATE UNIQUE INDEX UX_TutorReplacement_OneActivePerAssignment
+        ON dbo.Tutor_Replacement_Request (student_id, course_id, current_tutor_id)
+        WHERE status IN ('Pending','Under Review','Approved','Tutor Assignment Pending');
+
+    CREATE INDEX IX_TutorReplacement_Status
+        ON dbo.Tutor_Replacement_Request (status);
+
+    CREATE INDEX IX_TutorReplacement_AssignedTutor
+        ON dbo.Tutor_Replacement_Request (assigned_tutor_id);
+
+    PRINT '     + created dbo.Tutor_Replacement_Request';
+END
+ELSE
+    PRINT '     = dbo.Tutor_Replacement_Request already exists (skipped)';
+GO
+
+
+PRINT '';
+PRINT '=== 3/3  Tutor_Replacement_Class_Transfer ============================';
+GO
+
+/* ----------------------------------------------------------------------------
+   ONE ROW PER TRANSFERRED FUTURE CLASS (points at an existing Request.request_id).
+   The UNIQUE constraint on class_request_id guarantees the same remaining class
+   can never be transferred twice, and gives Admin a per-class audit trail.
+   COMPLETED classes are NEVER inserted here - they stay with the previous tutor.
+   ---------------------------------------------------------------------------- */
+IF OBJECT_ID('dbo.Tutor_Replacement_Class_Transfer', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Tutor_Replacement_Class_Transfer (
+        class_transfer_id       INT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_TutorReplacementClassTransfer PRIMARY KEY,
+
+        replacement_request_id  INT NOT NULL,
+        class_request_id        INT NOT NULL,      -- existing Request.request_id (a future class)
+        from_tutor_id           INT NOT NULL,
+        to_tutor_id             INT NOT NULL,
+        transferred_at          DATETIME2(0) NOT NULL
+            CONSTRAINT DF_ClassTransfer_TransferredAt DEFAULT (SYSUTCDATETIME()),
+
+        CONSTRAINT FK_ClassTransfer_Replacement
+            FOREIGN KEY (replacement_request_id)
+            REFERENCES dbo.Tutor_Replacement_Request(replacement_request_id),
+        CONSTRAINT FK_ClassTransfer_Class
+            FOREIGN KEY (class_request_id) REFERENCES dbo.Request(request_id),
+        CONSTRAINT FK_ClassTransfer_FromTutor
+            FOREIGN KEY (from_tutor_id) REFERENCES dbo.Tutor(tutor_id),
+        CONSTRAINT FK_ClassTransfer_ToTutor
+            FOREIGN KEY (to_tutor_id) REFERENCES dbo.Tutor(tutor_id),
+
+        -- A class can never be transferred more than once.
+        CONSTRAINT UQ_ClassTransfer_OncePerClass UNIQUE (class_request_id)
+    );
+
+    PRINT '     + created dbo.Tutor_Replacement_Class_Transfer';
+END
+ELSE
+    PRINT '     = dbo.Tutor_Replacement_Class_Transfer already exists (skipped)';
+GO
+
+
+PRINT '';
+PRINT '=== POST-MIGRATION VERIFICATION (read-only) ==========================';
+GO
+
+SELECT
+    CASE WHEN COL_LENGTH('dbo.Tutor','teach_outside_radius')    IS NULL
+         THEN 'PROBLEM: Tutor.teach_outside_radius is missing'
+         ELSE 'OK: Tutor.teach_outside_radius' END AS check_1_teach_outside_radius,
+
+    CASE WHEN COL_LENGTH('dbo.Tutor','maximum_extended_radius') IS NULL
+         THEN 'PROBLEM: Tutor.maximum_extended_radius is missing'
+         ELSE 'OK: Tutor.maximum_extended_radius' END AS check_2_max_extended_radius,
+
+    CASE WHEN OBJECT_ID('dbo.Tutor_Replacement_Request','U') IS NULL
+         THEN 'PROBLEM: Tutor_Replacement_Request is missing'
+         ELSE 'OK: Tutor_Replacement_Request' END AS check_3_replacement_request,
+
+    CASE WHEN OBJECT_ID('dbo.Tutor_Replacement_Class_Transfer','U') IS NULL
+         THEN 'PROBLEM: Tutor_Replacement_Class_Transfer is missing'
+         ELSE 'OK: Tutor_Replacement_Class_Transfer' END AS check_4_class_transfer,
+
+    CASE WHEN EXISTS (SELECT 1 FROM sys.check_constraints
+                      WHERE name = 'CK_Tutor_ExtendedRadius')
+         THEN 'OK: CK_Tutor_ExtendedRadius'
+         ELSE 'WARNING: CK_Tutor_ExtendedRadius missing (API validation still applies)' END
+        AS check_5_check_constraint;
+GO
+
+PRINT '';
+PRINT '=== MIGRATION COMPLETE ===============================================';
+PRINT 'Existing data untouched. All existing tutors now have';
+PRINT 'teach_outside_radius = 0 and maximum_extended_radius = NULL, so every';
+PRINT 'existing API keeps returning exactly the same results as before.';
+GO
 
 
 
@@ -2755,6 +3062,8 @@ Select * from Student_Course where student_id=1
 Update Tutor set status='Approved' where tutor_id=2
 Update Tutor set Latitude='33.5973' where tutor_id=1
 Update Tutor set Longitude='73.0479' where tutor_id=1
+Update Users set account_status='Approved' where user_id in (1,2,3,4,5,6,7,8,9,10,11,12,13)
+Update Tutor set status='Approved' where user_id in (1,2,3,4,5,6,7,8,9,10,11,12,13)
 
 Update Tutor set radius=null where teaching_mode='Non-Visiting'
 Update Tutor set Latitude=null where teaching_mode='Non-Visiting'
@@ -2785,7 +3094,10 @@ Select * from Makeup_Class_Topic
 Select * from LT_Room
 Select * from LT_Room_Schedule
 Select * from LT_Room_Booking
-
+Select * from Study_Group
+Select * from Study_Group_Member
+Select * from Group_Class_Attendance
+Select * from Individual_Class_Attendance
 
 Select * from Request where course_id=1 and class_date='2026-12-28'
 update Makeup_Class set class_date='2026-12-23' where makeup_class_id=16

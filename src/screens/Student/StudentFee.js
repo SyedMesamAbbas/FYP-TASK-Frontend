@@ -29,12 +29,12 @@ import {
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchImageLibrary } from "react-native-image-picker";
 import colors from "../utils/colors";
+import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
 import {
   getStudentFee,
   sendStudentPayment,
   formatCurrency,
-  proofUrl,
   responseMessage,
 } from "../../services/paymentService";
 
@@ -375,7 +375,7 @@ const StudentMyFee = () => {
           <TouchableOpacity style={styles.proofClose} onPress={() => setProofVisible(false)}>
             <Icon name="close-circle" size={36} color="#fff" />
           </TouchableOpacity>
-          <Image source={{ uri: proofUrl(proofPath) }} style={styles.proofImage} resizeMode="contain" />
+          <ProtectedImage path={proofPath} style={styles.proofImage} />
         </View>
       </Modal>
     </View>

@@ -18,6 +18,11 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import {BASE_URL, apiFetch} from "../../config/api";
 import colors from "../utils/colors";
 
+// react-native-maps only fills in {x}, {y} and {z}. OpenStreetMap's own tile
+// server blocks requests from this app, so Esri's street map is used.
+const MAP_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+
 const PRIMARY_COLOR = colors?.primary || "#4F46E5";
 
 // Pakistan bounding box (approx.)
@@ -223,6 +228,7 @@ const MapScreen = ({ navigation, route }) => {
         },
         body: JSON.stringify({
           userId: userIdSafe,
+          locationToken: route?.params?.locationToken,
           latitude: marker.latitude,
           longitude: marker.longitude,
         }),
@@ -305,10 +311,11 @@ const MapScreen = ({ navigation, route }) => {
           showsUserLocation={false}
           mapType={Platform.OS === "android" ? "none" : "standard"}
           minZoomLevel={4}
+          maxZoomLevel={17}
           onPanDrag={Keyboard.dismiss}
         >
           <UrlTile
-            urlTemplate="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            urlTemplate={MAP_TILE_URL}
             maximumZ={19}
             flipY={false}
           />
@@ -322,6 +329,10 @@ const MapScreen = ({ navigation, route }) => {
             </View>
           </Marker>
         </MapView>
+
+        <View style={styles.mapCredit} pointerEvents="none">
+          <Text style={styles.mapCreditText}>Tiles © Esri</Text>
+        </View>
 
         {/* Instruction badge (hidden while results are open) */}
         {!showDropdown && (
@@ -540,6 +551,19 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  mapCredit: {
+    position: "absolute",
+    right: 6,
+    bottom: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    backgroundColor: "rgba(255,255,255,0.8)",
+  },
+  mapCreditText: {
+    fontSize: 10,
+    color: "#475569",
   },
   customMarkerContainer: {
     alignItems: "center",

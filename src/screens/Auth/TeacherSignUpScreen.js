@@ -413,6 +413,7 @@ const TeacherSignUpScreen = ({ navigation }) => {
                   "Map",
                   {
                     userId: Number(userId),
+                    locationToken: response.data?.locationToken,
                   }
                 );
               },

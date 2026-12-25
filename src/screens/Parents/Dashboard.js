@@ -19,6 +19,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 
 import { BASE_URL } from "../../config/api";
 import colors from "../utils/colors";
+import { logout } from "../../services/session";
 import { UpdatesBanner } from "../Attendance/Updates";
 
 // --- Sub-components for clean architecture ---
@@ -140,7 +141,7 @@ const ParentChildren = ({ navigation }) => {
   const handleLogout = () => {
     Alert.alert("Logout", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: () => navigation.navigate("AuthStack") },
+      { text: "Sign Out", style: "destructive", onPress: () => logout(navigation) },
     ]);
   };
 

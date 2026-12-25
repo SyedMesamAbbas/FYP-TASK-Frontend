@@ -14,7 +14,7 @@ import StudentHistory from "../screens/Student/StudentHistory";
 import StudentProfile from "../screens/Student/StudentProfile";
 import StudentFee from "../screens/Student/StudentFee";
 import StudentFindTutorNonVisting from "../screens/Student/StudentFindTutorNonVisiting"
-import StudentAddFiend from "../screens/Student/StudentAddFriend"
+import StudentAddFriend from "../screens/Student/StudentAddFriend"
 import StudentFriendList from "../screens/Student/StudentFriendList"
 import StudentGroup from '../screens/Student/StudentGroup';
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
@@ -35,6 +35,10 @@ import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen"
 import StudentAssessments from "../screens/Assessment/StudentAssessments";
 import StudentAssessmentDetail from "../screens/Assessment/StudentAssessmentDetail";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
+import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
+import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
+import SelectAnotherTutor from "../screens/Student/SelectAnotherTutor";
 
 const Stack = createNativeStackNavigator();
 
@@ -60,7 +64,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="MyTutor" component={MyTutor} />
       <Stack.Screen name="ChatList" component={ChatListScreen} />
       <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
-      <Stack.Screen name="StudentAddFiend" component={StudentAddFiend} />
+      <Stack.Screen name="StudentAddFriend" component={StudentAddFriend} />
       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
       <Stack.Screen name="TopTutors" component={TopTutorsScreen} />
@@ -78,7 +82,12 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
       <Stack.Screen name="StudentAssessments" component={StudentAssessments} />
       <Stack.Screen name="StudentAssessmentDetail" component={StudentAssessmentDetail} />
-      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
+      <Stack.Screen name="StudentTutorReplacement" component={StudentTutorReplacement} />
+      <Stack.Screen name="RequestTutorReplacement" component={RequestTutorReplacement} />
+      <Stack.Screen name="SelectAnotherTutor" component={SelectAnotherTutor} />
+      <Stack.Screen name="StudentFavouriteTutors" component={StudentFavouriteTutors} />
+      {/* <Stack.Screen name="AcademicDashboard" component={SelectAnotherTutor} /> */}
+      
     </Stack.Navigator>
   );
 };

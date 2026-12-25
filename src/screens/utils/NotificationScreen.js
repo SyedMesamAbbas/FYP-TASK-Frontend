@@ -84,6 +84,15 @@ export default function NotificationScreen({ navigation }) {
   };
 
   const routeFor = (item) => {
+    if (item.notificationType === "TutorReplacement") {
+      const names = navigation.getState?.()?.routeNames || [];
+      if (names.includes("TutorReplacementAssignments")) return "TutorReplacementAssignments";
+      if (names.includes("AdminTutorReplacement")) return "AdminTutorReplacement";
+      if (names.includes("ParentChildReplacement")) return "ParentChildReplacement";
+      return "StudentTutorReplacement";
+    }
+    // Earnings are a tab of the tutor payment screen.
+    if (item.actionRoute === "TutorEarnings") return "PaymentScreen";
     if (item.actionRoute) return item.actionRoute;
     switch (item.notificationType) {
       case "NewTutorRequest": return "TutorStudentRequest";
@@ -115,7 +124,11 @@ export default function NotificationScreen({ navigation }) {
       if (academic && routeNames.includes(academic[0])) {
         navigation.navigate(academic[0], academic[1]);
       } else if (target && routeNames.includes(target)) {
-        const params = target === "ParentChildFee" && item.actionId
+        const params = item.actionRoute === "TutorEarnings"
+          ? { tab: "earnings" }
+          : target === "ParentChildReplacement" && item.actionId
+          ? { studentId: item.actionId }
+          : target === "ParentChildFee" && item.actionId
           ? { studentId: item.actionId }
           : target === "MakeupDetail" && item.actionId
             ? { makeupClassId: item.actionId, role: roleFor(navigation) }

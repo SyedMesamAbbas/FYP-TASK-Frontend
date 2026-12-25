@@ -9,6 +9,7 @@ import ParentChildTutors from "../screens/Parents/ParentChildTutors";
 import ParentChildDetail from "../screens/Parents/ParentChildDetail";
 import ParentChildClasses from "../screens/Parents/ParentChildClasses";
 import ParentChildFee from "../screens/Parents/ParentChildFee";
+import ParentChildReplacement from "../screens/Parents/ParentChildReplacement";
 import { MyAttendance, AttendanceReport } from "../screens/Attendance/AttendanceViews";
 import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
 import { Updates } from "../screens/Attendance/Updates";
@@ -34,6 +35,7 @@ const AuthStack = () => {
       <Stack.Screen name="ParentChildTutors" component={ParentChildTutors}/>
       <Stack.Screen name="ParentChildClasses" component={ParentChildClasses}/>
       <Stack.Screen name="ParentChildFee" component={ParentChildFee}/>
+      <Stack.Screen name="ParentChildReplacement" component={ParentChildReplacement} />
       <Stack.Screen name="MyAttendance" component={MyAttendance} />
       <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
       <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "parent" }} />

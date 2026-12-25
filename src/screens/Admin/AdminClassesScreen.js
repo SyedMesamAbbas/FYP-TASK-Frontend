@@ -120,21 +120,19 @@ const AdminClassesScreen = ({ navigation }) => {
     }
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "Schedule Pending";
-    try {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) return "Invalid Date";
-      return date.toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch (e) {
-      return "Schedule Pending";
-    }
+  // The class date (or its weekly day) and its time range.
+  const formatClassTime = ({ classDate, day, classTime }) => {
+    const date = classDate ? new Date(`${classDate.slice(0, 10)}T00:00:00`) : null;
+    const when =
+      date && !isNaN(date.getTime())
+        ? date.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : day;
+    return [when, classTime].filter(Boolean).join(", ") || "Schedule Pending";
   };
 
   //==================================================
@@ -243,7 +241,7 @@ const AdminClassesScreen = ({ navigation }) => {
           {/* Schedule Footer */}
           <View style={styles.cardFooter}>
             <Icon name="event" size={15} color={Theme.textMuted} />
-            <Text style={styles.timeText}>{formatDate(item.classTime)}</Text>
+            <Text style={styles.timeText}>{formatClassTime(item)}</Text>
           </View>
         </View>
       </View>

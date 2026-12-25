@@ -19,6 +19,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import ExtendedRadiusSetting from "../../components/ExtendedRadiusSetting";
 
 // =============================================
 // SUB COMPONENTS
@@ -797,6 +798,20 @@ const TutorProfile = ({ navigation }) => {
             )}
 
           </InfoCard>
+
+          {/* Extended Teaching Radius (Visiting tutors): quick setting */}
+          <ExtendedRadiusSetting
+            profile={profile}
+            onSaved={(data) =>
+              setProfile((prev) => ({
+                ...prev,
+                teach_outside_radius: data.teach_outside_radius,
+                maximum_extended_radius: data.maximum_extended_radius,
+                accept_outside_radius: data.accept_outside_radius,
+                accepts_outside_radius: data.accepts_outside_radius,
+              }))
+            }
+          />
 
           {/* BOTTOM SAVE BUTTON */}
 

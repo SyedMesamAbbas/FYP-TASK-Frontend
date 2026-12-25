@@ -285,6 +285,26 @@ const ParentChildDetail = ({ navigation, route }) => {
               Make-Up Classes
             </Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              borderWidth: 1,
+              borderColor: colors.primary || "#2563EB",
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: "center",
+            }}
+            onPress={() =>
+              navigation.navigate("ParentChildReplacement", {
+                studentId,
+                childName: child?.fullName,
+              })
+            }
+          >
+            <Text style={{ color: colors.primary || "#2563EB", fontWeight: "700" }}>
+              Tutor Replacement
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* SCHEDULE MATRIX CARD */}

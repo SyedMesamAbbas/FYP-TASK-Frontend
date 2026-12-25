@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
+import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
@@ -102,6 +103,11 @@ const MENU_ITEMS = [
     icon: "event-busy",
     screen: "TutorCancellationRequests",
   },
+  {
+    label: "Replacement Assignments",
+    icon: "swap-horiz",
+    screen: "TutorReplacementAssignments",
+  },
 ];
 
 const MenuItem = ({ icon, label, onPress, danger }) => (
@@ -185,7 +191,7 @@ const TutorDrawer = ({ navigation }) => {
             icon="logout"
             label="Logout"
             danger
-            onPress={() => navigation.navigate("AuthStack")}
+            onPress={() => logout(navigation)}
           />
         </View>
       </ScrollView>

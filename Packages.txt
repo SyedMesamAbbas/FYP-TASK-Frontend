@@ -1,5 +1,6 @@
 cls -------> to Clear command prompt 
-
+npx react-native start --reset-cache
+npx react-native run-android
 
 
 npm install @react-navigation/native

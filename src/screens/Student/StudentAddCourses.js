@@ -14,7 +14,6 @@ import {
   Platform,
   ActivityIndicator,
   Modal,
-  Linking,
 } from "react-native";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -30,6 +29,7 @@ import {
 } from "@react-native-documents/picker";
 
 import colors from "../utils/colors";
+import { openFile } from "../../services/fileLinks";
 import {BASE_URL, apiFetch} from "../../config/api";
 
 const PRIMARY = colors.primary || "#1E8E7E";
@@ -374,26 +374,6 @@ const StudentAddCourses = ({ navigation }) => {
   };
 
   // =====================================================
-  // GET FILE URL
-  // =====================================================
-
-  const getFileUrl = (filePath) => {
-    if (!filePath) return null;
-
-    if (
-      filePath.startsWith("http://") ||
-      filePath.startsWith("https://")
-    ) {
-      return filePath;
-    }
-
-    const cleanPath = filePath.replace(/^\/+/, "");
-    const serverRoot = BASE_URL.replace(/\/api\/?$/i, "");
-
-    return `${serverRoot}/${cleanPath}`;
-  };
-
-  // =====================================================
   // OPEN COURSE CONTENT FILE
   // =====================================================
 
@@ -406,29 +386,14 @@ const StudentAddCourses = ({ navigation }) => {
         return;
       }
 
-      const fileUrl = getFileUrl(filePath);
-
-      if (!fileUrl) {
-        Alert.alert("File Error", "Unable to create file URL.");
-        return;
-      }
-
-      const supported = await Linking.canOpenURL(fileUrl);
-
-      if (!supported) {
-        Alert.alert(
-          "Unable to Open",
-          "This file cannot be opened on your device."
-        );
-
-        return;
-      }
-
-      await Linking.openURL(fileUrl);
+      await openFile(filePath);
     } catch (error) {
       console.log("OPEN FILE ERROR:", error);
 
-      Alert.alert("File Error", "Unable to open course content file.");
+      Alert.alert(
+        "File Error",
+        error?.response?.data?.message || "Unable to open course content file."
+      );
     }
   };
 

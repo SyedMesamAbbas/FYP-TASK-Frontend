@@ -13,12 +13,12 @@ import {
   SafeAreaView,
   StatusBar,
   Platform,
-  Linking,
 } from "react-native";
 
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
+import { openFile } from "../../services/fileLinks";
 
 const RATING_LABELS = {
   1: "Needs Improvement",
@@ -347,19 +347,13 @@ const MyStudentsScreen = ({ navigation }) => {
         return;
       }
 
-      const supported = await Linking.canOpenURL(fileUrl);
-
-      if (supported) {
-        await Linking.openURL(fileUrl);
-      } else {
-        Alert.alert(
-          "Cannot Open File",
-          "This file cannot be opened on this device."
-        );
-      }
+      await openFile(fileUrl);
     } catch (error) {
       console.log("Open File Error:", error);
-      Alert.alert("Error", "Unable to open this file.");
+      Alert.alert(
+        "Error",
+        error?.response?.data?.message || "Unable to open this file."
+      );
     }
   };
 

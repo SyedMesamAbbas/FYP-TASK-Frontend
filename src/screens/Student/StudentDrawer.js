@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
+import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
@@ -116,6 +117,12 @@ const MENU_ITEMS = [
     route: "StudentCancellationRequests",
     description: "Track your class cancellation requests and decisions",
   },
+  {
+    label: "Tutor Replacement",
+    icon: "swap-horiz",
+    route: "StudentTutorReplacement",
+    description: "Request a new tutor and track the transfer status",
+  },
 ];
 
 const StudentDrawer = ({ navigation }) => {
@@ -193,7 +200,7 @@ const StudentDrawer = ({ navigation }) => {
           <View style={styles.footer}>
             <TouchableOpacity
               style={styles.logoutBtn}
-              onPress={() => navigation.navigate("AuthStack")}
+              onPress={() => logout(navigation)}
               activeOpacity={0.75}
             >
               <View style={styles.logoutIconWrapper}>

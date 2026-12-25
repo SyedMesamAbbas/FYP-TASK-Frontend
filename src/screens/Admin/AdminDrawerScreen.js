@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
+import { logout } from "../../services/session";
 
 //==================================================
 // Design System Tokens
@@ -48,6 +49,8 @@ const primaryMenuItems = [
   { id: "7", title: "Restore Requests", icon: "restore", screen: "AdminRestoreRequests", badge: null },
   { id: "8", title: "Complaints", icon: "report-problem", screen: "AdminComplaints", badge: null },
   { id: "9", title: "Academic Performance", icon: "insights", screen: "AdminAcademics", badge: null },
+  { id: "10", title: "Tutor Replacement", icon: "swap-horiz", screen: "AdminTutorReplacement" },
+  { id: "11", title: "Payments", icon: "payments", screen: "AdminPayments", badge: null },
   // { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorCourses" },
 ];
 
@@ -67,7 +70,7 @@ const AdminDrawerScreen = ({ navigation }) => {
         {
           text: "Logout",
           style: "destructive",
-          onPress: () => navigation.navigate("AuthStack"),
+          onPress: () => logout(navigation),
         },
       ]
     );

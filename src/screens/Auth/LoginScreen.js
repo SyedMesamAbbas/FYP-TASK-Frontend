@@ -58,17 +58,10 @@ const LoginScreen = ({ navigation }) => {
 
     try {
       setIsLoading(true);
-      console.log("Sending:", {
-        email: username.trim(),
-        password: password,
-      });
-
       const response = await axios.post(`${BASE_URL}/Auth/login`, {
         email: username.trim(),
         password: password,
       });
-
-      console.log("Response:", response.data);
 
       const user = response.data;
 

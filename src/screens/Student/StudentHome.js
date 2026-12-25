@@ -662,7 +662,7 @@ const StudentHome = ({ navigation }) => {
         <View style={styles.rightIconsContainer}>
           <TouchableOpacity
             style={styles.iconButton}
-            onPress={() => navigation.navigate("StudentAddFiend")}
+            onPress={() => navigation.navigate("StudentAddFriend")}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Icon name="person-add" size={24} color="#1E293B" />

@@ -233,6 +233,24 @@ const MyTutor = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
 
+{!item.isCompleted && (
+            <TouchableOpacity
+              style={[styles.btn, styles.gradeBtn]}
+              onPress={() =>
+                navigation.navigate("RequestTutorReplacement", {
+                  preselectedTutorId: item.tutorId,
+                  preselectedCourseId: item.courseId,
+                  preselectedTutorName: item.tutorName,
+                  preselectedCourseName: item.courseName,
+                })
+              }
+              activeOpacity={0.8}
+            >
+              <MaterialIcons name="swap-horiz" size={18} color="#4F46E5" />
+              <Text style={styles.gradeBtnText}>Request Replacement</Text>
+            </TouchableOpacity>
+          )}
+
           {/* Feedback Section */}
           {item.isCompleted && (
             <>

@@ -24,17 +24,16 @@ import {
   Modal,
   TextInput,
   Alert,
-  Linking,
   StyleSheet,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import colors from "../utils/colors";
+import { download } from "../Assessment/academicApi";
 import AppButton from "../../components/AppButton";
 import {
   getAdminPaymentsOverview,
   getAdminTransactions,
   confirmAdminPayment,
-  adminReportUrl,
   formatCurrency,
   responseMessage,
 } from "../../services/paymentService";
@@ -195,7 +194,7 @@ const OverviewTab = () => {
 
       <TouchableOpacity
         style={styles.reportBtn}
-        onPress={() => Linking.openURL(adminReportUrl())}
+        onPress={() => download("AdminPayments/report", "platform-payments.pdf")}
       >
         <Icon name="download-outline" size={18} color="#fff" />
         <Text style={{ color: "#fff", marginLeft: 8, fontWeight: "600" }}>
