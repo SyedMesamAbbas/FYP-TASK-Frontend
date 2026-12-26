@@ -80,7 +80,10 @@ export const STATUSES = ["Present", "Absent", "Late", "Excused"];
 export const VERIFICATION_STATUSES = ["Pending", "Accepted", "Rejected"];
 
 export const isIndividualKind = kind => String(kind || "").toLowerCase() === "individual";
-export const kindLabel = kind => (isIndividualKind(kind) ? "Individual class" : "Group class");
+export const isMakeupKind = kind => String(kind || "").toLowerCase() === "makeup";
+export const kindLabel = kind =>
+  isIndividualKind(kind) ? "Individual class" : isMakeupKind(kind) ? "Make-up class" : "Group class";
+const kindPath = kind => (isIndividualKind(kind) ? "individual" : isMakeupKind(kind) ? "makeup" : "group");
 
 // Builds "?a=1&b=2", skipping empty values.
 const query = params => {
@@ -126,12 +129,12 @@ export const loadPendingVerifications = studentId => api(pendingPath(studentId))
 
 // One record in full detail (topics, statuses, rejection reason, remarks).
 export const loadAttendanceRecord = (kind, attendanceId) =>
-  api(`Attendance/records/${isIndividualKind(kind) ? "individual" : "group"}/${attendanceId}`);
+  api(`Attendance/records/${kindPath(kind)}/${attendanceId}`);
 
 // Student decision. reason is required when rejecting.
 export const verifyAttendance = (kind, attendanceId, decision, reason) =>
   api(
-    `Attendance/student/attendance/${isIndividualKind(kind) ? "individual" : "group"}/${attendanceId}/verify`,
+    `Attendance/student/attendance/${kindPath(kind)}/${attendanceId}/verify`,
     "PUT",
     { decision, reason: decision === "Rejected" ? (reason || "").trim() : null },
   );

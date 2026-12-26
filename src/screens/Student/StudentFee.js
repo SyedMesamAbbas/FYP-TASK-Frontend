@@ -31,6 +31,8 @@ import { launchImageLibrary } from "react-native-image-picker";
 import colors from "../utils/colors";
 import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
+import { GroupFeesSoFar, isGroupFee, groupFeeLine } from "../Attendance/GroupFeesSoFar";
+import { FeeClasses } from "../../components/FeeClasses";
 import {
   getStudentFee,
   sendStudentPayment,
@@ -196,6 +198,9 @@ const StudentMyFee = () => {
     ? read(data, ["courses", "Courses"])
     : [];
 
+  const courseFees = courses.filter((fee) => !isGroupFee(fee));
+  const groupFees = courses.filter(isGroupFee);
+
   const renderPayments = (course) => {
     const raw = read(course, ["payments", "Payments"]);
     if (!Array.isArray(raw) || raw.length === 0) return null;
@@ -237,6 +242,63 @@ const StudentMyFee = () => {
     );
   };
 
+  const renderCourse = (course) => {
+    const total = toDouble(read(course, ["totalFee", "TotalFee"]));
+    const paid = toDouble(read(course, ["paid", "Paid"]));
+    const remaining = toDouble(read(course, ["remaining", "Remaining"]));
+    const account = read(course, ["tutorAccount", "TutorAccount"]);
+    return (
+      <View key={read(course, ["feeId", "FeeId"])} style={styles.courseCard}>
+        <Text style={styles.courseTitle}>
+          {isGroupFee(course) ? course.groupName : read(course, ["course", "Course"]) || "Course"}
+        </Text>
+        {isGroupFee(course) ? <Text style={styles.courseTutor}>{groupFeeLine(course)}</Text> : null}
+        <Text style={styles.courseTutor}>Tutor: {read(course, ["tutor", "Tutor"]) || "—"}</Text>
+        <View style={styles.amountRow}>
+          <View style={styles.amountCol}>
+            <Text style={styles.amountLabel}>Total</Text>
+            <Text style={styles.amountVal}>{formatCurrency(total)}</Text>
+          </View>
+          <View style={styles.amountCol}>
+            <Text style={styles.amountLabel}>Paid</Text>
+            <Text style={[styles.amountVal, { color: SUCCESS }]}>{formatCurrency(paid)}</Text>
+          </View>
+          <View style={styles.amountCol}>
+            <Text style={styles.amountLabel}>Remaining</Text>
+            <Text style={[styles.amountVal, { color: remaining > 0 ? DANGER : SUCCESS }]}>
+              {formatCurrency(remaining)}
+            </Text>
+          </View>
+        </View>
+        {account ? (
+          <View style={styles.accountBox}>
+            <Text style={styles.accountHead}>Pay to (tutor account)</Text>
+            <Text style={styles.accountLine}>
+              {read(account, ["bankName", "BankName"])} ({read(account, ["accountType", "AccountType"]) || "Bank"})
+            </Text>
+            <Text style={styles.accountLine}>
+              {read(account, ["accountHolderName", "AccountHolderName"])}
+            </Text>
+            <Text style={styles.accountLine}>
+              A/C: {read(account, ["accountNumber", "AccountNumber"])}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.noAccount}>Tutor has not added a payout account yet.</Text>
+        )}
+        {renderPayments(course)}
+        <FeeClasses feeId={read(course, ["feeId", "FeeId"])} />
+        {remaining > 0 ? (
+          <AppButton title="Pay Fee" onPress={() => openPay(course)} style={styles.payBtn} />
+        ) : (
+          <View style={[styles.payBtn, styles.paidBtn]}>
+            <Text style={{ color: "#fff", textAlign: "center", fontWeight: "600" }}>Fully Paid</Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <View style={styles.summaryCard}>
@@ -272,62 +334,14 @@ const StudentMyFee = () => {
         }
       >
         <Text style={styles.sectionHead}>Course Fees</Text>
-        {courses.length === 0 ? (
+        {courseFees.length === 0 ? (
           <Text style={styles.emptyText}>No fee records found.</Text>
         ) : (
-          courses.map((course) => {
-            const total = toDouble(read(course, ["totalFee", "TotalFee"]));
-            const paid = toDouble(read(course, ["paid", "Paid"]));
-            const remaining = toDouble(read(course, ["remaining", "Remaining"]));
-            const account = read(course, ["tutorAccount", "TutorAccount"]);
-            return (
-              <View key={read(course, ["feeId", "FeeId"])} style={styles.courseCard}>
-                <Text style={styles.courseTitle}>{read(course, ["course", "Course"]) || "Course"}</Text>
-                <Text style={styles.courseTutor}>Tutor: {read(course, ["tutor", "Tutor"]) || "—"}</Text>
-                <View style={styles.amountRow}>
-                  <View style={styles.amountCol}>
-                    <Text style={styles.amountLabel}>Total</Text>
-                    <Text style={styles.amountVal}>{formatCurrency(total)}</Text>
-                  </View>
-                  <View style={styles.amountCol}>
-                    <Text style={styles.amountLabel}>Paid</Text>
-                    <Text style={[styles.amountVal, { color: SUCCESS }]}>{formatCurrency(paid)}</Text>
-                  </View>
-                  <View style={styles.amountCol}>
-                    <Text style={styles.amountLabel}>Remaining</Text>
-                    <Text style={[styles.amountVal, { color: remaining > 0 ? DANGER : SUCCESS }]}>
-                      {formatCurrency(remaining)}
-                    </Text>
-                  </View>
-                </View>
-                {account ? (
-                  <View style={styles.accountBox}>
-                    <Text style={styles.accountHead}>Pay to (tutor account)</Text>
-                    <Text style={styles.accountLine}>
-                      {read(account, ["bankName", "BankName"])} ({read(account, ["accountType", "AccountType"]) || "Bank"})
-                    </Text>
-                    <Text style={styles.accountLine}>
-                      {read(account, ["accountHolderName", "AccountHolderName"])}
-                    </Text>
-                    <Text style={styles.accountLine}>
-                      A/C: {read(account, ["accountNumber", "AccountNumber"])}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={styles.noAccount}>Tutor has not added a payout account yet.</Text>
-                )}
-                {renderPayments(course)}
-                {remaining > 0 ? (
-                  <AppButton title="Pay Fee" onPress={() => openPay(course)} style={styles.payBtn} />
-                ) : (
-                  <View style={[styles.payBtn, styles.paidBtn]}>
-                    <Text style={{ color: "#fff", textAlign: "center", fontWeight: "600" }}>Fully Paid</Text>
-                  </View>
-                )}
-              </View>
-            );
-          })
+          courseFees.map(renderCourse)
         )}
+        {groupFees.length > 0 ? <Text style={styles.sectionHead}>Study group fees</Text> : null}
+        {groupFees.map(renderCourse)}
+        <GroupFeesSoFar refreshing={refreshing} />
         <View style={{ height: 30 }} />
       </ScrollView>
 

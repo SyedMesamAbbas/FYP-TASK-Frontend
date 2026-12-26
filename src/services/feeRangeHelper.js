@@ -254,10 +254,11 @@ export const validateAdminFeeRanges = ({
     nonVisitingMax !== null &&
     nonVisitingMax !== undefined
   ) {
+    // Same rule as the backend: Visiting must be higher, not lower or equal.
     if (
-      visitingMin >= nonVisitingMin &&
-      visitingMax >= nonVisitingMax &&
-      (visitingMin > nonVisitingMin || visitingMax > nonVisitingMax)
+      visitingMin < nonVisitingMin ||
+      visitingMax < nonVisitingMax ||
+      (visitingMin === nonVisitingMin && visitingMax === nonVisitingMax)
     ) {
       return "Visiting tutor fee range must be higher than the Non-Visiting tutor fee range.";
     }

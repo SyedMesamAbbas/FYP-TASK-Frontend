@@ -1,6 +1,8 @@
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import ChangePasswordScreen from "../screens/utils/ChangePasswordScreen";
+import AdminAnnouncements from "../screens/Admin/AdminAnnouncements";
 import AdminHome from "../screens/Admin/AdminHome";
 import AdminTutorScreen from "../screens/Admin/AdminTutorScreen";
 import AdminStudentScreen from "../screens/Admin/AdminStudentScreen";
@@ -22,6 +24,7 @@ import { AdminTopics } from "../screens/Attendance/TopicScreens";
 import AdminReplacementDetails from "../screens/Admin/AdminReplacementDetail"
 import AdminTutorReplacement from "../screens/Admin/AdminTutorReplacement"
 import AdminPaymentsScreen from "../screens/Admin/AdminPaymentsScreen";
+import AdminAttendance from "../screens/Admin/AdminAttendance";
 
 
 import { AdminAcademics, AcademicSettings } from "../screens/Assessment/AdminAcademics";
@@ -60,6 +63,9 @@ const AdminStack = () => {
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
       <Stack.Screen name="AdminTutorReplacement" component={AdminTutorReplacement} />
       <Stack.Screen name="AdminPayments" component={AdminPaymentsScreen} />
+      <Stack.Screen name="AdminAttendance" component={AdminAttendance} />
+      <Stack.Screen name="AdminAnnouncements" component={AdminAnnouncements} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="AdminReplacementDetail" component={AdminReplacementDetails} />
     </Stack.Navigator>
   );

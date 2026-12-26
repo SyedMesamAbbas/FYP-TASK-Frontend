@@ -89,7 +89,7 @@ export default function ClassCancellationRequestsScreen({navigation, route, role
     <StatusBar barStyle="dark-content" backgroundColor="#F6F9F8"/>
     <View style={styles.header}>
       <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back} accessibilityRole="button"><Text style={styles.backText}>‹</Text></TouchableOpacity>
-      <View style={styles.headerText}><Text style={styles.title}>{role === "Tutor" ? "Cancellation Requests" : "My Cancellation Requests"}</Text><Text style={styles.subtitle}>{role === "Tutor" ? "Review requests from your students" : "Track your class cancellation requests"}</Text></View>
+      <View style={styles.headerText}><Text style={styles.title}>{role === "Tutor" ? "Student Leave" : "My Leave"}</Text><Text style={styles.subtitle}>{role === "Tutor" ? "Classes your students took leave from" : "Classes you took leave from"}</Text></View>
       <TouchableOpacity onPress={() => load(true)} style={styles.refresh} accessibilityRole="button"><Text style={styles.refreshText}>↻</Text></TouchableOpacity>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>

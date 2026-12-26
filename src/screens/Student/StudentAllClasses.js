@@ -144,13 +144,19 @@ const StudentAllClasses = ({ navigation }) => {
         headers: {Authorization: `Bearer ${token}`, Accept: "application/json"},
       });
       const quote = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(quote?.message || "Could not calculate the cancellation fee.");
+      if (!response.ok) throw new Error(quote?.message || "Could not check the leave time.");
+      if (quote.isLate) {
+        Alert.alert("Too late for leave",
+          `Leave must be asked at least ${quote.allowedHours ?? 24} hours before the class. `
+          + "The class stays booked and your attendance decides the fee.");
+        return;
+      }
       setCancellationQuote(quote);
       setCancellationRequestId(id);
       setCancellationReason("");
       setCancellationDialogVisible(true);
     } catch (error) {
-      Alert.alert("Unable to request cancellation", error?.message || "Please try again.");
+      Alert.alert("Unable to ask for leave", error?.message || "Please try again.");
     } finally {
       setCancellingRequestId(null);
     }
@@ -159,7 +165,7 @@ const StudentAllClasses = ({ navigation }) => {
   const submitCancellationRequest = async () => {
     const reason = cancellationReason.trim();
     if (reason.length < 3) {
-      Alert.alert("Reason required", "Please enter a cancellation reason of at least 3 characters.");
+      Alert.alert("Reason required", "Please enter a reason of at least 3 characters.");
       return;
     }
     const targetId = Number(cancellationQuote?.requestId ?? cancellationQuote?.request_id ?? cancellationRequestId);
@@ -177,12 +183,12 @@ const StudentAllClasses = ({ navigation }) => {
         body: JSON.stringify({reason}),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result?.message || "Unable to send cancellation request.");
+      if (!response.ok) throw new Error(result?.message || "Unable to send your leave.");
       setCancellationDialogVisible(false);
       setCancellationQuote(null);
       setCancellationRequestId(null);
       setCancellationReason("");
-      Alert.alert("Request sent", result?.message || "Cancellation request sent to your tutor.");
+      Alert.alert("Leave saved", result?.message || "The class is cancelled and will not be charged.");
       await fetchClasses();
     } catch (error) {
       Alert.alert("Unable to send request", error?.message || "Please try again.");
@@ -824,7 +830,7 @@ const StudentAllClasses = ({ navigation }) => {
               style={{minHeight: 44, marginTop: 10, borderRadius: 10, borderWidth: 1, borderColor: "#FED7AA", backgroundColor: "#FFF7ED", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: cancellingRequestId === Number(item.request_id) ? 0.65 : 1}}
             >
               {cancellingRequestId === Number(item.request_id) ? <ActivityIndicator size="small" color="#C2410C"/> : <Icon name="event-busy" size={17} color="#C2410C"/>}
-              <Text style={{color: "#9A3412", fontWeight: "700"}}>Request Class Cancellation</Text>
+              <Text style={{color: "#9A3412", fontWeight: "700"}}>Ask for Leave</Text>
             </TouchableOpacity>
 
             {item.request_group_id != null && (
@@ -980,14 +986,14 @@ const StudentAllClasses = ({ navigation }) => {
           <View style={[styles.modalContent, {maxHeight: "80%"}]}>
             <View style={styles.modalHandle}/>
             <View style={styles.modalHeader}>
-              <View style={{flex: 1}}><Text style={styles.modalTitle}>Request class cancellation</Text><Text style={styles.modalSubtitle}>Your tutor must approve this request before the class is cancelled.</Text></View>
+              <View style={{flex: 1}}><Text style={styles.modalTitle}>Ask for leave</Text><Text style={styles.modalSubtitle}>The class is cancelled at once and is not charged.</Text></View>
               <TouchableOpacity style={styles.modalCloseIcon} disabled={cancellationSubmitting} onPress={() => setCancellationDialogVisible(false)}><Icon name="close" size={20} color="#64748B"/></TouchableOpacity>
             </View>
-            <View style={styles.instructionBox}><Icon name="info-outline" size={18} color="#C2410C"/><Text style={styles.instructionText}>Class starts: {String(cancellationQuote?.classStartsAt || "—").replace("T", " ")}\n{cancellationQuote?.isLate ? `Late cancellation fee: ${cancellationQuote?.currency || "PKR"} ${cancellationQuote?.cancellationFee ?? 0}` : `No cancellation fee within the ${cancellationQuote?.allowedHours ?? 24}-hour window.`}</Text></View>
-            <TextInput value={cancellationReason} onChangeText={setCancellationReason} placeholder="Why do you need to cancel? (at least 3 characters)" placeholderTextColor="#94A3B8" multiline maxLength={1000} editable={!cancellationSubmitting} style={{minHeight: 100, maxHeight: 180, textAlignVertical: "top", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 10, padding: 12, color: "#1E293B", marginTop: 12}}/>
+            <View style={styles.instructionBox}><Icon name="info-outline" size={18} color="#C2410C"/><Text style={styles.instructionText}>Class starts: {String(cancellationQuote?.classStartsAt || "—").replace("T", " ")}\n{`You are more than ${cancellationQuote?.allowedHours ?? 24} hours ahead, so there is no charge.`}</Text></View>
+            <TextInput value={cancellationReason} onChangeText={setCancellationReason} placeholder="Why do you need leave? (at least 3 characters)" placeholderTextColor="#94A3B8" multiline maxLength={1000} editable={!cancellationSubmitting} style={{minHeight: 100, maxHeight: 180, textAlignVertical: "top", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 10, padding: 12, color: "#1E293B", marginTop: 12}}/>
             <View style={{flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 14}}>
               <TouchableOpacity disabled={cancellationSubmitting} onPress={() => {setCancellationDialogVisible(false); setCancellationRequestId(null);}} style={{paddingHorizontal: 14, paddingVertical: 11}}><Text style={{color: "#64748B", fontWeight: "700"}}>Back</Text></TouchableOpacity>
-              <TouchableOpacity disabled={cancellationSubmitting} onPress={submitCancellationRequest} style={{backgroundColor: "#C2410C", borderRadius: 9, paddingHorizontal: 16, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 7}}>{cancellationSubmitting && <ActivityIndicator size="small" color="white"/>}<Text style={{color: "white", fontWeight: "800"}}>{cancellationSubmitting ? "Sending…" : "Send request"}</Text></TouchableOpacity>
+              <TouchableOpacity disabled={cancellationSubmitting} onPress={submitCancellationRequest} style={{backgroundColor: "#C2410C", borderRadius: 9, paddingHorizontal: 16, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 7}}>{cancellationSubmitting && <ActivityIndicator size="small" color="white"/>}<Text style={{color: "white", fontWeight: "800"}}>{cancellationSubmitting ? "Sending…" : "Take leave"}</Text></TouchableOpacity>
             </View>
           </View>
         </View>

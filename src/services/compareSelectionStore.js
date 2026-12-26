@@ -3,11 +3,12 @@ import {useSyncExternalStore} from "react";
 const MAX_TUTORS = 3;
 const MIN_TUTORS = 2;
 let courseId = null;
+let level = "Beginner";
 const selected = new Map();
 const listeners = new Set();
-let snapshot = {courseId, tutorIds: [], tutors: []};
+let snapshot = {courseId, level, tutorIds: [], tutors: []};
 const emit = () => {
-  snapshot = {courseId, tutorIds: [...selected.keys()], tutors: [...selected.values()]};
+  snapshot = {courseId, level, tutorIds: [...selected.keys()], tutors: [...selected.values()]};
   listeners.forEach((listener) => listener());
 };
 
@@ -28,6 +29,13 @@ export const compareSelectionStore = {
     if (courseId === next) return;
     courseId = next;
     if (selected.size) { selected.clear(); emit(); }
+  },
+  // Tutors of different levels have different fees, so a new level starts over.
+  setLevel(next) {
+    if (level === next) return;
+    level = next;
+    selected.clear();
+    emit();
   },
   contains(id) { return selected.has(Number(id)); },
   positionOf(id) { const index = [...selected.keys()].indexOf(Number(id)); return index < 0 ? null : index + 1; },

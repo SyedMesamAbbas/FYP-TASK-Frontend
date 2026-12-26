@@ -51,6 +51,9 @@ const primaryMenuItems = [
   { id: "9", title: "Academic Performance", icon: "insights", screen: "AdminAcademics", badge: null },
   { id: "10", title: "Tutor Replacement", icon: "swap-horiz", screen: "AdminTutorReplacement" },
   { id: "11", title: "Payments", icon: "payments", screen: "AdminPayments", badge: null },
+  { id: "12", title: "Announcements", icon: "campaign", screen: "AdminAnnouncements", badge: null },
+  { id: "14", title: "Attendance", icon: "event-available", screen: "AdminAttendance", badge: null },
+  { id: "13", title: "Change Password", icon: "lock-outline", screen: "ChangePassword", badge: null },
   // { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorCourses" },
 ];
 

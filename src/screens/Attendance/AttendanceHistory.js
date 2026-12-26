@@ -69,6 +69,7 @@ export const AttendanceHistoryScreen = ({ navigation, route }) => {
                   <Sub>{kindLabel(item.kind)}{item.groupName ? ` · ${item.groupName}` : ""}</Sub>
                   <View style={styles.wrap}>
                     <Badge status={item.attendanceStatus} />
+                    <Badge status={item.tutorStatus} label={`Tutor: ${item.tutorStatus}`} />
                   </View>
                   <TopicLine topics={item.topics} />
                   {item.verificationStatus === "Rejected" && item.rejectionReason ? (
@@ -143,6 +144,8 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
           <Section>Details</Section>
           <Card>
             <Sub>Attendance status: {record.attendanceStatus}</Sub>
+            <Sub>Tutor was: {record.tutorStatus}</Sub>
+            {record.adminDecided ? <Sub>Decided by Admin: {record.adminNote}</Sub> : null}
             <Sub>Verification: {record.verificationStatus}</Sub>
             {record.submittedDate ? <Sub>Submitted: {String(record.submittedDate).slice(0, 16).replace("T", " ")}</Sub> : null}
             {record.verifiedDate ? <Sub>Verified: {String(record.verifiedDate).slice(0, 16).replace("T", " ")}</Sub> : null}

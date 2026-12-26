@@ -234,6 +234,12 @@ const TutorTodayClasses = ({ navigation }) => {
 
               console.log("COMPLETE CLASS RESPONSE:", result);
 
+              // Marking the attendance is what completes the class.
+              if (result.attendance_required) {
+                navigation.navigate("IndividualAttendanceForm", { requestId: Number(requestId) });
+                return;
+              }
+
               if (!response.ok || !result.success) {
                 Alert.alert(
                   "Error",

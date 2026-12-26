@@ -1,6 +1,8 @@
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import ChangePasswordScreen from "../screens/utils/ChangePasswordScreen";
+import AnnouncementsScreen from "../screens/utils/AnnouncementsScreen";
 import StudentHome from "../screens/Student/StudentHome";
 import StudentFindTutor from "../screens/Student/StudentFindTutor";
 import StudentAllClasses from "../screens/Student/StudentAllClasses";
@@ -26,6 +28,7 @@ import ChatListScreen from "../screens/Chat/ChatListScreen";
 import ChatThreadScreen from "../screens/Chat/ChatThreadScreen";
 import { MyAttendance, AttendanceReport } from "../screens/Attendance/AttendanceViews";
 import { MakeupList, MakeupDetail } from "../screens/Attendance/MakeupScreens";
+import { IndividualMakeups } from "../screens/Attendance/IndividualMakeups";
 import { Updates } from "../screens/Attendance/Updates";
 import { GroupClasses } from "../screens/Attendance/GroupClasses";
 import { StudentAttendanceVerify } from "../screens/Attendance/StudentVerification";
@@ -38,6 +41,7 @@ import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
 import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
 import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
 import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
+import StudentRecommendations from "../screens/Student/StudentRecommendations";
 import SelectAnotherTutor from "../screens/Student/SelectAnotherTutor";
 
 const Stack = createNativeStackNavigator();
@@ -75,6 +79,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
       <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "student" }} />
       <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
+      <Stack.Screen name="IndividualMakeups" component={IndividualMakeups} />
       <Stack.Screen name="Updates" component={Updates} initialParams={{ role: "student" }} />
       <Stack.Screen name="GroupClasses" component={GroupClasses} />
       <Stack.Screen name="StudentAttendanceVerify" component={StudentAttendanceVerify} />
@@ -86,6 +91,9 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="RequestTutorReplacement" component={RequestTutorReplacement} />
       <Stack.Screen name="SelectAnotherTutor" component={SelectAnotherTutor} />
       <Stack.Screen name="StudentFavouriteTutors" component={StudentFavouriteTutors} />
+      <Stack.Screen name="StudentRecommendations" component={StudentRecommendations} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
       {/* <Stack.Screen name="AcademicDashboard" component={SelectAnotherTutor} /> */}
       
     </Stack.Navigator>

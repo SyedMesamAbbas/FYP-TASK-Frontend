@@ -50,6 +50,8 @@ const ParentChildDetail = ({ navigation, route }) => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [child, setChild] = useState(null);
+  // Hidden until we know the parent pays this child's fee.
+  const [paysFee, setPaysFee] = useState(false);
 
   // =========================================
   // EFFECTS
@@ -57,11 +59,27 @@ const ParentChildDetail = ({ navigation, route }) => {
   useEffect(() => {
     loadChild();
     fetchChildSchedule();
+    loadFeeAccess();
   }, []);
 
   // =========================================
   // DATA FETCHING FUNCTIONS
   // =========================================
+  const loadFeeAccess = async () => {
+    try {
+      const token = await AsyncStorage.getItem("token");
+      const response = await axios.get(`${BASE_URL}/Parent/my-children`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const mine = (response.data || []).find((c) => c.studentId === Number(studentId));
+      setPaysFee(!!mine?.parentPaysFee);
+    } catch (error) {
+      console.log(error.response?.data || error);
+    }
+  };
+
   const loadChild = async () => {
     try {
       const token = await AsyncStorage.getItem("token");
@@ -400,14 +418,16 @@ const ParentChildDetail = ({ navigation, route }) => {
           <Text style={styles.inactiveTab}>Tutors</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.navItem}
-          activeOpacity={0.7}
-          onPress={() => navigation.navigate("ParentChildFee", { studentId })}
-        >
-          <Icon name="payments" size={22} color="#94A3B8" />
-          <Text style={styles.inactiveTab}>Fee</Text>
-        </TouchableOpacity>
+        {paysFee && (
+          <TouchableOpacity
+            style={styles.navItem}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("ParentChildFee", { studentId })}
+          >
+            <Icon name="payments" size={22} color="#94A3B8" />
+            <Text style={styles.inactiveTab}>Fee</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );

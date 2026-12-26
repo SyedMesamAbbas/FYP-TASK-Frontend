@@ -606,6 +606,12 @@ const TutorStudentRequest = ({ navigation }) => {
           />
 
           <DetailRow
+            icon="stairs"
+            label="Level"
+            value={item.level || "Not specified"}
+          />
+
+          <DetailRow
             icon="school"
             label="Learning Mode"
             value={item.learning_mode || "N/A"}

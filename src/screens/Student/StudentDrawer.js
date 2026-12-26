@@ -16,6 +16,18 @@ import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
+    label: "Announcements",
+    icon: "campaign",
+    route: "Announcements",
+    description: "Messages from the admin",
+  },
+  {
+    label: "Change Password",
+    icon: "lock-outline",
+    route: "ChangePassword",
+    description: "Choose a new password for your account",
+  },
+  {
     label: "My Profile",
     icon: "person-outline",
     route: "StudentProfile",
@@ -92,6 +104,12 @@ const MENU_ITEMS = [
     icon: "people-outline",
     route: "StudentFriendList",
     description: "Connect and interact with peers",
+  },
+  {
+    label: "Recommendations",
+    icon: "thumb-up",
+    route: "StudentRecommendations",
+    description: "Tutors recommended by students, and requests to you",
   },
   {
     label: "Student Group",

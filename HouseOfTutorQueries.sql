@@ -3058,6 +3058,11 @@ Select * from Users
 select * from Tutor
 Select * from Student 
 select * from Course
+select * from Course_Topic where course_id=22
+Select * from Request where course_id=21
+Select * from Individual_Class_Attendance where course_id=21
+Select * from Student_Course_Fee where course_id=21
+Update Request set class_date='2026-12-27' where request_id=106
 Select * from Student_Course where student_id=1
 Update Tutor set status='Approved' where tutor_id=2
 Update Tutor set Latitude='33.5973' where tutor_id=1
@@ -3225,8 +3230,41 @@ SELECT tutor_id, teaching_mode, Status, Latitude, Longitude FROM Tutor WHERE tut
 
 
 
+Select * from Course_Topic
+INSERT INTO Course_Topic
+(course_id, topic_name, description, topic_order, status, created_date)
+VALUES
+(21, 'Professional Ethics and Responsibilities', 'Understanding ethical principles and professional responsibilities in the workplace.', 1, 'Active', GETDATE()),
 
+(21, 'Code of Ethics in Computing', 'Learning ethical guidelines and standards for computing professionals.', 2, 'Active', GETDATE()),
 
+(21, 'Intellectual Property Rights (IPR)', 'Understanding intellectual property rights and their importance in software development.', 3, 'Active', GETDATE()),
+
+(21, 'Copyright, Patents and Trademarks', 'Understanding copyright laws, patents, and trademarks in the IT industry.', 4, 'Active', GETDATE()),
+
+(21, 'Software Piracy and Plagiarism', 'Understanding software piracy, plagiarism, and their legal consequences.', 5, 'Active', GETDATE()),
+
+(21, 'Cybercrime and Cybersecurity', 'Studying cybercrime, cybersecurity threats, and methods of protection.', 6, 'Active', GETDATE()),
+
+(21, 'Privacy and Data Protection', 'Understanding user privacy, data protection, and information security.', 7, 'Active', GETDATE()),
+
+(21, 'Social and Legal Issues in Computing', 'Exploring social and legal challenges associated with modern computing.', 8, 'Active', GETDATE()),
+
+(21, 'Professional Communication Skills', 'Developing effective written, verbal, and professional communication skills.', 9, 'Active', GETDATE()),
+
+(21, 'Teamwork and Leadership', 'Understanding teamwork, collaboration, leadership, and conflict resolution.', 10, 'Active', GETDATE()),
+
+(21, 'Software Quality Assurance', 'Understanding software testing, quality standards, and quality assurance activities.', 11, 'Active', GETDATE()),
+
+(21, 'Software Development Life Cycle (SDLC)', 'Studying different phases of SDLC and their importance in software development.', 12, 'Active', GETDATE()),
+
+(21, 'Risk Management in Software Projects', 'Identifying, analyzing, and managing risks in software projects.', 13, 'Active', GETDATE()),
+
+(21, 'Project Management and Professional Responsibilities', 'Understanding project planning, management, and professional obligations.', 14, 'Active', GETDATE()),
+
+(21, 'Environmental and Social Responsibilities of IT Professionals', 'Understanding the environmental and social responsibilities of IT professionals.', 15, 'Active', GETDATE()),
+
+(21, 'Legal and Ethical Issues in Artificial Intelligence', 'Exploring legal, ethical, and social challenges associated with artificial intelligence.', 16, 'Active', GETDATE());
 
 
 

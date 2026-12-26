@@ -130,6 +130,11 @@ const TutorCourses = () => {
         <View style={styles.courseTitleContainer}>
           <Text style={styles.courseTitle}>{item.course_name}</Text>
           <Text style={styles.gradeBadge}>Grade {item.grade}</Text>
+          <Text style={styles.gradeBadge}>
+            {item.levels
+              ?.map(l => `${l.level}: Rs. ${l.hourly_rate}`)
+              .join(" · ") || "Beginner"}
+          </Text>
         </View>
         <View
           style={[

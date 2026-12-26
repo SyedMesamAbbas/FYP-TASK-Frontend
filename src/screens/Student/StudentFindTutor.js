@@ -22,9 +22,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
+import {LevelSelector} from "../../components/TeachingLevels";
+import {AskStudentButton, RecommendedByLine} from "../../components/Recommendations";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 import ExtendedRadiusBadge from "../../components/ExtendedRadiusBadge";
 import { isUrgentTutor } from "../../services/extendedRadiusApi";
+import PreviousTutorCard, {
+  splitPreviousTutors,
+  confirmAddToSchedule,
+} from "../../components/PreviousTutorCard";
 
 const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
 
@@ -51,6 +57,10 @@ const StudentFindTutor = ({ navigation, route }) => {
   useEffect(() => {
     if (courseId) compareSelectionStore.startSession(Number(courseId));
   }, [courseId]);
+
+  useEffect(() => {
+    compareSelectionStore.setLevel(level);
+  }, [level]);
 
   const recommendedTutorId = Number(params.recommendedTutorId) || null;
   const recommendedTutorName =
@@ -87,6 +97,7 @@ const StudentFindTutor = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("feedback");
+  const [level, setLevel] = useState("Beginner");
   const [urgentSearch, setUrgentSearch] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const emptyFilters = {minRating: "", minFee: "", maxFee: "", minExperience: "", qualification: "", maxDistance: "", labOnly: false};
@@ -128,7 +139,7 @@ const StudentFindTutor = ({ navigation, route }) => {
   useEffect(() => {
     fetchTutors(sortBy);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy, courseId, userLat, userLng, urgentSearch]);
+  }, [sortBy, courseId, userLat, userLng, urgentSearch, level]);
 
   const fetchTutors = async (selectedSort = "feedback") => {
     try {
@@ -179,7 +190,8 @@ const StudentFindTutor = ({ navigation, route }) => {
         `&userLng=${encodeURIComponent(longitude)}` +
         `&courseId=${encodeURIComponent(courseId)}` +
         `&sortBy=${encodeURIComponent(selectedSort)}` +
-        `&urgentSearch=${urgentSearch}`;
+        `&urgentSearch=${urgentSearch}` +
+        `&level=${level}`;
 
       console.log("SEARCH VISITING TUTORS:", url);
 
@@ -450,7 +462,7 @@ const toggleTutorSelection = (item) => {
               ...tutor,
               slots: [
                 ...tutor.slots,
-                { day: itemDay, time: itemTime },
+                { day: itemDay, time: itemTime, in_my_schedule: item?.in_my_schedule !== false },
               ],
             }
           : tutor
@@ -481,7 +493,7 @@ const toggleTutorSelection = (item) => {
 
     // ALL weekly slots selected for this tutor.
     // More slots are added by tapping other slot cards.
-    slots: [{ day: itemDay, time: itemTime }],
+    slots: [{ day: itemDay, time: itemTime, in_my_schedule: item?.in_my_schedule !== false }],
 
     is_available: item?.is_available !== false,
   };
@@ -715,6 +727,11 @@ const sendRequest = async () => {
           day: String(slot.day).trim(),
           time: String(slot.time).trim(),
         })),
+
+        // Only previous tutors offer slots outside the schedule.
+        add_to_schedule: tutor.slots.some(
+          (slot) => slot.in_my_schedule === false
+        ),
       });
     }
 
@@ -728,11 +745,14 @@ const sendRequest = async () => {
 
     // The backend obtains the saved plan from the enrollment.
 
+    if (!(await confirmAddToSchedule(selectedTutors))) return;
+
     // STEP 9: EXACT REQUEST BODY
     // Matches the new CreateRequestDto.
 
     const requestBody = {
       course_id: Number(courseId),
+      level,
 
       // Every tutor has an individual day and time
       tutor_requests: tutorRequests,
@@ -992,6 +1012,13 @@ const sendRequest = async () => {
         lab_completed: tutor?.lab_completed === true,
         previous_teachers: getPreviousTeachers(tutor),
         programming_languages: getProgrammingLanguages(tutor),
+        is_previous_tutor: tutor?.is_previous_tutor === true,
+        my_rating: tutor?.my_rating,
+        my_rated_course: tutor?.my_rated_course,
+        recommended_by: tutor?.recommended_by || [],
+        is_urgent_tutor: tutor?.is_urgent_tutor,
+        urgent_label: tutor?.urgent_label,
+        fee_multiplier: tutor?.fee_multiplier,
       };
 
       if (slots.length === 0) {
@@ -1014,6 +1041,7 @@ const sendRequest = async () => {
         availability_message: slot?.availability_message || "",
         request_type: slot?.request_type || "",
         class_date: slot?.class_date || null,
+        in_my_schedule: slot?.in_my_schedule !== false,
       }));
     });
   }, [tutorsData]);
@@ -1074,6 +1102,36 @@ const sendRequest = async () => {
         (numeric(filters.maxDistance) == null || (Number.isFinite(distance) && distance <= numeric(filters.maxDistance)));
     });
   }, [flattenedTutors, search, filters]);
+
+  const { previous: previousTutors, others: otherTutors } =
+    splitPreviousTutors(filteredTutors);
+
+  const previousTutorsSection = previousTutors.length > 0 && (
+    <View>
+      <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>
+        Your previous tutors
+      </Text>
+      {previousTutors.map((rows) => (
+        <PreviousTutorCard
+          courseName={courseName}
+          key={rows[0].tutor_id}
+          rows={rows}
+          requiredSlots={requiredSlots}
+          selectedCount={getTutorSelectedSlots(rows[0].tutor_id).length}
+          isSlotSelected={(slot) =>
+            isSlotSelected(slot.tutor_id, slot.day, slot.time)
+          }
+          onToggleSlot={toggleTutorSelection}
+          onToggleCompare={toggleCompare}
+        />
+      ))}
+      {otherTutors.length > 0 && (
+        <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>
+          Other tutors
+        </Text>
+      )}
+    </View>
+  );
 
   // =====================================================
   // RENDER PREVIOUS TEACHERS
@@ -1335,6 +1393,7 @@ const sendRequest = async () => {
                 ({getReviewCount(item)} reviews)
               </Text>
             </View>
+            <RecommendedByLine list={item?.recommended_by} courseName={courseName} />
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -1721,6 +1780,19 @@ const sendRequest = async () => {
         </View>
       )}
 
+      <AskStudentButton courseId={courseId} courseName={courseName} />
+
+      {/* TEACHING LEVEL */}
+      <LevelSelector
+        value={level}
+        onChange={next => {
+          // Slots chosen at another level are dropped.
+          if (loading || next === level) return;
+          clearSelectedTutors();
+          setLevel(next);
+        }}
+      />
+
       {/* TUTOR LIST */}
 
       {loading ? (
@@ -1735,23 +1807,26 @@ const sendRequest = async () => {
         </View>
       ) : (
         <FlatList
-          data={filteredTutors}
+          data={otherTutors}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderTutor}
           extraData={selectedTutors}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={previousTutorsSection || null}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Icon name="search-off" size={42} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>
-                No Tutors Available
-              </Text>
-              <Text style={styles.mutedText}>
-                Try changing your search or sort option.
-              </Text>
-            </View>
+            previousTutors.length > 0 ? null : (
+              <View style={styles.emptyContainer}>
+                <Icon name="search-off" size={42} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>
+                  No Tutors Available
+                </Text>
+                <Text style={styles.mutedText}>
+                  Try changing your search or sort option.
+                </Text>
+              </View>
+            )
           }
         />
       )}

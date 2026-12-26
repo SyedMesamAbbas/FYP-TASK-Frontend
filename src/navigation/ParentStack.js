@@ -1,6 +1,9 @@
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import ChangePasswordScreen from "../screens/utils/ChangePasswordScreen";
+import AnnouncementsScreen from "../screens/utils/AnnouncementsScreen";
+import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
 import Dashboard from "../screens/Parents/Dashboard";
 import ParentChildProfile from "../screens/Parents/ParentChildProfile";
 import ParentChildCourses from "../screens/Parents/ParentChildCourses";
@@ -36,6 +39,9 @@ const AuthStack = () => {
       <Stack.Screen name="ParentChildClasses" component={ParentChildClasses}/>
       <Stack.Screen name="ParentChildFee" component={ParentChildFee}/>
       <Stack.Screen name="ParentChildReplacement" component={ParentChildReplacement} />
+      <Stack.Screen name="ParentComplaints">{props => <ComplaintUserScreen {...props} role="Parent" />}</Stack.Screen>
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      <Stack.Screen name="Announcements" component={AnnouncementsScreen} initialParams={{ role: "parent" }} />
       <Stack.Screen name="MyAttendance" component={MyAttendance} />
       <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
       <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "parent" }} />

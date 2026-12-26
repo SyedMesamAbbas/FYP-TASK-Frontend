@@ -4,7 +4,7 @@ import colors from "../utils/colors";
 import { api, useLoad, niceDate, niceTime, STATUSES } from "./api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Dropdown, CheckRow, DateField,
-  STATUS_COLORS, styles,
+  STATUS_COLORS, TutorPresence, styles,
 } from "./ui";
 
 const listPath = (role, studentId) => ({
@@ -20,6 +20,12 @@ export const MakeupList = ({ navigation, route }) => {
     <Screen navigation={navigation} title="Make-Up Classes" state={state}>
       {items => (
         <>
+          {role !== "parent" ? (
+            <Card onPress={() => navigation.navigate("IndividualMakeups", { role })}>
+              <Title>One-to-one make-up classes</Title>
+              <Sub>{role === "tutor" ? "Missed individual classes and your offers." : "Times your tutor offered you."}</Sub>
+            </Card>
+          ) : null}
           {role === "tutor" ? (
             <>
               <Button title="Schedule Make-Up Class" onPress={() => navigation.navigate("MakeupCreate")} />
@@ -49,6 +55,7 @@ export const MakeupDetail = ({ navigation, route }) => {
   const { makeupClassId, role } = route.params;
   const state = useLoad(() => api(`MakeupClass/${makeupClassId}`), [makeupClassId]);
   const [marks, setMarks] = useState({});
+  const [presence, setPresence] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const run = async (path, body) => {
@@ -76,6 +83,7 @@ export const MakeupDetail = ({ navigation, route }) => {
         const required = m.students.filter(s => s.isRequired);
         const statusOf = s => marks[s.studentId] || s.attendanceStatus;
         const canMark = role === "tutor" && m.status !== "Cancelled";
+        const tutorStatus = presence || m.tutorStatus || "Present";
         return (
           <>
             <Card>
@@ -92,6 +100,8 @@ export const MakeupDetail = ({ navigation, route }) => {
             </Card>
             <Section>Topics</Section>
             <Card>{m.topics.map(t => <Sub key={t.topicId}>• {t.topicName}</Sub>)}</Card>
+            {canMark ? <TutorPresence value={tutorStatus} onChange={setPresence} /> : null}
+            {!canMark && m.status === "Completed" ? <Sub>Tutor: {m.tutorStatus}</Sub> : null}
             <Section>{role === "tutor" ? "Students" : "Attendance"}</Section>
             {required.length === 0 ? <Empty>No students are required to attend.</Empty> : null}
             {required.map(s => (
@@ -123,7 +133,7 @@ export const MakeupDetail = ({ navigation, route }) => {
                 <Button title="Save Make-Up Attendance" busy={busy}
                   disabled={required.length === 0 || required.some(s => !statusOf(s))}
                   onPress={() => run(`MakeupClass/tutor/${makeupClassId}/attendance`,
-                    { attendance: required.map(s => ({ studentId: s.studentId, status: statusOf(s) })) })} />
+                    { tutorStatus, attendance: required.map(s => ({ studentId: s.studentId, status: statusOf(s) })) })} />
                 <Sub>Attendance can be saved on or after the class date.</Sub>
               </>
             ) : null}

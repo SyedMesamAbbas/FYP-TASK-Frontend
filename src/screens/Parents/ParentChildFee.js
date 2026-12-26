@@ -32,6 +32,8 @@ import { launchImageLibrary } from "react-native-image-picker";
 import colors from "../utils/colors";
 import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
+import { GroupFeesSoFar, isGroupFee, groupFeeLine } from "../Attendance/GroupFeesSoFar";
+import { FeeClasses } from "../../components/FeeClasses";
 import {
   getChildrenFee,
   sendChildPayment,
@@ -260,8 +262,9 @@ const ParentChildFee = () => {
     return (
       <View key={read(course, ["feeId", "FeeId"])} style={styles.courseCard}>
         <Text style={styles.courseTitle}>
-          {read(course, ["course", "Course"]) || "Course"}
+          {isGroupFee(course) ? course.groupName : read(course, ["course", "Course"]) || "Course"}
         </Text>
+        {isGroupFee(course) ? <Text style={styles.courseTutor}>{groupFeeLine(course)}</Text> : null}
         <Text style={styles.courseTutor}>
           Tutor: {read(course, ["tutor", "Tutor"]) || "—"}
         </Text>
@@ -316,6 +319,7 @@ const ParentChildFee = () => {
           </View>
         ) : null}
 
+        <FeeClasses feeId={read(course, ["feeId", "FeeId"])} />
         {remaining > 0 ? (
           <AppButton
             title="Pay Fee"
@@ -333,7 +337,10 @@ const ParentChildFee = () => {
     );
   };
 
-  const renderChild = (child) => (
+  const renderChild = (child) => {
+    const fees = read(child, ["courses", "Courses"]) || [];
+    const groupFees = fees.filter(isGroupFee);
+    return (
     <View key={read(child, ["studentId", "StudentId"])} style={styles.childCard}>
       <View style={styles.childHeader}>
         <Icon name="person-circle-outline" size={22} color={PRIMARY} />
@@ -373,9 +380,12 @@ const ParentChildFee = () => {
           </Text>
         </View>
       </View>
-      {(read(child, ["courses", "Courses"]) || []).map(renderCourse)}
+      {fees.filter((fee) => !isGroupFee(fee)).map(renderCourse)}
+      {groupFees.length > 0 ? <Text style={styles.payHead}>Study group fees</Text> : null}
+      {groupFees.map(renderCourse)}
     </View>
-  );
+    );
+  };
 
   if (loading) {
     return (
@@ -438,6 +448,7 @@ const ParentChildFee = () => {
         ) : (
           children.map(renderChild)
         )}
+        <GroupFeesSoFar parent refreshing={refreshing} />
         <View style={{ height: 30 }} />
       </ScrollView>
 

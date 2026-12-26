@@ -4,7 +4,7 @@ import colors from "../utils/colors";
 import { api, useLoad, niceDate, niceTime, STATUSES } from "./api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Tabs, Stats, Dropdown,
-  StatusPicker, VerifyBadge, TopicLine, styles,
+  StatusPicker, VerifyBadge, TopicLine, styles, TutorPresence,
 } from "./ui";
 
 export const TutorGroups = ({ navigation }) => {
@@ -38,6 +38,8 @@ export const TutorGroup = ({ navigation, route }) => {
       {({ classes, students }) => (
         <>
           <Button title="Mark Attendance" onPress={() => navigation.navigate("ClassForm", { studyGroupId })} />
+          <Button title="Group fees and end group" outline
+            onPress={() => navigation.navigate("EndGroup", { studyGroupId })} />
           <View style={{ height: 10 }} />
           <Tabs options={["Classes", "Students"]} value={tab} onChange={setTab} />
           {tab === "Classes" ? (
@@ -94,6 +96,7 @@ export const ClassForm = ({ navigation, route }) => {
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [tutorStatus, setTutorStatus] = useState(existing?.tutorStatus || "Present");
 
   useEffect(() => {
     let active = true;
@@ -121,6 +124,7 @@ export const ClassForm = ({ navigation, route }) => {
     try {
       const body = {
         classDate: slot.classDate, startTime: slot.startTime, endTime: slot.endTime, remarks: remarks.trim() || null, topicIds,
+        tutorStatus,
         attendance: students.map(s => ({ studentId: s.studentId, status: marks[s.studentId], remarks: s.remarks })),
       };
       const result = existing
@@ -159,6 +163,7 @@ export const ClassForm = ({ navigation, route }) => {
             options={topics.map(t => ({ value: t.topicId, label: t.topicName,
               note: t.alreadyCovered ? "Covered in an earlier class" : null }))} />
           {topics.length === 0 ? <Sub>The admin has not added topics for this subject yet.</Sub> : null}
+          <TutorPresence value={tutorStatus} onChange={setTutorStatus} />
           <Section>Students ({students.length})</Section>
           {students.length === 0 ? <Empty>This group has no students.</Empty> : (
             <Button title="Mark all Present" outline onPress={() =>

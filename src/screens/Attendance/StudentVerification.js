@@ -119,7 +119,8 @@ export const StudentAttendanceVerify = ({ navigation, route }) => {
                     <Sub>{niceDateTime(item.classDate, item.startTime, item.endTime)}</Sub>
                     <Sub>{kindLabel(item.kind)}{item.groupName ? ` · ${item.groupName}` : ""}</Sub>
                     <View style={styles.wrap}>
-                      <Badge status={item.attendanceStatus} />
+                      <Badge status={item.attendanceStatus} label={`You: ${item.attendanceStatus}`} />
+                      <Badge status={item.tutorStatus} label={`Tutor: ${item.tutorStatus}`} />
                     </View>
                     <Sub>
                       {topicNames(item.topics)

@@ -30,6 +30,11 @@ import {
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {
+  EditLevelsModal,
+  LevelRateFields,
+  readLevels,
+} from "../../components/TeachingLevels";
+import {
   normalizeTeachingMode,
   resolveApplicableFeeRange,
   teachingModeLabel,
@@ -115,7 +120,10 @@ const TutorAddSubject = ({ navigation }) => {
 
   const [grade, setGrade] = useState("");
   const [institute, setInstitute] = useState("");
-  const [hourlyRate, setHourlyRate] = useState("");
+  const [levelValues, setLevelValues] = useState({});
+  const [levelRanges, setLevelRanges] = useState([]);
+  const [courseLevels, setCourseLevels] = useState([]);
+  const [editingCourse, setEditingCourse] = useState(null);
   const [previousTeacher, setPreviousTeacher] = useState("");
   const [studyYear, setStudyYear] = useState("");
 
@@ -272,7 +280,8 @@ const TutorAddSubject = ({ navigation }) => {
 
     setGrade("");
     setInstitute("");
-    setHourlyRate("");
+    setLevelValues({});
+    setLevelRanges([]);
 
     setPreviousTeacher("");
     setPreviousTeacherInstitute("");
@@ -332,6 +341,7 @@ const TutorAddSubject = ({ navigation }) => {
           : [];
 
         setMyCourses(courses);
+        setCourseLevels(data.course_levels ?? []);
 
         setTotalCourses(
           data.total_courses ?? courses.length
@@ -571,6 +581,7 @@ const TutorAddSubject = ({ navigation }) => {
 
       // SAVE ADMIN RATE RANGE
 
+      setLevelRanges(data.levels ?? []);
       setMinRate(resolved.min);
       setMaxRate(resolved.max);
       setRateRangeMode(teachingMode);
@@ -883,36 +894,18 @@ const TutorAddSubject = ({ navigation }) => {
     }
 
     // =====================================================
-    // HOURLY RATE
+    // LEVELS AND HOURLY RATES
     // =====================================================
 
-    const rate = Number(hourlyRate);
+    const chosen = readLevels(levelValues, levelRanges, enteredGrade);
 
-    if (!Number.isFinite(rate) || rate <= 0) {
-      Alert.alert(
-        "Invalid Hourly Rate",
-        "Please enter a valid hourly rate."
-      );
-
+    if (chosen.error) {
+      Alert.alert("Check Levels", chosen.error);
       return;
     }
 
-    // =====================================================
-    // CHECK ADMIN MINIMUM / MAXIMUM RATE
-    // =====================================================
-
-    if (rate < minRate || rate > maxRate) {
-      const rangeModeSuffix = rateRangeMode
-        ? ` for ${teachingModeLabel(rateRangeMode)} tutors`
-        : "";
-
-      Alert.alert(
-        "Invalid Hourly Rate",
-        `You can set hourly rate between Rs. ${minRate} and Rs. ${maxRate}${rangeModeSuffix}.`
-      );
-
-      return;
-    }
+    // The lowest level's rate is the subject's base rate.
+    const rate = chosen.levels[0].hourlyRate;
 
     // PREVIOUS TEACHER
 
@@ -1092,6 +1085,13 @@ const TutorAddSubject = ({ navigation }) => {
         },
       ];
 
+      chosen.levels.forEach((item, index) => {
+        formParts.push(
+          {name: `Courses[0].Levels[${index}].Level`, data: item.level},
+          {name: `Courses[0].Levels[${index}].HourlyRate`, data: String(item.hourlyRate)},
+        );
+      });
+
       if (enteredStudyYear !== null) {
         formParts.push({
           name: "Courses[0].StudyYear",
@@ -1257,6 +1257,9 @@ const TutorAddSubject = ({ navigation }) => {
   // RENDER MY COURSE CARD
   // =========================================================
 
+  const levelsOf = course =>
+    courseLevels.find(x => x.course_id === course?.course_id)?.levels;
+
   const renderMyCourseCard = (course, index) => {
     const programming =
       course.is_programming_subject ??
@@ -1341,9 +1344,23 @@ const TutorAddSubject = ({ navigation }) => {
 
         {renderDetailRow(
           "payments",
-          "Hourly Rate",
-          `Rs. ${course.hourly_rate ?? course.hourlyRate ?? 0} / hour`,
+          "Levels / Rate",
+          levelsOf(course)
+            ?.map(l => `${l.level}: Rs. ${l.hourly_rate}`)
+            .join(", ") ||
+            `Beginner: Rs. ${course.hourly_rate ?? course.hourlyRate ?? 0}`,
           "#10B981"
+        )}
+
+        {verificationStatus !== "Rejected" && (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setEditingCourse(course)}
+          >
+            <Text style={{color: PRIMARY, fontWeight: "700", paddingVertical: 6}}>
+              Edit levels
+            </Text>
+          </TouchableOpacity>
         )}
 
         {/* PREVIOUS TEACHER */}
@@ -1808,30 +1825,22 @@ const TutorAddSubject = ({ navigation }) => {
                 </View>
               </View>
 
-              {/* HOURLY RATE */}
+              {/* LEVELS AND HOURLY RATES */}
 
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>
-                  Hourly Rate (PKR) *
+                  Teaching Levels and Hourly Rate (PKR) *
                 </Text>
 
-                <View style={styles.inputWrapper}>
-                  <Icon
-                    name="payments"
-                    size={20}
-                    color="#64748B"
-                    style={styles.inputIcon}
+                {!loadingRateRange && !rateRangeError && (
+                  <LevelRateFields
+                    ranges={levelRanges}
+                    values={levelValues}
+                    onChange={setLevelValues}
+                    grade={grade}
+                    disabled={saving}
                   />
-
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="e.g. 1500"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="decimal-pad"
-                    value={hourlyRate}
-                    onChangeText={setHourlyRate}
-                  />
-                </View>
+                )}
 
                 {/* RATE RANGE LOADING */}
 
@@ -1882,24 +1891,6 @@ const TutorAddSubject = ({ navigation }) => {
                         </Text>
                       </TouchableOpacity>
                     </View>
-                  </View>
-                ) : minRate !== null && maxRate !== null ? (
-                  /* SUCCESSFULLY FETCHED RATE RANGE */
-
-                  <View style={styles.rateRangeBox}>
-                    <Icon
-                      name="info-outline"
-                      size={16}
-                      color="#64748B"
-                    />
-
-                    <Text style={styles.rateRangeText}>
-                      Allowed rate: Rs. {minRate.toLocaleString()} - Rs.{" "}
-                      {maxRate.toLocaleString()} / hour
-                      {rateRangeMode
-                        ? ` (${teachingModeLabel(rateRangeMode)})`
-                        : ""}
-                    </Text>
                   </View>
                 ) : null}
               </View>
@@ -2174,6 +2165,16 @@ const TutorAddSubject = ({ navigation }) => {
           </View>
         </View>
       </Modal>
+
+      <EditLevelsModal
+        course={editingCourse}
+        levels={levelsOf(editingCourse)}
+        onClose={() => setEditingCourse(null)}
+        onSaved={() => {
+          setEditingCourse(null);
+          fetchMyCourses();
+        }}
+      />
 
       {/* BOTTOM NAVIGATION */}
 

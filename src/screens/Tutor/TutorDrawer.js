@@ -14,6 +14,16 @@ import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
+    label: "Announcements",
+    icon: "campaign",
+    screen: "Announcements",
+  },
+  {
+    label: "Change Password",
+    icon: "lock-outline",
+    screen: "ChangePassword",
+  },
+  {
     label: "Profile",
     icon: "person-outline",
     screen: "TutorProfile",

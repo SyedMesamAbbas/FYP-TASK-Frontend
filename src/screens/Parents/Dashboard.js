@@ -198,7 +198,23 @@ const ParentChildren = ({ navigation }) => {
             </View>
           }
           ListEmptyComponent={EmptyState}
-          ListFooterComponent={<UpdatesBanner navigation={navigation} />}
+          ListFooterComponent={
+            <>
+              <UpdatesBanner navigation={navigation} />
+              {PARENT_LINKS.map(link => (
+                <TouchableOpacity
+                  key={link.screen}
+                  style={styles.linkRow}
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate(link.screen)}
+                >
+                  <Icon name={link.icon} size={20} color={colors.primary} />
+                  <Text style={styles.linkText}>{link.label}</Text>
+                  <Icon name="chevron-forward" size={18} color="#94A3B8" />
+                </TouchableOpacity>
+              ))}
+            </>
+          }
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
@@ -209,7 +225,31 @@ const ParentChildren = ({ navigation }) => {
 
 export default ParentChildren;
 
+// Screens that are not about one child
+const PARENT_LINKS = [
+  { label: "Announcements", icon: "megaphone-outline", screen: "Announcements" },
+  { label: "Complaints", icon: "alert-circle-outline", screen: "ParentComplaints" },
+  { label: "Change Password", icon: "lock-closed-outline", screen: "ChangePassword" },
+];
+
 const styles = StyleSheet.create({
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    marginTop: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+  },
+  linkText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#0F172A",
+  },
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",

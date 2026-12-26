@@ -21,7 +21,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
+import {LevelSelector} from "../../components/TeachingLevels";
+import {AskStudentButton, RecommendedByLine} from "../../components/Recommendations";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
+import PreviousTutorCard, {
+  splitPreviousTutors,
+  confirmAddToSchedule,
+} from "../../components/PreviousTutorCard";
 
 const PRIMARY_COLOR = colors?.primary || "#249688";
 
@@ -73,6 +79,7 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("feedback");
+  const [level, setLevel] = useState("Beginner");
   const [emptyMessage, setEmptyMessage] = useState("");
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [filters, setFilters] = useState({minRating: "", minFee: "", maxFee: "", minExperience: "", qualification: "", maxDistance: "", labOnly: false});
@@ -114,9 +121,13 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
   }, [courseId]);
 
   useEffect(() => {
+    compareSelectionStore.setLevel(level);
+  }, [level]);
+
+  useEffect(() => {
     fetchTutors(sortBy);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy]);
+  }, [sortBy, level]);
 
   const fetchTutors = async (selectedSort = "feedback") => {
     const myFetchId = ++fetchIdRef.current;
@@ -146,7 +157,8 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
       const url =
         `${BASE_URL}/Student/search-non-visiting-tutors` +
         `?courseId=${encodeURIComponent(courseId)}` +
-        `&sortBy=${encodeURIComponent(selectedSort)}`;
+        `&sortBy=${encodeURIComponent(selectedSort)}` +
+        `&level=${level}`;
 
       console.log("SEARCH NON-VISITING TUTORS:", url);
 
@@ -283,11 +295,10 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
 
   // Exact tutor + day + time selected (used for card highlight)
   const isSlotSelected = (item) =>
-    selectedTutors.some(
-      (t) =>
-        Number(t?.tutor_id) === Number(item?.tutor_id) &&
-        String(t?.day || "").trim() === String(item?.day || "").trim() &&
-        String(t?.time || "").trim() === String(item?.time || "").trim()
+    getTutorSelectedSlots(item?.tutor_id).some(
+      (slot) =>
+        String(slot?.day || "").trim() === String(item?.day || "").trim() &&
+        String(slot?.time || "").trim() === String(item?.time || "").trim()
     );
 
   const clearSelectedTutors = () => {
@@ -394,7 +405,7 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
                 ...t,
                 slots: [
                   ...(t.slots || []),
-                  { day: itemDay, time: itemTime },
+                  { day: itemDay, time: itemTime, in_my_schedule: item?.in_my_schedule !== false },
                 ],
               }
             : t
@@ -433,7 +444,7 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
 
       // ALL weekly slots selected for this tutor.
       // More slots are added by tapping other slot cards.
-      slots: [{ day: itemDay, time: itemTime }],
+      slots: [{ day: itemDay, time: itemTime, in_my_schedule: item?.in_my_schedule !== false }],
 
       day: itemDay,
       time: itemTime,
@@ -600,12 +611,15 @@ const sendRequest = async () => {
 
     // The backend uses the plan saved at course enrollment.
 
+    if (!(await confirmAddToSchedule(selectedTutors))) return;
+
     // =====================================
     // STEP 5: CREATE BACKEND REQUEST BODY
     // =====================================
 
     const requestBody = {
       course_id: Number(courseId),
+      level,
       tutor_requests: selectedTutors.map((tutor) => ({
         tutor_id: Number(tutor.tutor_id),
 
@@ -618,6 +632,11 @@ const sendRequest = async () => {
           day: String(slot.day).trim(),
           time: String(slot.time).trim(),
         })),
+
+        // Only previous tutors offer slots outside the schedule.
+        add_to_schedule: (tutor.slots || []).some(
+          (slot) => slot.in_my_schedule === false
+        ),
       })),
 
       learning_mode: learningMode,
@@ -873,7 +892,15 @@ const sendRequest = async () => {
           average_rating: tutor?.average_rating ?? 0,
           total_reviews: tutor?.total_reviews ?? 0,
 
+          // PREVIOUS TUTOR
+          is_previous_tutor: tutor?.is_previous_tutor === true,
+          my_rating: tutor?.my_rating,
+          my_rated_course: tutor?.my_rated_course,
+          recommended_by: tutor?.recommended_by || [],
+          distance_km: tutor?.distance_km,
+
           // SLOT
+          in_my_schedule: slot?.in_my_schedule !== false,
           day,
           time,
           is_available: true,
@@ -950,6 +977,9 @@ const sendRequest = async () => {
       (minExperience == null || experienceValue >= minExperience) &&
       (maxDistance == null || (distanceValue != null && distanceValue <= maxDistance));
   });
+
+  const { previous: previousTutors, others: otherTutors } =
+    splitPreviousTutors(filteredTutors);
 
   const compareSelectedBookingTutors = () => {
     if (selectedTutors.length < 2) {
@@ -1070,6 +1100,7 @@ const sendRequest = async () => {
               <Text style={styles.ratingVal}>{rating.toFixed(1)}</Text>
               <Text style={styles.reviewCount}>({reviews} reviews)</Text>
             </View>
+            <RecommendedByLine list={item?.recommended_by} courseName={courseName} />
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -1511,6 +1542,19 @@ const sendRequest = async () => {
         </View>
       )}
 
+      <AskStudentButton courseId={courseId} courseName={courseName} />
+
+      {/* TEACHING LEVEL */}
+      <LevelSelector
+        value={level}
+        onChange={next => {
+          // Slots chosen at another level are dropped.
+          if (loading || next === level) return;
+          clearSelectedTutors();
+          setLevel(next);
+        }}
+      />
+
       {/* TUTOR LIST */}
       {loading ? (
         <View style={styles.centerContainer}>
@@ -1519,7 +1563,7 @@ const sendRequest = async () => {
         </View>
       ) : (
         <FlatList
-          data={filteredTutors}
+          data={otherTutors}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderTutor}
           extraData={selectedTutors}
@@ -1529,7 +1573,33 @@ const sendRequest = async () => {
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
+          ListHeaderComponent={
+            previousTutors.length > 0 ? (
+              <View>
+                <Text style={{ fontSize: 14, fontWeight: "800", color: "#0F172A", marginBottom: 8 }}>
+                  Your previous tutors
+                </Text>
+                {previousTutors.map((rows) => (
+                  <PreviousTutorCard
+                    courseName={courseName}
+                    key={rows[0].tutor_id}
+                    rows={rows}
+                    requiredSlots={requiredSlots}
+                    selectedCount={getTutorSelectedSlots(rows[0].tutor_id).length}
+                    isSlotSelected={isSlotSelected}
+                    onToggleSlot={toggleTutorSelection}
+                    onToggleCompare={toggleCompare}
+                  />
+                ))}
+                {otherTutors.length > 0 && (
+                  <Text style={{ fontSize: 14, fontWeight: "800", color: "#0F172A", marginBottom: 8 }}>
+                    Other tutors
+                  </Text>
+                )}
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={previousTutors.length > 0 ? null :
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
                 <Icon name="meeting-room" size={32} color="#94A3B8" />

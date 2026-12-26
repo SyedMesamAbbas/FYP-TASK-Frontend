@@ -26,6 +26,58 @@ import {TopicListInput} from "../Attendance/TopicScreens";
 
 const PRIMARY_COLOR = colors?.primary || "#1E8E7E";
 
+// Every level has its own fee ranges. Beginner is kept in the course's own
+// columns, Medium and Advanced are sent as level ranges.
+const LEVELS = ["Beginner", "Medium", "Advanced"];
+const EXTRA_LEVELS = ["Medium", "Advanced"];
+
+const LEVEL_FIELDS = [
+  ["visitingMinRate", "Visiting Min (PKR)", "e.g. 800"],
+  ["visitingMaxRate", "Visiting Max (PKR)", "e.g. 3000"],
+  ["nonVisitingMinRate", "Non-Visiting Min (PKR)", "e.g. 500"],
+  ["nonVisitingMaxRate", "Non-Visiting Max (PKR)", "e.g. 2500"],
+];
+
+const typed = (levelRates, level, key) => (levelRates[level]?.[key] ?? "").trim();
+
+const hasAnyRate = levelRates =>
+  LEVELS.some(level => LEVEL_FIELDS.some(([key]) => typed(levelRates, level, key) !== ""));
+
+const rangeOf = (levelRates, level) =>
+  Object.fromEntries(
+    LEVEL_FIELDS.map(([key]) => {
+      const text = typed(levelRates, level, key);
+      return [key, text !== "" ? Number(text) : null];
+    }),
+  );
+
+const buildLevelRanges = levelRates =>
+  hasAnyRate(levelRates)
+    ? EXTRA_LEVELS.map(level => ({level, ...rangeOf(levelRates, level)}))
+    : [];
+
+// All twelve boxes are needed, except when nothing is typed and rates are optional.
+const validateLevelRates = (levelRates, required) => {
+  if (!required && !hasAnyRate(levelRates)) return null;
+
+  for (const level of LEVELS) {
+    for (const [key, label] of LEVEL_FIELDS) {
+      if (typed(levelRates, level, key) === "") {
+        return `${level}: enter ${label.replace(" (PKR)", "")}.`;
+      }
+    }
+    const range = rangeOf(levelRates, level);
+    const error = validateAdminFeeRanges({
+      visitingMin: range.visitingMinRate,
+      visitingMax: range.visitingMaxRate,
+      nonVisitingMin: range.nonVisitingMinRate,
+      nonVisitingMax: range.nonVisitingMaxRate,
+    });
+    if (error) return `${level}: ${error}`;
+  }
+  return null;
+};
+
 const AdminSubjectScreen = ({navigation}) => {
   // =====================================================
   // STATES
@@ -52,16 +104,14 @@ const AdminSubjectScreen = ({navigation}) => {
   // University course code ID
   const [courseCodeId, setCourseCodeId] = useState(null);
 
-  // Rates
-  const [minRate, setMinRate] = useState("");
-  const [maxRate, setMaxRate] = useState("");
+  // Fee ranges by level and teaching mode.
+  const [levelRates, setLevelRates] = useState({});
 
-  // Fee ranges by teaching mode (ported from the group's
-  // AdminSubject.dart fee dialog).
-  const [visitingMinRate, setVisitingMinRate] = useState("");
-  const [visitingMaxRate, setVisitingMaxRate] = useState("");
-  const [nonVisitingMinRate, setNonVisitingMinRate] = useState("");
-  const [nonVisitingMaxRate, setNonVisitingMaxRate] = useState("");
+  const setLevelRate = (level, key, value) =>
+    setLevelRates(current => ({
+      ...current,
+      [level]: {...current[level], [key]: value},
+    }));
 
   // Standard plan
   const [standardDurationWeeks, setStandardDurationWeeks] =
@@ -209,13 +259,7 @@ const AdminSubjectScreen = ({navigation}) => {
 
     setCourseCodeId(null);
 
-    setMinRate("");
-    setMaxRate("");
-
-    setVisitingMinRate("");
-    setVisitingMaxRate("");
-    setNonVisitingMinRate("");
-    setNonVisitingMaxRate("");
+    setLevelRates({});
 
     setStandardDurationWeeks("16");
     setStandardClassesPerWeek("1");
@@ -275,51 +319,26 @@ const AdminSubjectScreen = ({navigation}) => {
         : null,
     );
 
-    const min =
-      subject.minRate ??
-      subject.adminSetMinHourlyRate;
+    const oldMin = subject.minRate ?? subject.adminSetMinHourlyRate;
+    const oldMax = subject.maxRate ?? subject.adminSetMaxHourlyRate;
+    const text = value => (value > 0 ? String(value) : "");
 
-    const max =
-      subject.maxRate ??
-      subject.adminSetMaxHourlyRate;
-
-    setMinRate(
-      min !== null && min !== undefined
-        ? String(min)
-        : "",
-    );
-
-    setMaxRate(
-      max !== null && max !== undefined
-        ? String(max)
-        : "",
-    );
-
-    // Prefill the teaching-mode fee ranges. The current backend only
-    // returns the legacy min/max pair, so these stay empty until it
-    // starts returning visitingMinRate / nonVisitingMinRate.
-    setVisitingMinRate(
-      subject.visitingMinRate > 0
-        ? String(subject.visitingMinRate)
-        : "",
-    );
-
-    setVisitingMaxRate(
-      subject.visitingMaxRate > 0
-        ? String(subject.visitingMaxRate)
-        : "",
-    );
-
-    setNonVisitingMinRate(
-      subject.nonVisitingMinRate > 0
-        ? String(subject.nonVisitingMinRate)
-        : "",
-    );
-
-    setNonVisitingMaxRate(
-      subject.nonVisitingMaxRate > 0
-        ? String(subject.nonVisitingMaxRate)
-        : "",
+    setLevelRates(
+      Object.fromEntries([
+        [
+          "Beginner",
+          Object.fromEntries(
+            LEVEL_FIELDS.map(([key]) => [
+              key,
+              text(subject[key] > 0 ? subject[key] : key.endsWith("MinRate") ? oldMin : oldMax),
+            ]),
+          ),
+        ],
+        ...(subject.levelRanges ?? []).map(range => [
+          range.level,
+          Object.fromEntries(LEVEL_FIELDS.map(([key]) => [key, text(range[key])])),
+        ]),
+      ]),
     );
 
     setStandardDurationWeeks(
@@ -345,7 +364,7 @@ const AdminSubjectScreen = ({navigation}) => {
   // VALIDATE COMMON FORM FIELDS
   // =====================================================
 
-  const validateCommonFields = () => {
+  const validateCommonFields = ratesRequired => {
     if (!courseTitle.trim()) {
       Alert.alert("Required", "Please enter course title.");
       return false;
@@ -384,76 +403,10 @@ const AdminSubjectScreen = ({navigation}) => {
       return false;
     }
 
-    const hasMin = minRate.trim() !== "";
-    const hasMax = maxRate.trim() !== "";
+    const rateError = validateLevelRates(levelRates, ratesRequired);
 
-    if (hasMin !== hasMax) {
-      Alert.alert(
-        "Invalid Rates",
-        "Enter both minimum and maximum rates.",
-      );
-      return false;
-    }
-
-    if (hasMin && hasMax) {
-      const minimum = Number(minRate);
-      const maximum = Number(maxRate);
-
-      if (
-        !Number.isFinite(minimum) ||
-        !Number.isFinite(maximum)
-      ) {
-        Alert.alert("Error", "Please enter valid rates.");
-        return false;
-      }
-
-      if (minimum < 0 || maximum < 0) {
-        Alert.alert(
-          "Invalid Rates",
-          "Rates cannot be negative.",
-        );
-        return false;
-      }
-
-      if (minimum > maximum) {
-        Alert.alert(
-          "Invalid Rates",
-          "Minimum rate cannot be greater than maximum rate.",
-        );
-        return false;
-      }
-    }
-
-    // =====================================================
-    // VISITING / NON-VISITING FEE RANGES
-    //
-    // Same rules as the backend FeeRangeHelper.cs (ported from the
-    // group's AdminSubject.dart). The pairs are optional, but any
-    // pair that is supplied must be complete and valid, and when
-    // both pairs are supplied Visiting must be higher.
-    // =====================================================
-
-    const feeRangeError = validateAdminFeeRanges({
-      visitingMin:
-        visitingMinRate.trim() !== ""
-          ? Number(visitingMinRate)
-          : null,
-      visitingMax:
-        visitingMaxRate.trim() !== ""
-          ? Number(visitingMaxRate)
-          : null,
-      nonVisitingMin:
-        nonVisitingMinRate.trim() !== ""
-          ? Number(nonVisitingMinRate)
-          : null,
-      nonVisitingMax:
-        nonVisitingMaxRate.trim() !== ""
-          ? Number(nonVisitingMaxRate)
-          : null,
-    });
-
-    if (feeRangeError) {
-      Alert.alert("Invalid Fee Ranges", feeRangeError);
+    if (rateError) {
+      Alert.alert("Invalid Fee Ranges", rateError);
       return false;
     }
 
@@ -490,32 +443,16 @@ const AdminSubjectScreen = ({navigation}) => {
   // =====================================================
 
   const handleAddSubject = async () => {
-    if (!validateCommonFields()) return;
+    const existingCourse = subjects.find(item =>
+      String(item.courseTitle ?? item.name ?? "").trim().toLowerCase() ===
+      courseTitle.trim().toLowerCase(),
+    );
 
+    if (!validateCommonFields(!existingCourse)) return;
     if (!validateUniversityFields()) return;
 
     const duration = Number(standardDurationWeeks);
     const classes = Number(standardClassesPerWeek);
-
-    // Determine whether the common course already exists.
-    const existingCourse = subjects.find(item =>
-      String(
-        item.courseTitle ?? item.name ?? "",
-      ).trim().toLowerCase() ===
-      courseTitle.trim().toLowerCase(),
-    );
-
-    const hasMin = minRate.trim() !== "";
-    const hasMax = maxRate.trim() !== "";
-
-    // Backend requires rates for a new common course.
-    if (!existingCourse && (!hasMin || !hasMax)) {
-      Alert.alert(
-        "Required Rates",
-        "Minimum and maximum rates are required for a new course.",
-      );
-      return;
-    }
 
     const requestBody = {
       courseTitle: courseTitle.trim(),
@@ -528,29 +465,11 @@ const AdminSubjectScreen = ({navigation}) => {
 
       description: description.trim() || null,
 
-      minRate: hasMin ? Number(minRate) : null,
 
-      maxRate: hasMax ? Number(maxRate) : null,
+      // Beginner range
+      ...rangeOf(levelRates, "Beginner"),
 
-      visitingMinRate:
-        visitingMinRate.trim() !== ""
-          ? Number(visitingMinRate)
-          : null,
-
-      visitingMaxRate:
-        visitingMaxRate.trim() !== ""
-          ? Number(visitingMaxRate)
-          : null,
-
-      nonVisitingMinRate:
-        nonVisitingMinRate.trim() !== ""
-          ? Number(nonVisitingMinRate)
-          : null,
-
-      nonVisitingMaxRate:
-        nonVisitingMaxRate.trim() !== ""
-          ? Number(nonVisitingMaxRate)
-          : null,
+      levelRanges: buildLevelRanges(levelRates),
 
       standardDurationWeeks: duration,
 
@@ -631,24 +550,12 @@ const AdminSubjectScreen = ({navigation}) => {
       return;
     }
 
-    if (!validateCommonFields()) return;
+    if (!validateCommonFields(true)) return;
 
     const courseId = getCourseId(editingSubject);
 
     if (!courseId) {
       Alert.alert("Error", "Course ID not found.");
-      return;
-    }
-
-    const hasMin = minRate.trim() !== "";
-    const hasMax = maxRate.trim() !== "";
-
-    // Backend requires both rates or neither.
-    if (hasMin !== hasMax) {
-      Alert.alert(
-        "Invalid Rates",
-        "Enter both minimum and maximum rates, or leave both empty.",
-      );
       return;
     }
 
@@ -688,29 +595,11 @@ const AdminSubjectScreen = ({navigation}) => {
         .map(name => ({topicName: name.trim()}))
         .filter(topic => topic.topicName),
 
-      minRate: hasMin ? Number(minRate) : null,
 
-      maxRate: hasMax ? Number(maxRate) : null,
+      // Beginner range
+      ...rangeOf(levelRates, "Beginner"),
 
-      visitingMinRate:
-        visitingMinRate.trim() !== ""
-          ? Number(visitingMinRate)
-          : null,
-
-      visitingMaxRate:
-        visitingMaxRate.trim() !== ""
-          ? Number(visitingMaxRate)
-          : null,
-
-      nonVisitingMinRate:
-        nonVisitingMinRate.trim() !== ""
-          ? Number(nonVisitingMinRate)
-          : null,
-
-      nonVisitingMaxRate:
-        nonVisitingMaxRate.trim() !== ""
-          ? Number(nonVisitingMaxRate)
-          : null,
+      levelRanges: buildLevelRanges(levelRates),
     };
 
     // Add course code fields only if the user is updating them.
@@ -942,13 +831,19 @@ const AdminSubjectScreen = ({navigation}) => {
       item.name ??
       "Unknown Subject";
 
-    const itemMinRate =
-      item.minRate ??
-      item.adminSetMinHourlyRate;
+    const levelRows = LEVELS.map(level => {
+      const range = level === "Beginner"
+        ? item
+        : (item.levelRanges ?? []).find(r => r.level === level);
+      const show = (min, max) =>
+        min > 0 && max > 0 ? `${formatRate(min)} - ${Number(max).toLocaleString()}` : "Not set";
 
-    const itemMaxRate =
-      item.maxRate ??
-      item.adminSetMaxHourlyRate;
+      return {
+        level,
+        visiting: show(range?.visitingMinRate, range?.visitingMaxRate),
+        nonVisiting: show(range?.nonVisitingMinRate, range?.nonVisitingMaxRate),
+      };
+    });
 
     const duration = item.standardDurationWeeks;
 
@@ -1161,43 +1056,19 @@ const AdminSubjectScreen = ({navigation}) => {
 
         <View style={styles.cardDivider} />
 
-        <View style={styles.ratesContainer}>
-          <View style={[styles.rateBadge, styles.minRateBadge]}>
-            <View style={styles.rateHeader}>
-              <Icon
-                name="trending-down"
-                size={14}
-                color="#059669"
-              />
-
-              <Text style={styles.rateLabel}>
-                Min Rate
-              </Text>
-            </View>
-
-            <Text style={styles.rateValueMin}>
-              {formatRate(itemMinRate)}
-            </Text>
-          </View>
-
-          <View style={[styles.rateBadge, styles.maxRateBadge]}>
-            <View style={styles.rateHeader}>
-              <Icon
-                name="trending-up"
-                size={14}
-                color={PRIMARY_COLOR}
-              />
-
-              <Text style={styles.rateLabel}>
-                Max Rate
-              </Text>
-            </View>
-
-            <Text style={styles.rateValueMax}>
-              {formatRate(itemMaxRate)}
-            </Text>
-          </View>
+        <View style={styles.rateRow}>
+          <Text style={[styles.rateLevel, styles.rateHead]}>Level</Text>
+          <Text style={[styles.rateCell, styles.rateHead]}>Visiting</Text>
+          <Text style={[styles.rateCell, styles.rateHead]}>Non-Visiting</Text>
         </View>
+
+        {levelRows.map(row => (
+          <View key={row.level} style={styles.rateRow}>
+            <Text style={styles.rateLevel}>{row.level}</Text>
+            <Text style={styles.rateCell}>{row.visiting}</Text>
+            <Text style={styles.rateCell}>{row.nonVisiting}</Text>
+          </View>
+        ))}
       </View>
     );
   };
@@ -1720,186 +1591,51 @@ const AdminSubjectScreen = ({navigation}) => {
                   </View>
 
                   <Text style={styles.rateSectionSubtitle}>
-                    {isEditMode
-                      ? "Optional. Leave both empty to keep existing rates unchanged."
-                      : "Required for a new common course. Existing courses can leave both empty."}
+                    Enter every level. Visiting must be higher than Non-Visiting.
                   </Text>
 
-                  <View style={styles.ratesInputRow}>
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Min Rate (PKR)
-                      </Text>
+                  {LEVELS.map(level => (
+                    <View key={level}>
+                      <Text style={styles.levelTitle}>{level}</Text>
 
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-downward"
-                          size={18}
-                          color="#059669"
-                          style={styles.inputIcon}
-                        />
+                      {[LEVEL_FIELDS.slice(0, 2), LEVEL_FIELDS.slice(2)].map(
+                        (pair, index) => (
+                          <View key={index} style={styles.ratesInputRow}>
+                            {pair.map(([key, label, example]) => (
+                              <View
+                                key={key}
+                                style={[styles.inputGroup, {flex: 1}]}>
+                                <Text style={styles.fieldLabel}>{label}</Text>
 
-                        <TextInput
-                          placeholder="e.g. 500"
-                          placeholderTextColor="#94A3B8"
-                          value={minRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setMinRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
+                                <View style={styles.inputWrapper}>
+                                  <Icon
+                                    name={key.endsWith("MinRate") ? "arrow-downward" : "arrow-upward"}
+                                    size={18}
+                                    color={key.endsWith("MinRate") ? "#059669" : PRIMARY_COLOR}
+                                    style={styles.inputIcon}
+                                  />
+
+                                  <TextInput
+                                    placeholder={example}
+                                    placeholderTextColor="#94A3B8"
+                                    value={levelRates[level]?.[key] ?? ""}
+                                    onChangeText={text =>
+                                      handleRateChange(text, value =>
+                                        setLevelRate(level, key, value),
+                                      )
+                                    }
+                                    style={styles.input}
+                                    editable={!saving}
+                                    keyboardType="decimal-pad"
+                                  />
+                                </View>
+                              </View>
+                            ))}
+                          </View>
+                        ),
+                      )}
                     </View>
-
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Max Rate (PKR)
-                      </Text>
-
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-upward"
-                          size={18}
-                          color={PRIMARY_COLOR}
-                          style={styles.inputIcon}
-                        />
-
-                        <TextInput
-                          placeholder="e.g. 2500"
-                          placeholderTextColor="#94A3B8"
-                          value={maxRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setMaxRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* FEE RANGES BY TEACHING MODE (ported from the
-                      group's AdminSubject.dart fee dialog) */}
-
-                  <Text style={styles.rateSectionSubtitle}>
-                    Optional. When both pairs are supplied, Visiting
-                    must be higher than Non-Visiting.
-                  </Text>
-
-                  <View style={styles.ratesInputRow}>
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Visiting Min (PKR)
-                      </Text>
-
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-downward"
-                          size={18}
-                          color="#059669"
-                          style={styles.inputIcon}
-                        />
-
-                        <TextInput
-                          placeholder="e.g. 800"
-                          placeholderTextColor="#94A3B8"
-                          value={visitingMinRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setVisitingMinRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Visiting Max (PKR)
-                      </Text>
-
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-upward"
-                          size={18}
-                          color={PRIMARY_COLOR}
-                          style={styles.inputIcon}
-                        />
-
-                        <TextInput
-                          placeholder="e.g. 3000"
-                          placeholderTextColor="#94A3B8"
-                          value={visitingMaxRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setVisitingMaxRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.ratesInputRow}>
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Non-Visiting Min (PKR)
-                      </Text>
-
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-downward"
-                          size={18}
-                          color="#059669"
-                          style={styles.inputIcon}
-                        />
-
-                        <TextInput
-                          placeholder="e.g. 500"
-                          placeholderTextColor="#94A3B8"
-                          value={nonVisitingMinRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setNonVisitingMinRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-
-                    <View style={[styles.inputGroup, {flex: 1}]}>
-                      <Text style={styles.fieldLabel}>
-                        Non-Visiting Max (PKR)
-                      </Text>
-
-                      <View style={styles.inputWrapper}>
-                        <Icon
-                          name="arrow-upward"
-                          size={18}
-                          color={PRIMARY_COLOR}
-                          style={styles.inputIcon}
-                        />
-
-                        <TextInput
-                          placeholder="e.g. 2500"
-                          placeholderTextColor="#94A3B8"
-                          value={nonVisitingMaxRate}
-                          onChangeText={text =>
-                            handleRateChange(text, setNonVisitingMaxRate)
-                          }
-                          style={styles.input}
-                          editable={!saving}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-                  </View>
+                  ))}
                 </View>
 
                 {/* TOPICS (Course Topic feature) */}
@@ -1921,8 +1657,8 @@ const AdminSubjectScreen = ({navigation}) => {
 
                   <Text style={styles.infoBoxText}>
                     {isEditMode
-                      ? "When updating a subject, leaving both rates empty keeps the existing rates unchanged. University details are updated using the selected CourseCodeId."
-                      : "For a new common course, both minimum and maximum rates are required. If the course already exists, its standard plan and university course code will be updated according to the backend."}
+                      ? "All level rates are required. University details are updated using the selected CourseCodeId."
+                      : "All level rates are required for a new subject. If the subject already exists, you may leave them empty and only add the university course code."}
                   </Text>
                 </View>
 
@@ -2377,54 +2113,11 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
 
-  ratesContainer: {
-    flexDirection: "row",
-    gap: 10,
-  },
-
-  rateBadge: {
-    flex: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderWidth: 1,
-  },
-
-  minRateBadge: {
-    backgroundColor: "#ECFDF5",
-    borderColor: "#A7F3D0",
-  },
-
-  maxRateBadge: {
-    backgroundColor: "#E8F4F1",
-    borderColor: "#B7DDD4",
-  },
-
-  rateHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginBottom: 3,
-  },
-
-  rateLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#64748B",
-    textTransform: "uppercase",
-  },
-
-  rateValueMin: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#047857",
-  },
-
-  rateValueMax: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: PRIMARY_COLOR,
-  },
+  rateRow: {flexDirection: "row", paddingVertical: 5, gap: 8},
+  rateLevel: {width: 78, fontSize: 12, fontWeight: "700", color: "#1E293B"},
+  rateCell: {flex: 1, fontSize: 12, color: "#334155"},
+  rateHead: {color: "#64748B", fontWeight: "700"},
+  levelTitle: {fontSize: 14, fontWeight: "800", color: "#1E293B", marginTop: 10},
 
   fabButton: {
     position: "absolute",

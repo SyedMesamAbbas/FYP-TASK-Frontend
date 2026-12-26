@@ -63,7 +63,7 @@ const ComplaintUserScreen = ({ navigation, role }) => {
   const [otherReason, setOtherReason] = useState("");
   const [description, setDescription] = useState("");
 
-  const otherRole = role === "Student" ? "Tutor" : "Student";
+  const otherRole = role === "Tutor" ? "Student" : "Tutor";
   const accent = colors?.primary || "#4F46E5";
   const selectedPerson = useMemo(
     () => people.find(person => String(person.user_id) === selectedPersonId),
@@ -236,7 +236,7 @@ const ComplaintUserScreen = ({ navigation, role }) => {
           <View style={styles.introIcon}><Icon name="support-agent" size={28} color={accent} /></View>
           <View style={styles.introCopy}>
             <Text style={styles.introTitle}>Need Admin support?</Text>
-            <Text style={styles.introText}>Submit a complaint about a {otherRole.toLowerCase()} you have studied or worked with. Admin will review it; submitting does not automatically penalize anyone.</Text>
+            <Text style={styles.introText}>Submit a complaint about a {otherRole.toLowerCase()} {role === "Parent" ? "who has taught your child" : "you have studied or worked with"}. Admin will review it; submitting does not automatically penalize anyone.</Text>
           </View>
         </View>
 

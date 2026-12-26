@@ -15,6 +15,7 @@ const roleFor = navigation => {
 };
 
 const typeInfo = {
+  TutorRecommendation: ["Recommendation", "thumb-up"],
   NewTutorRequest: ["Tutor request", "school"],
   RequestAccepted: ["Request", "check-circle-outline"],
   RequestRejected: ["Request", "highlight-off"],

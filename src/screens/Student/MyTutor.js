@@ -19,6 +19,7 @@ import {
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
+import {RecommendModal} from "../../components/Recommendations";
 
 const MyTutor = ({ navigation }) => {
   const [tutors, setTutors] = useState([]);
@@ -31,6 +32,7 @@ const MyTutor = ({ navigation }) => {
   const [comment, setComment] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [recommending, setRecommending] = useState(null);
 
   // ---- Grade state ----
   const [gradeVisible, setGradeVisible] = useState(false);
@@ -251,6 +253,15 @@ const MyTutor = ({ navigation }) => {
             </TouchableOpacity>
           )}
 
+          <TouchableOpacity
+            style={[styles.btn, styles.gradeBtn]}
+            onPress={() => setRecommending(item)}
+            activeOpacity={0.8}
+          >
+            <MaterialIcons name="thumb-up" size={18} color="#4F46E5" />
+            <Text style={styles.gradeBtnText}>Recommend</Text>
+          </TouchableOpacity>
+
           {/* Feedback Section */}
           {item.isCompleted && (
             <>
@@ -331,6 +342,8 @@ const MyTutor = ({ navigation }) => {
           )}
         />
       )}
+
+      <RecommendModal tutor={recommending} onClose={() => setRecommending(null)} />
 
       {/* Feedback Modal */}
       <Modal visible={feedbackVisible} transparent animationType="fade">

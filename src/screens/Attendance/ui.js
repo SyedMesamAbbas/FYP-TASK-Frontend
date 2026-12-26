@@ -105,6 +105,15 @@ export const StatusPicker = ({ value, onChange, statuses }) => (
   </View>
 );
 
+// The tutor's own attendance, marked together with the students'.
+export const TutorPresence = ({ value, onChange }) => (
+  <View style={styles.field}>
+    <Text style={styles.fieldLabel}>My attendance (tutor)</Text>
+    <StatusPicker value={value} onChange={onChange} statuses={["Present", "Absent"]} />
+    {value === "Absent" ? <Text style={styles.sub}>Nobody is charged for a class you did not hold.</Text> : null}
+  </View>
+);
+
 // "Topics covered: A, B" line that tolerates an empty list.
 export const TopicLine = ({ topics, empty = "No topics recorded." }) => (
   <Text style={styles.sub}>

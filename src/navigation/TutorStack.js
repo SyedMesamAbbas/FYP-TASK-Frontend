@@ -1,6 +1,9 @@
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import ChangePasswordScreen from "../screens/utils/ChangePasswordScreen";
+import AnnouncementsScreen from "../screens/utils/AnnouncementsScreen";
+import { EndGroup } from "../screens/Attendance/EndGroup";
 import TutorHome from "../screens/Tutor/TutorHome";
 import TutorDrawer from "../screens/Tutor/TutorDrawer"
 import TutorStudentRequest from "../screens/Tutor/TutorStudentRequest";
@@ -31,6 +34,7 @@ import {
 import { AttendanceHistoryScreen, AttendanceRecordDetail } from "../screens/Attendance/AttendanceHistory";
 import { AttendanceReport } from "../screens/Attendance/AttendanceViews";
 import { MakeupList, MakeupDetail, MakeupCreate } from "../screens/Attendance/MakeupScreens";
+import { IndividualMakeups } from "../screens/Attendance/IndividualMakeups";
 import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen";
 
 
@@ -80,10 +84,14 @@ const TutorStack = () => {
         <Stack.Screen name="TutorAttendanceHistory" component={AttendanceHistoryScreen} initialParams={{ role: "tutor" }} />
         <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
         <Stack.Screen name="TutorGroup" component={TutorGroup} />
+        <Stack.Screen name="EndGroup" component={EndGroup} />
+        <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
         <Stack.Screen name="ClassForm" component={ClassForm} />
         <Stack.Screen name="AttendanceReport" component={AttendanceReport} />
         <Stack.Screen name="MakeupList" component={MakeupList} initialParams={{ role: "tutor" }} />
         <Stack.Screen name="MakeupDetail" component={MakeupDetail} />
+        <Stack.Screen name="IndividualMakeups" component={IndividualMakeups} />
         <Stack.Screen name="MakeupCreate" component={MakeupCreate} />
       <Stack.Screen name="TutorAssessments" component={TutorAssessments} />
       <Stack.Screen name="TutorExams" component={TutorAssessments} initialParams={{ examsOnly: true }} />

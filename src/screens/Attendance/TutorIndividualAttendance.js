@@ -7,7 +7,7 @@ import {
 } from "./api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Tabs, VerifyBadge,
-  StatusPicker, styles,
+  StatusPicker, TutorPresence, styles,
 } from "./ui";
 
 // ---------------------------------------------------------------------------
@@ -33,6 +33,10 @@ export const TutorAttendanceHome = ({ navigation }) => {
               {info?.teachingMode ? `${info.teachingMode} tutor · ` : ""}
               one student per class, Visiting or Non-Visiting.
             </Sub>
+          </Card>
+          <Card onPress={() => navigation.navigate("IndividualMakeups", { role: "tutor" })}>
+            <Title>One-to-one make-up classes</Title>
+            <Sub>Offer a new time for classes that you or the student missed.</Sub>
           </Card>
           <Card onPress={() => navigation.navigate("TutorAttendanceHistory")}>
             <Title>Attendance history</Title>
@@ -112,6 +116,7 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
   const [status, setStatus] = useState("Present");
+  const [tutorStatus, setTutorStatus] = useState("Present");
   const [remarks, setRemarks] = useState("");
   const [topicIds, setTopicIds] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -123,6 +128,7 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
         if (!active) return;
         setForm(data);
         setStatus(data.existing?.attendanceStatus || "Present");
+        setTutorStatus(data.existing?.tutorStatus || "Present");
         setRemarks(data.existing?.remarks || "");
         setTopicIds(data.existing?.topicIds || []);
       })
@@ -143,6 +149,7 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
     try {
       const result = await saveIndividualAttendance(requestId, {
         status,
+        tutorStatus,
         remarks: remarks.trim() || null,
         topicIds,
       });
@@ -183,7 +190,17 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
             </Card>
           ) : null}
 
-          <Section>Attendance</Section>
+          {form.existing?.adminDecided ? (
+            <Card>
+              <Title>Decided by Admin</Title>
+              <Sub>{form.existing.adminNote}</Sub>
+              <Sub>This record can no longer be changed.</Sub>
+            </Card>
+          ) : null}
+
+          <TutorPresence value={tutorStatus} onChange={setTutorStatus} />
+
+          <Section>Student attendance</Section>
           <StatusPicker value={status} onChange={setStatus} statuses={STATUSES} />
 
           <Section>Topics covered ({topicIds.length} selected)</Section>
@@ -221,7 +238,7 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
             title={form.existing ? "Update attendance" : "Save attendance"}
             onPress={save}
             busy={saving}
-            disabled={topicIds.length === 0}
+            disabled={topicIds.length === 0 || !!form.existing?.adminDecided}
           />
           <Sub>The record is submitted for the student's verification (status: Pending).</Sub>
         </>

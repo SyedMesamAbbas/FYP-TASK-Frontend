@@ -554,6 +554,17 @@ const AdminTutorPendingCourses = () => {
           />
 
           <InfoRow
+            icon="stairs"
+            color="#0D9488"
+            label="Levels"
+            value={
+              item?.levels
+                ?.map(l => `${l.level} (Rs. ${l.hourly_rate})`)
+                .join(", ") || "Beginner"
+            }
+          />
+
+          <InfoRow
             icon="account-balance"
             color="#0891B2"
             label="Institute"
