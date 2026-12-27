@@ -4,7 +4,7 @@ import { Alert, View } from "react-native";
 import { Screen, Card, Title, Sub, Section, Empty, Button, Input, CheckRow, Dropdown, DateField } from "../Attendance/ui";
 import { useLoad, toDate } from "../Attendance/api";
 import { StatusBadge, FormModal } from "./AssessmentUi";
-import { api, ASSESSMENT_TYPES, confirm, day, dayTime, download, num, percent, runAction } from "./academicApi";
+import { api, ASSESSMENT_TYPES, confirm, day, dayTime, download, isAllowedFile, num, percent, runAction } from "./academicApi";
 
 const toEntry = s => ({
   marks: s.marks == null ? "" : String(s.marks),
@@ -125,6 +125,14 @@ export default function TutorAssessmentDetail({ navigation, route }) {
     }
   };
 
+  const view = f => {
+    if (!isAllowedFile(f.originalName)) {
+      return Alert.alert("Preview not available",
+        "This file format can't be previewed. Only PDF, JPG, JPEG and PNG can be viewed. You can still download it.");
+    }
+    navigation.navigate("FilePreview", { fileId: f.fileId, name: f.originalName });
+  };
+
   const renderStudent = (a, s) => {
     const e = entries[s.studentId] || toEntry(s);
     const open = a.status !== "Draft" && !s.published && s.enrolled;
@@ -135,8 +143,11 @@ export default function TutorAssessmentDetail({ navigation, route }) {
         {a.retakeOfAssessmentId != null ? <Sub>Original marks: {num(s.originalMarks)}</Sub> : null}
         {s.submissionStatus ? <StatusBadge label={s.submissionStatus} /> : null}
         {s.files.map(f => (
-          <Button key={f.fileId} outline title={`Download ${f.originalName}${f.isCurrent ? "" : " (replaced)"}`}
-            onPress={() => download(`academics/files/${f.fileId}`, f.originalName)} />
+          <View key={f.fileId}>
+            <Button title={`View ${f.originalName}${f.isCurrent ? "" : " (replaced)"}`} onPress={() => view(f)} />
+            <Button outline title={`Download ${f.originalName}${f.isCurrent ? "" : " (replaced)"}`}
+              onPress={() => download(`academics/files/${f.fileId}`, f.originalName)} />
+          </View>
         ))}
         {open ? (
           <View>

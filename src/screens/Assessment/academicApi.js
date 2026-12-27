@@ -43,6 +43,10 @@ export const runAction = async (action) => {
   }
 };
 
+// The only formats an assignment may be uploaded in, and previewed.
+export const isAllowedFile = name => /\.(pdf|jpe?g|png)$/i.test(String(name));
+export const isPdf = name => /\.pdf$/i.test(String(name));
+
 const localPath = uri => decodeURIComponent(uri.replace("file://", ""));
 
 // Lets the student choose files. Returns [] when the picker is cancelled.
@@ -51,9 +55,13 @@ export const pickFiles = async () => {
     const picked = await pick({
       allowMultiSelection: true,
       allowVirtualFiles: false,
-      type: [types.pdf, types.doc, types.docx, types.ppt, types.pptx, types.xls,
-        types.xlsx, types.plainText, types.zip, types.images],
+      type: [types.pdf, types.images],
     });
+    const refused = picked.find(f => !isAllowedFile(f.name));
+    if (refused) {
+      Alert.alert("Files", `${refused.name || "This file"}: only PDF, JPG, JPEG and PNG files are allowed.`);
+      return [];
+    }
     if (picked.length > 5 || picked.some(f => (f.size || 0) > 10 * 1024 * 1024)) {
       Alert.alert("Files", "Choose up to 5 files of 10 MB or less each.");
       return [];
@@ -101,19 +109,35 @@ export const submitAssignment = async (assessmentId, files) => {
   return data;
 };
 
+// Fetches a file from the API into the app's own cache.
+const fetchToCache = async (path, target) => {
+  const token = await AsyncStorage.getItem("token");
+  const response = await ReactNativeBlobUtil.config({ path: target })
+    .fetch("GET", `${BASE_URL}/${path}`, { Authorization: `Bearer ${token}` });
+  const status = response.info().status;
+  if (status !== 200) {
+    await ReactNativeBlobUtil.fs.unlink(target).catch(() => {});
+    throw new Error(status === 404 ? "File not found." : `Download failed (${status}).`);
+  }
+  return response;
+};
+
+// A temporary copy for the in-app viewer; nothing is saved to Downloads.
+export const fetchPreview = async (path, fileName) => {
+  const extension = String(fileName).split(".").pop().toLowerCase();
+  const target = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/preview_${Date.now()}.${extension}`;
+  await fetchToCache(path, target);
+  return target;
+};
+
+export const removePreview = target => ReactNativeBlobUtil.fs.unlink(target).catch(() => {});
+
 // Downloads a PDF report or a submitted file (Android: Downloads folder).
 export const download = async (path, fileName) => {
   try {
-    const token = await AsyncStorage.getItem("token");
     const safe = String(fileName).replace(/[\\/:*?"<>|]/g, "_");
     const target = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${safe}`;
-    const response = await ReactNativeBlobUtil.config({ path: target })
-      .fetch("GET", `${BASE_URL}/${path}`, { Authorization: `Bearer ${token}` });
-    const status = response.info().status;
-    if (status !== 200) {
-      await ReactNativeBlobUtil.fs.unlink(target).catch(() => {});
-      throw new Error(status === 404 ? "File not found." : `Download failed (${status}).`);
-    }
+    const response = await fetchToCache(path, target);
     if (Platform.OS === "ios") {
       ReactNativeBlobUtil.ios.openDocument(target);
       return;

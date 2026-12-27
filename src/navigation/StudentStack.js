@@ -94,7 +94,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentRecommendations" component={StudentRecommendations} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
-      {/* <Stack.Screen name="AcademicDashboard" component={SelectAnotherTutor} /> */}
+      <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
       
     </Stack.Navigator>
   );

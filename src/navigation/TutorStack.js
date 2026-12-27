@@ -41,6 +41,7 @@ import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen"
 import TutorAssessments from "../screens/Assessment/TutorAssessments";
 import TutorAssessmentForm from "../screens/Assessment/TutorAssessmentForm";
 import TutorAssessmentDetail from "../screens/Assessment/TutorAssessmentDetail";
+import FilePreview from "../screens/Assessment/FilePreview";
 import TutorProgress from "../screens/Assessment/TutorProgress";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
 
@@ -97,6 +98,7 @@ const TutorStack = () => {
       <Stack.Screen name="TutorExams" component={TutorAssessments} initialParams={{ examsOnly: true }} />
       <Stack.Screen name="TutorAssessmentForm" component={TutorAssessmentForm} />
       <Stack.Screen name="TutorAssessmentDetail" component={TutorAssessmentDetail} />
+      <Stack.Screen name="FilePreview" component={FilePreview} />
       <Stack.Screen name="TutorProgress" component={TutorProgress} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
     </Stack.Navigator>

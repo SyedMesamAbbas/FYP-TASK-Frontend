@@ -3051,7 +3051,7 @@ GO
 
 
 
-
+Select * from Student_Favourite_Tutor
 Use HouseofTutorDb
 Select * from Student where Father_Cnic='3740541728388'
 Select * from Users where user_id=22
