@@ -3065,9 +3065,14 @@ select * from Course_Topic where course_id=22
 select * from Request where student_id=1 and course_id=21
 select * from Request where course_id=5 and student_id=8
 Select * from Course
-select * from Tutor_Course where tutor_id=1
+select * from Tutor_Course where tutor_id=1 and course_id=14
+update Tutor_Course set is_completed=0 where tutor_id=1 and course_id=14
+update Tutor_Course set completed_date=null where tutor_id=1 and course_id=14
 select * from Tutor_Course where course_id=22
 Select * from Tutor_Course_Evidence where course_id=22
+Select * from Notification where action_id=21
+Select * from Payment where fee_id=21
+Select * from Student_Course_Fee where tutor_id=1 and course_id=14
 Select * from Request where course_id in (21,22)
 Select * from Student_Schedule where student_id=1
 Select * from Request_Slot
@@ -3176,6 +3181,9 @@ Delete from Course_Leave_Settlement where student_id=16
 Delete from Course_Leave_Settlement where tutor_id=5
 Delete from Tutor_Course where course_id=14 and tutor_id=14
 Delete from Tutor_Course_Evidence where course_id=14 and tutor_id=14
+Delete from Student_Course_Fee where fee_id=21
+Delete from Payment where fee_id=21
+Delete from Notification where action_id=21
 
 Update Request set Time='10:10 PM - 11:10 PM' where request_id=5
 Update Request set class_date='2026-12-16' where request_id=5

@@ -13,12 +13,20 @@ const listPath = (role, studentId) => ({
   parent: `MakeupClass/parent/children/${studentId}`,
 })[role];
 
+// Group make-ups are for Non-Visiting tutors only; a Visiting tutor gets the one-to-one ones.
+const loadMakeups = async (role, studentId) => {
+  if (role === "tutor" && !(await api("Attendance/tutor/eligibility")).canMarkGroupAttendance) {
+    return { groups: false, items: [] };
+  }
+  return { groups: true, items: await api(listPath(role, studentId)) };
+};
+
 export const MakeupList = ({ navigation, route }) => {
   const { role, studentId } = route.params;
-  const state = useLoad(() => api(listPath(role, studentId)), [role, studentId]);
+  const state = useLoad(() => loadMakeups(role, studentId), [role, studentId]);
   return (
     <Screen navigation={navigation} title="Make-Up Classes" state={state}>
-      {items => (
+      {({ groups, items }) => (
         <>
           {role !== "parent" ? (
             <Card onPress={() => navigation.navigate("IndividualMakeups", { role })}>
@@ -26,13 +34,13 @@ export const MakeupList = ({ navigation, route }) => {
               <Sub>{role === "tutor" ? "Missed individual classes and your offers." : "Times your tutor offered you."}</Sub>
             </Card>
           ) : null}
-          {role === "tutor" ? (
+          {role === "tutor" && groups ? (
             <>
               <Button title="Schedule Make-Up Class" onPress={() => navigation.navigate("MakeupCreate")} />
               <View style={{ height: 10 }} />
             </>
           ) : null}
-          {items.length === 0 ? <Empty>No make-up classes.</Empty> : items.map(m => (
+          {groups && items.length === 0 ? <Empty>No make-up classes.</Empty> : items.map(m => (
             <Card key={m.makeupClassId}
               onPress={() => navigation.navigate("MakeupDetail", { makeupClassId: m.makeupClassId, role })}>
               <View style={styles.row}>
