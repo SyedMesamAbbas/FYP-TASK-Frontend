@@ -19,6 +19,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import {BASE_URL, apiFetch} from '../../config/api';
 import colors from '../utils/colors';
+import { formatSlot } from '../utils/formatSlot';
 
 const MAX_STUDENTS = 10;
 const APP_LOGO = require('../../../assets/images/logo.png');
@@ -193,6 +194,34 @@ const StudentGroup = () => {
     item?.LtRoomName ??
     item?.lt_room_name ??
     null;
+
+  // Every class of the week (1 on Normal, 2 or 4 on fast track).
+  const getWeeklyClasses = item => {
+    const list = item?.weeklyClasses ?? item?.WeeklyClasses;
+    if (Array.isArray(list)) return list;
+    return getClassDay(item) || getClassTime(item)
+      ? [{ classDay: getClassDay(item), classTime: getClassTime(item), ltRoomName: getLtRoomName(item) }]
+      : [];
+  };
+
+  const renderLtRoom = ltRoomName => (
+    <View style={styles.invitationDetailRow}>
+      <MaterialIcons
+        name="meeting-room"
+        size={17}
+        color={ltRoomName ? colors.primary : colors.muted}
+      />
+
+      <Text
+        style={[
+          styles.invitationDetailText,
+          ltRoomName && styles.ltRoomText,
+        ]}
+      >
+        LT Room: {ltRoomName || 'Not assigned yet'}
+      </Text>
+    </View>
+  );
 
   const getClassDay = item =>
     item?.classDay ?? item?.ClassDay ?? null;
@@ -1371,9 +1400,7 @@ const StudentGroup = () => {
 
             const date = getInvitationDate(item);
 
-            const ltRoomName = getLtRoomName(item);
-            const classDay = getClassDay(item);
-            const classTime = getClassTime(item);
+            const weeklyClasses = getWeeklyClasses(item);
 
             return (
               <View style={styles.invitationCard}>
@@ -1440,36 +1467,26 @@ const StudentGroup = () => {
                     </Text>
                   </View>
 
-                  {(classDay || classTime) && (
-                    <View style={styles.invitationDetailRow}>
-                      <MaterialIcons
-                        name="schedule"
-                        size={17}
-                        color={colors.muted}
-                      />
+                  {weeklyClasses.map((slot, index) => (
+                    <View key={`${slot.classDay}-${slot.classTime}`}>
+                      <View style={styles.invitationDetailRow}>
+                        <MaterialIcons
+                          name="schedule"
+                          size={17}
+                          color={colors.muted}
+                        />
 
-                      <Text style={styles.invitationDetailText}>
-                        Class: {[classDay, classTime].filter(Boolean).join(' · ')}
-                      </Text>
+                        <Text style={styles.invitationDetailText}>
+                          {weeklyClasses.length > 1 ? `Class ${index + 1}` : 'Class'}:{' '}
+                          {formatSlot(slot.classDay, slot.classTime)}
+                        </Text>
+                      </View>
+
+                      {renderLtRoom(getLtRoomName(slot))}
                     </View>
-                  )}
+                  ))}
 
-                  <View style={styles.invitationDetailRow}>
-                    <MaterialIcons
-                      name="meeting-room"
-                      size={17}
-                      color={ltRoomName ? colors.primary : colors.muted}
-                    />
-
-                    <Text
-                      style={[
-                        styles.invitationDetailText,
-                        ltRoomName && styles.ltRoomText,
-                      ]}
-                    >
-                      LT Room: {ltRoomName || 'Not assigned yet'}
-                    </Text>
-                  </View>
+                  {weeklyClasses.length === 0 && renderLtRoom(getLtRoomName(item))}
 
                   {date && (
                     <View style={styles.invitationDetailRow}>

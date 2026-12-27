@@ -64,9 +64,13 @@ const RequestTutorReplacement = ({ navigation, route }) => {
       const data = await tutorReplacementApi.myTutors();
       const list = Array.isArray(data) ? data : data?.tutors || [];
 
-      // Only ACTIVE assignments (course not completed) can be replaced.
+      // Only ACTIVE assignments (not completed, not already replaced) can be replaced.
       const active = list.filter(
-        (t) => t && t.isCompleted !== true && t.is_completed !== true
+        (t) =>
+          t &&
+          t.isCompleted !== true &&
+          t.is_completed !== true &&
+          t.isReplaced !== true
       );
       setAssignments(active);
 
@@ -82,7 +86,11 @@ const RequestTutorReplacement = ({ navigation, route }) => {
             Number(t.tutorId ?? t.tutor_id) === Number(preTutor) &&
             Number(t.courseId ?? t.course_id) === Number(preCourse)
         );
-        if (match) setSelectedAssignment(match);
+        if (match) {
+          // Opened for one tutor in My Tutor: show only that tutor and course.
+          setAssignments([match]);
+          setSelectedAssignment(match);
+        }
       }
     } catch (e) {
       setErrorMessage(e?.message || "Unable to load your active tutors.");

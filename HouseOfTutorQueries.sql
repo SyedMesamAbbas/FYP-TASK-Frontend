@@ -3054,11 +3054,18 @@ GO
 
 Use HouseofTutorDb
 Select * from Student where Father_Cnic='3740541728388'
-Select * from Users 
-select * from Tutor
-Select * from Student 
+Select * from Users where user_id=22
+Select * from Student where user_id=22
+Select * from Users
+Select * from Student
+select * from Tutor 
+Select * from Student where Latitude='33.662'
 select * from Course where course_id=22
 select * from Course_Topic where course_id=22
+select * from Request where student_id=1 and course_id=21
+select * from Request where course_id=5 and student_id=8
+Select * from Course
+select * from Tutor_Course where tutor_id=1
 select * from Tutor_Course where course_id=22
 Select * from Tutor_Course_Evidence where course_id=22
 Select * from Request where course_id in (21,22)
@@ -3067,15 +3074,25 @@ Select * from Request_Slot
 Select * from Notification
 Select * from Individual_Class_Attendance where course_id=21
 Select * from Student_Course_Fee where course_id=21
+Select * from Request where class_date='2026-12-27'
+Select * from Course
+Select * from Request where course_id=22
+
+Select * from Student_Course where student_id=1
+
+Update Student set fee_responsibility='ByMe' where student_id=8
+update Tutor set radius=7 where tutor_id=1
+Update Request set class_date='2026-12-27' where request_id=169
+Update Request set class_date='2026-12-27' where request_id=137
+Update Request set class_date='2026-12-27' where request_id=153
+Update Request set class_date='2026-12-27' where request_id=154
 Update Request set class_date='2026-12-27' where request_id=106
 update Tutor_Course_Evidence set verification_status='Pending' where course_id=22
 update Tutor_Course_Evidence set verified_by=null where course_id=22
 update Tutor_Course_Evidence set verified_date=null where course_id=22
-
 update Tutor_Course set grade_verification_status='Pending' where course_id=22
 update Tutor_Course set verified_by=null where course_id=22
 update Tutor_Course set verified_date=null where course_id=22
-Select * from Student_Course where student_id=1
 Update Tutor set status='Approved' where tutor_id=2
 Update Tutor set Latitude='33.5973' where tutor_id=1
 Update Tutor set Longitude='73.0479' where tutor_id=1
@@ -3243,9 +3260,114 @@ SELECT tutor_id, teaching_mode, Status, Latitude, Longitude FROM Tutor WHERE tut
 
 
 
+-------------------------------INSERTING DATA---------------------------------------
+Insert into Users Values ('Parent', '3740541728388', '03451174217','3740541728388','28388','Parent','Active', GETDATE());
 
+INSERT INTO Course_Topic
+(course_id, topic_name, description, topic_order, status, created_date)
+VALUES
+(14, 'Introduction to Digital Logic Design', 'Understanding digital systems, binary representation, and the fundamentals of digital logic design.', 1, 'Active', GETDATE()),
 
-Select * from Course_Topic
+(14, 'Number Systems and Number Conversions', 'Study of binary, decimal, octal, and hexadecimal number systems and their conversions.', 2, 'Active', GETDATE()),
+
+(14, 'Binary Arithmetic and Complements', 'Understanding binary addition, subtraction, multiplication, division, and complement methods.', 3, 'Active', GETDATE()),
+
+(14, 'Logic Gates and Their Applications', 'Study of AND, OR, NOT, NAND, NOR, XOR, and XNOR gates with their truth tables.', 4, 'Active', GETDATE()),
+
+(14, 'Boolean Algebra and Logic Expressions', 'Understanding Boolean laws, theorems, expressions, and simplification techniques.', 5, 'Active', GETDATE()),
+
+(14, 'Karnaugh Maps (K-Maps)', 'Learning Boolean expression simplification using two, three, and four-variable Karnaugh maps.', 6, 'Active', GETDATE()),
+
+(14, 'Combinational Logic Circuits', 'Understanding the design and analysis of combinational digital circuits.', 7, 'Active', GETDATE()),
+
+(14, 'Adders and Subtractors', 'Study of half adders, full adders, half subtractors, and full subtractors.', 8, 'Active', GETDATE()),
+
+(14, 'Multiplexers and Demultiplexers', 'Understanding data selection and distribution circuits using multiplexers and demultiplexers.', 9, 'Active', GETDATE()),
+
+(14, 'Encoders and Decoders', 'Study of binary encoders, priority encoders, decoders, and their practical applications.', 10, 'Active', GETDATE()),
+
+(14, 'Sequential Logic Circuits', 'Understanding sequential circuits, memory elements, and the difference between combinational and sequential logic.', 11, 'Active', GETDATE()),
+
+(14, 'Flip-Flops and Latches', 'Study of SR, JK, D, and T flip-flops, latches, truth tables, and timing diagrams.', 12, 'Active', GETDATE()),
+
+(14, 'Registers and Shift Registers', 'Understanding different types of registers, serial and parallel data transfer, and shift register operations.', 13, 'Active', GETDATE()),
+
+(14, 'Counters and Their Applications', 'Study of asynchronous, synchronous, up, down, and decade counters.', 14, 'Active', GETDATE()),
+
+(14, 'Finite State Machines (FSM)', 'Understanding state diagrams, state tables, and the design of Moore and Mealy machines.', 15, 'Active', GETDATE()),
+
+(14, 'Digital Logic Design Applications', 'Exploring practical applications of digital logic in computers, processors, memory systems, and embedded devices.', 16, 'Active', GETDATE());
+
+INSERT INTO Course_Topic
+(course_id, topic_name, description, topic_order, status, created_date)
+VALUES
+(5, 'Introduction to Web Engineering', 'Understanding the fundamentals, concepts, scope, and importance of web engineering.', 1, 'Active', GETDATE()),
+
+(5, 'Web Architecture and Technologies', 'Study of client-server architecture, web browsers, web servers, and modern web technologies.', 2, 'Active', GETDATE()),
+
+(5, 'HTML and Web Page Structure', 'Learning HTML elements, tags, forms, tables, semantic elements, and webpage structure.', 3, 'Active', GETDATE()),
+
+(5, 'CSS and Web Page Styling', 'Understanding CSS selectors, layouts, positioning, responsive design, and web styling.', 4, 'Active', GETDATE()),
+
+(5, 'JavaScript Programming', 'Learning JavaScript fundamentals, variables, functions, events, DOM manipulation, and validation.', 5, 'Active', GETDATE()),
+
+(5, 'Responsive Web Design', 'Understanding responsive layouts, media queries, mobile-first design, and cross-device compatibility.', 6, 'Active', GETDATE()),
+
+(5, 'Frontend Web Development', 'Study of frontend development concepts, frameworks, reusable components, and user interfaces.', 7, 'Active', GETDATE()),
+
+(5, 'Backend Web Development', 'Understanding server-side programming, request handling, business logic, and backend technologies.', 8, 'Active', GETDATE()),
+
+(5, 'Database Integration in Web Applications', 'Learning database connectivity, SQL queries, CRUD operations, and data management in web applications.', 9, 'Active', GETDATE()),
+
+(5, 'Web APIs and RESTful Services', 'Understanding API development, HTTP methods, REST architecture, JSON, and API integration.', 10, 'Active', GETDATE()),
+
+(5, 'Web Application Security', 'Study of common web vulnerabilities, authentication, authorization, encryption, and security practices.', 11, 'Active', GETDATE()),
+
+(5, 'Web Application Testing and Debugging', 'Understanding functional testing, usability testing, debugging techniques, and browser compatibility testing.', 12, 'Active', GETDATE()),
+
+(5, 'Web Performance Optimization', 'Learning techniques for improving website loading speed, caching, image optimization, and performance.', 13, 'Active', GETDATE()),
+
+(5, 'Web Hosting and Deployment', 'Understanding domain registration, web hosting, server configuration, and application deployment.', 14, 'Active', GETDATE()),
+
+(5, 'Content Management Systems (CMS)', 'Introduction to CMS platforms, website management, themes, plugins, and content publishing.', 15, 'Active', GETDATE()),
+
+(5, 'Modern Web Engineering Trends', 'Exploring progressive web applications, cloud-based web services, web accessibility, and emerging web technologies.', 16, 'Active', GETDATE());
+
+INSERT INTO Course_Topic
+(course_id, topic_name, description, topic_order, status, created_date)
+VALUES
+(13, 'Introduction to Applied Physics', 'Understanding the basic concepts, principles, and applications of applied physics.', 1, 'Active', GETDATE()),
+
+(13, 'Physical Quantities and Measurements', 'Study of physical quantities, units, measurement systems, accuracy, and precision.', 2, 'Active', GETDATE()),
+
+(13, 'Mechanics and Motion', 'Understanding motion, displacement, velocity, acceleration, and Newton laws of motion.', 3, 'Active', GETDATE()),
+
+(13, 'Work, Energy and Power', 'Study of work, kinetic energy, potential energy, conservation of energy, and power.', 4, 'Active', GETDATE()),
+
+(13, 'Waves and Oscillations', 'Understanding wave motion, simple harmonic motion, frequency, wavelength, and amplitude.', 5, 'Active', GETDATE()),
+
+(13, 'Sound and Acoustics', 'Study of sound waves, their properties, propagation, resonance, and practical applications.', 6, 'Active', GETDATE()),
+
+(13, 'Heat and Thermodynamics', 'Understanding temperature, heat transfer, thermal expansion, and laws of thermodynamics.', 7, 'Active', GETDATE()),
+
+(13, 'Electrostatics', 'Study of electric charges, electric fields, electric potential, and Coulombs law.', 8, 'Active', GETDATE()),
+
+(13, 'Current Electricity', 'Understanding electric current, voltage, resistance, Ohms law, and electrical circuits.', 9, 'Active', GETDATE()),
+
+(13, 'Magnetism and Electromagnetism', 'Study of magnetic fields, magnetic forces, electromagnetic induction, and applications.', 10, 'Active', GETDATE()),
+
+(13, 'Optics and Light', 'Understanding reflection, refraction, lenses, mirrors, interference, and diffraction of light.', 11, 'Active', GETDATE()),
+
+(13, 'Modern Physics', 'Introduction to quantum physics, atomic models, photoelectric effect, and relativity.', 12, 'Active', GETDATE()),
+
+(13, 'Semiconductor Physics', 'Understanding semiconductor materials, diodes, transistors, and their applications.', 13, 'Active', GETDATE()),
+
+(13, 'Electronics and Digital Systems', 'Study of basic electronic components, logic gates, and digital electronic circuits.', 14, 'Active', GETDATE()),
+
+(13, 'Nuclear Physics and Radiation', 'Understanding atomic nuclei, radioactivity, nuclear reactions, and radiation applications.', 15, 'Active', GETDATE()),
+
+(13, 'Applications of Physics in Modern Technology', 'Exploring applications of physics in engineering, telecommunications, medical equipment, and modern technology.', 16, 'Active', GETDATE());
+
 INSERT INTO Course_Topic
 (course_id, topic_name, description, topic_order, status, created_date)
 VALUES
@@ -3281,12 +3403,6 @@ VALUES
 
 (21, 'Legal and Ethical Issues in Artificial Intelligence', 'Exploring legal, ethical, and social challenges associated with artificial intelligence.', 16, 'Active', GETDATE());
 
-
-
-
-
-
--------------------------------INSERTING DATA---------------------------------------
 INSERT INTO Course_Topic (course_id, topic_name, description, topic_order)
 VALUES
     (1, 'Introduction to Programming and Environments', 'How programs execute, compilers vs. interpreters, IDEs, syntax errors, and basic input/output.', 1),

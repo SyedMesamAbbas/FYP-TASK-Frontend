@@ -235,7 +235,14 @@ const MyTutor = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
 
-{!item.isCompleted && (
+{item.isReplaced && (
+            <View style={[styles.btn, styles.gradeBtn]}>
+              <MaterialIcons name="swap-horiz" size={18} color="#4F46E5" />
+              <Text style={styles.gradeBtnText}>Replaced</Text>
+            </View>
+          )}
+
+{!item.isCompleted && !item.isReplaced && (
             <TouchableOpacity
               style={[styles.btn, styles.gradeBtn]}
               onPress={() =>
