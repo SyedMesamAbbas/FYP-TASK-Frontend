@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
 import colors from "../screens/utils/colors";
+import { formatSlot } from "../screens/utils/formatSlot";
 import { compareSelectionStore } from "../services/compareSelectionStore";
 import FavouriteHeartButton from "./FavouriteHeartButton";
 import ExtendedRadiusBadge from "./ExtendedRadiusBadge";
@@ -38,7 +39,7 @@ export function confirmAddToSchedule(selectedTutors) {
   const outside = selectedTutors.flatMap((tutor) =>
     (tutor.slots || [])
       .filter((slot) => slot.in_my_schedule === false)
-      .map((slot) => `${slot.day} · ${slot.time} (${tutor.tutor_name})`)
+      .map((slot) => `${formatSlot(slot.day, slot.time)} (${tutor.tutor_name})`)
   );
 
   if (outside.length === 0) return Promise.resolve(true);
@@ -84,7 +85,7 @@ const PreviousTutorCard = ({
                 onPress={() => onToggleSlot(slot)}
               >
                 <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                  {slot.day} · {slot.time}
+                  {formatSlot(slot.day, slot.time)}
                   {slot.lt_room_name ? ` · ${slot.lt_room_name}` : ""}
                 </Text>
               </TouchableOpacity>

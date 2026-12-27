@@ -138,8 +138,24 @@ const TutorHome = ({ navigation }) => {
   // =========================================
   // TOGGLE INDIVIDUAL SLOT
   // =========================================
+  // A booked (red / yellow) slot cannot be changed.
+  const isBookedSlot = (day, time) => {
+    const status = slotStatus[`${day}-${time}`];
+    return status === "red" || status === "yellow";
+  };
+
   const toggleSlot = (day, time) => {
     const key = `${day}-${time}`;
+
+    if (isBookedSlot(day, time)) {
+      Alert.alert(
+        "Slot Booked",
+        slotStatus[key] === "yellow"
+          ? "This slot has a Re-Schedule or Pre-Schedule class and cannot be changed."
+          : "This slot already has a booked class and cannot be changed."
+      );
+      return;
+    }
 
     setSchedule((prev) => ({
       ...prev,
@@ -151,14 +167,16 @@ const TutorHome = ({ navigation }) => {
   // TOGGLE ALL SLOTS FOR A DAY
   // =========================================
   const toggleDay = (day) => {
+    const editableTimes = timeSlots.filter((time) => !isBookedSlot(day, time));
+
     setSchedule((prev) => {
-      const allSelected = timeSlots.every(
+      const allSelected = editableTimes.every(
         (time) => prev[`${day}-${time}`]
       );
 
       const updatedSchedule = { ...prev };
 
-      timeSlots.forEach((time) => {
+      editableTimes.forEach((time) => {
         const key = `${day}-${time}`;
         updatedSchedule[key] = !allSelected;
       });
@@ -171,14 +189,16 @@ const TutorHome = ({ navigation }) => {
   // TOGGLE SAME TIME FOR ALL DAYS
   // =========================================
   const toggleTime = (time) => {
+    const editableDays = days.filter((day) => !isBookedSlot(day, time));
+
     setSchedule((prev) => {
-      const allSelected = days.every(
+      const allSelected = editableDays.every(
         (day) => prev[`${day}-${time}`]
       );
 
       const updatedSchedule = { ...prev };
 
-      days.forEach((day) => {
+      editableDays.forEach((day) => {
         const key = `${day}-${time}`;
         updatedSchedule[key] = !allSelected;
       });
@@ -575,8 +595,14 @@ const TutorHome = ({ navigation }) => {
           <TouchableOpacity
             style={styles.secondaryBtn}
             onPress={() => {
-              setSchedule({});
-              setSlotStatus({});
+              // Booked slots stay ticked.
+              setSchedule((prev) =>
+                Object.fromEntries(
+                  Object.entries(prev).filter(([key]) =>
+                    ["red", "yellow"].includes(slotStatus[key])
+                  )
+                )
+              );
             }}
             activeOpacity={0.8}
           >

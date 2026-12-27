@@ -19,6 +19,7 @@ import {
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { formatDay, formatSlot, formatTime } from "../utils/formatSlot";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
@@ -875,14 +876,14 @@ const sendRequest = async () => {
         returnedTutorRequests.forEach((tutor, index) => {
           successMessage +=
             `\n\n${index + 1}. Tutor #${tutor.tutor_id}` +
-            `\nDay: ${tutor.day}` +
-            `\nTime: ${tutor.time}` +
+            `\nDay: ${formatDay(tutor.day)}` +
+            `\nTime: ${formatTime(tutor.time)}` +
             `\nStatus: ${tutor.status}`;
 
           if (Array.isArray(tutor.slots)) {
             tutor.slots.forEach((slot, slotIndex) => {
               successMessage +=
-                `\nSlot ${slotIndex + 1}: ${slot.day} · ${slot.time}`;
+                `\nSlot ${slotIndex + 1}: ${formatSlot(slot.day, slot.time)}`;
             });
           }
         });
@@ -1520,14 +1521,14 @@ const sendRequest = async () => {
           <View style={styles.infoRow}>
             <Icon name="event" size={16} color="#475569" />
             <Text style={styles.infoText}>
-              {item?.day || "Day unavailable"}
+              {formatDay(item?.day) || "Day unavailable"}
             </Text>
           </View>
 
           <View style={styles.infoRow}>
             <Icon name="schedule" size={16} color="#475569" />
             <Text style={styles.infoText}>
-              {item?.time || "Time unavailable"}
+              {formatTime(item?.time) || "Time unavailable"}
             </Text>
           </View>
 
@@ -1570,6 +1571,146 @@ const sendRequest = async () => {
   // MAIN UI
   // =====================================================
 
+  // Everything under the top bar scrolls together with the tutor cards.
+  const listHeader = (
+    <View>
+      <View style={styles.listHeaderBleed}>
+        {/* SEARCH */}
+
+        <View style={styles.searchContainer}>
+          <Icon name="search" size={20} color="#94A3B8" />
+
+          <TextInput
+            placeholder="Search tutor, teacher, institute..."
+            placeholderTextColor="#94A3B8"
+            value={search}
+            onChangeText={setSearch}
+            style={styles.searchInput}
+          />
+
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Icon name="close" size={19} color="#94A3B8" />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* SORT */}
+
+        <View style={styles.sortSection}>
+          <Text style={styles.sortLabel}>Sort by:</Text>
+
+          <View style={styles.sortRow}>
+            {SORT_OPTIONS.map(renderSortButton)}
+          </View>
+          <TouchableOpacity onPress={() => {setDraftFilters({...filters}); setFiltersVisible(true);}} style={{alignSelf: "flex-start", marginTop: 8, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 8, backgroundColor: "#E6F4F1"}}>
+            <Text style={{color: PRIMARY_COLOR, fontWeight: "700"}}>Advanced filters</Text>
+          </TouchableOpacity>
+        </View>
+
+        {compareState.tutorIds.length > 0 && (
+          <View style={{marginHorizontal: 14, marginBottom: 10, padding: 12, borderRadius: 12, backgroundColor: "#E8F5F2", flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
+            <Text style={{flex: 1, color: "#24534C", fontWeight: "700"}}>{compareState.tutorIds.length} of 2–3 tutors marked to compare</Text>
+            <TouchableOpacity disabled={compareState.tutorIds.length < 2} onPress={() => navigation.navigate("CompareTutors")} style={{paddingHorizontal: 14, paddingVertical: 9, borderRadius: 9, backgroundColor: compareState.tutorIds.length < 2 ? "#AABBB7" : PRIMARY_COLOR}}>
+              <Text style={{color: "white", fontWeight: "800"}}>{compareState.tutorIds.length < 2 ? "Add one more" : "Compare now"}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {recommendedTutorId ? (
+          <View style={styles.recommendationBanner}>
+            <Icon name="star" size={19} color="#F59E0B" />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text style={styles.recommendationTitle}>
+                Recommended: {recommendedTutorName}
+              </Text>
+              <Text style={styles.recommendationText}>
+                This tutor is shown first. Tap an available slot to select them,
+                then continue with the existing enrollment request.
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        {/* PLAN REQUIREMENT BANNER */}
+
+        <View style={styles.planBanner}>
+          <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
+
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={styles.planBannerTitle}>
+              {planTypeState === "Accelerated"
+                ? "Fast Track Plan"
+                : "Normal Plan"}{" "}
+              · select {requiredSlots} slot
+              {requiredSlots > 1 ? "s" : ""} per tutor
+            </Text>
+
+            <Text style={styles.planBannerText}>
+              Only tutors with at least {requiredSlots} common free weekly
+              slot{requiredSlots > 1 ? "s" : ""} are shown. Tap{" "}
+              {requiredSlots} common slot{requiredSlots > 1 ? "s" : ""} on a
+              tutor card to build the weekly schedule, then send the request.
+            </Text>
+          </View>
+        </View>
+
+  {/* SEARCH URGENT TUTOR (Extended Teaching Radius) */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: urgentSearch ? "#FFF7ED" : "#FFFFFF",
+            borderWidth: 1,
+            borderColor: urgentSearch ? "#EA580C" : "#E2E8F0",
+            borderRadius: 12,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            marginHorizontal: 14,
+            marginBottom: 10,
+          }}
+        >
+          <Icon name="bolt" size={22} color={urgentSearch ? "#EA580C" : "#94A3B8"} />
+          <View style={{ flex: 1, marginHorizontal: 10 }}>
+            <Text style={{ fontSize: 14, fontWeight: "800", color: "#0F172A" }}>
+              Search Urgent Tutor
+            </Text>
+            <Text style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+              {urgentSearch
+                ? `${tutorsData.filter(isUrgentTutor).length} tutor(s) teach you through their extended radius — Urgent Tutor / Double Fee applies outside their normal radius.`
+                : "Also show tutors who teach outside their normal radius (double fee)."}
+            </Text>
+          </View>
+          <Switch
+            value={urgentSearch}
+            onValueChange={setUrgentSearch}
+            trackColor={{ false: "#D8D8D8", true: "#EA580C" }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <AskStudentButton courseId={courseId} courseName={courseName} />
+
+        {/* TEACHING LEVEL */}
+        <LevelSelector
+          value={level}
+          onChange={next => {
+            // Slots chosen at another level are dropped.
+            if (loading || next === level) return;
+            clearSelectedTutors();
+            setLevel(next);
+          }}
+        />
+
+      </View>
+      {!loading && (
+        <View>
+          {previousTutorsSection}
+        </View>
+      )}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar
@@ -1610,119 +1751,35 @@ const sendRequest = async () => {
         </TouchableOpacity>
       </View>
 
-      {/* SEARCH */}
-
-      <View style={styles.searchContainer}>
-        <Icon name="search" size={20} color="#94A3B8" />
-
-        <TextInput
-          placeholder="Search tutor, teacher, institute..."
-          placeholderTextColor="#94A3B8"
-          value={search}
-          onChangeText={setSearch}
-          style={styles.searchInput}
-        />
-
-        {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch("")}>
-            <Icon name="close" size={19} color="#94A3B8" />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* SORT */}
-
-      <View style={styles.sortSection}>
-        <Text style={styles.sortLabel}>Sort by:</Text>
-
-        <View style={styles.sortRow}>
-          {SORT_OPTIONS.map(renderSortButton)}
-        </View>
-        <TouchableOpacity onPress={() => {setDraftFilters({...filters}); setFiltersVisible(true);}} style={{alignSelf: "flex-start", marginTop: 8, paddingVertical: 7, paddingHorizontal: 11, borderRadius: 8, backgroundColor: "#E6F4F1"}}>
-          <Text style={{color: PRIMARY_COLOR, fontWeight: "700"}}>Advanced filters</Text>
-        </TouchableOpacity>
-      </View>
-
-      {compareState.tutorIds.length > 0 && (
-        <View style={{marginHorizontal: 14, marginBottom: 10, padding: 12, borderRadius: 12, backgroundColor: "#E8F5F2", flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
-          <Text style={{flex: 1, color: "#24534C", fontWeight: "700"}}>{compareState.tutorIds.length} of 2–3 tutors marked to compare</Text>
-          <TouchableOpacity disabled={compareState.tutorIds.length < 2} onPress={() => navigation.navigate("CompareTutors")} style={{paddingHorizontal: 14, paddingVertical: 9, borderRadius: 9, backgroundColor: compareState.tutorIds.length < 2 ? "#AABBB7" : PRIMARY_COLOR}}>
-            <Text style={{color: "white", fontWeight: "800"}}>{compareState.tutorIds.length < 2 ? "Add one more" : "Compare now"}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {recommendedTutorId ? (
-        <View style={styles.recommendationBanner}>
-          <Icon name="star" size={19} color="#F59E0B" />
-          <View style={{ flex: 1, marginLeft: 8 }}>
-            <Text style={styles.recommendationTitle}>
-              Recommended: {recommendedTutorName}
-            </Text>
-            <Text style={styles.recommendationText}>
-              This tutor is shown first. Tap an available slot to select them,
-              then continue with the existing enrollment request.
-            </Text>
-          </View>
-        </View>
-      ) : null}
-
-      {/* PLAN REQUIREMENT BANNER */}
-
-      <View style={styles.planBanner}>
-        <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
-
-        <View style={{ flex: 1, marginLeft: 8 }}>
-          <Text style={styles.planBannerTitle}>
-            {planTypeState === "Accelerated"
-              ? "Fast Track Plan"
-              : "Normal Plan"}{" "}
-            · select {requiredSlots} slot
-            {requiredSlots > 1 ? "s" : ""} per tutor
-          </Text>
-
-          <Text style={styles.planBannerText}>
-            Only tutors with at least {requiredSlots} common free weekly
-            slot{requiredSlots > 1 ? "s" : ""} are shown. Tap{" "}
-            {requiredSlots} common slot{requiredSlots > 1 ? "s" : ""} on a
-            tutor card to build the weekly schedule, then send the request.
-          </Text>
-        </View>
-      </View>
-
-{/* SEARCH URGENT TUTOR (Extended Teaching Radius) */}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          backgroundColor: urgentSearch ? "#FFF7ED" : "#FFFFFF",
-          borderWidth: 1,
-          borderColor: urgentSearch ? "#EA580C" : "#E2E8F0",
-          borderRadius: 12,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          marginHorizontal: 14,
-          marginBottom: 10,
-        }}
-      >
-        <Icon name="bolt" size={22} color={urgentSearch ? "#EA580C" : "#94A3B8"} />
-        <View style={{ flex: 1, marginHorizontal: 10 }}>
-          <Text style={{ fontSize: 14, fontWeight: "800", color: "#0F172A" }}>
-            Search Urgent Tutor
-          </Text>
-          <Text style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
-            {urgentSearch
-              ? `${tutorsData.filter(isUrgentTutor).length} tutor(s) teach you through their extended radius — Urgent Tutor / Double Fee applies outside their normal radius.`
-              : "Also show tutors who teach outside their normal radius (double fee)."}
-          </Text>
-        </View>
-        <Switch
-          value={urgentSearch}
-          onValueChange={setUrgentSearch}
-          trackColor={{ false: "#D8D8D8", true: "#EA580C" }}
-          thumbColor="#FFFFFF"
-        />
-      </View>
+      {/* TUTOR LIST */}
+      <FlatList
+        data={loading ? [] : otherTutors}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderTutor}
+        extraData={selectedTutors}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={
+          loading ? (
+            <View style={[styles.centerContainer, styles.listLoading]}>
+              <ActivityIndicator size="large" color={PRIMARY_COLOR} />
+              <Text style={styles.mutedText}>Finding tutors nearby...</Text>
+            </View>
+          ) : previousTutors.length > 0 ? null : (
+            <View style={styles.emptyContainer}>
+              <Icon name="search-off" size={42} color="#94A3B8" />
+              <Text style={styles.emptyTitle}>
+                No Tutors Available
+              </Text>
+              <Text style={styles.mutedText}>
+                Try changing your search or sort option.
+              </Text>
+            </View>
+          )
+        }
+      />
 
       {/* SELECTED TUTORS */}
 
@@ -1770,65 +1827,6 @@ const sendRequest = async () => {
             <Icon name="arrow-forward" size={17} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-      )}
-      {selectedTutors.length >= 2 && (
-        <View style={{paddingHorizontal: 14, paddingTop: 0, paddingBottom: 10}}>
-          <TouchableOpacity onPress={compareSelectedBookingTutors} style={{minHeight: 46, borderRadius: 11, backgroundColor: PRIMARY_COLOR, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8}} accessibilityRole="button" accessibilityLabel={`Compare ${Math.min(selectedTutors.length, 3)} selected tutors`}>
-            <Icon name="compare-arrows" size={20} color="#FFFFFF"/>
-            <Text style={{color: "#FFFFFF", fontSize: 14, fontWeight: "800"}}>Compare {Math.min(selectedTutors.length, 3)} selected tutors</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      <AskStudentButton courseId={courseId} courseName={courseName} />
-
-      {/* TEACHING LEVEL */}
-      <LevelSelector
-        value={level}
-        onChange={next => {
-          // Slots chosen at another level are dropped.
-          if (loading || next === level) return;
-          clearSelectedTutors();
-          setLevel(next);
-        }}
-      />
-
-      {/* TUTOR LIST */}
-
-      {loading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator
-            size="large"
-            color={PRIMARY_COLOR}
-          />
-          <Text style={styles.mutedText}>
-            Finding tutors nearby...
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={otherTutors}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={renderTutor}
-          extraData={selectedTutors}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={previousTutorsSection || null}
-          ListEmptyComponent={
-            previousTutors.length > 0 ? null : (
-              <View style={styles.emptyContainer}>
-                <Icon name="search-off" size={42} color="#94A3B8" />
-                <Text style={styles.emptyTitle}>
-                  No Tutors Available
-                </Text>
-                <Text style={styles.mutedText}>
-                  Try changing your search or sort option.
-                </Text>
-              </View>
-            )
-          }
-        />
       )}
 
       {/* ================================================= */}
@@ -1910,7 +1908,7 @@ const sendRequest = async () => {
                         key={`${slot.day}-${slot.time}-${slotIndex}`}
                         style={styles.infoText}
                       >
-                        Slot {slotIndex + 1}: {slot.day} · {slot.time}
+                        Slot {slotIndex + 1}: {formatSlot(slot.day, slot.time)}
                       </Text>
                     ))}
                   </View>
@@ -1983,8 +1981,7 @@ const sendRequest = async () => {
                         key={`${slot.day}-${slot.time}-${slotIndex}`}
                         style={styles.mutedText}
                       >
-                        {"   "}Slot {slotIndex + 1}: {slot.day} ·{" "}
-                        {slot.time}
+                        {"   "}Slot {slotIndex + 1}: {formatSlot(slot.day, slot.time)}
                       </Text>
                     ))}
                   </View>
@@ -2290,6 +2287,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 12,
+  },
+
+  listHeaderBleed: {
+    marginHorizontal: -16,
+  },
+
+  listLoading: {
+    paddingVertical: 50,
   },
 
   listContent: {

@@ -3057,12 +3057,24 @@ Select * from Student where Father_Cnic='3740541728388'
 Select * from Users 
 select * from Tutor
 Select * from Student 
-select * from Course
+select * from Course where course_id=22
 select * from Course_Topic where course_id=22
-Select * from Request where course_id=21
+select * from Tutor_Course where course_id=22
+Select * from Tutor_Course_Evidence where course_id=22
+Select * from Request where course_id in (21,22)
+Select * from Student_Schedule where student_id=1
+Select * from Request_Slot
+Select * from Notification
 Select * from Individual_Class_Attendance where course_id=21
 Select * from Student_Course_Fee where course_id=21
 Update Request set class_date='2026-12-27' where request_id=106
+update Tutor_Course_Evidence set verification_status='Pending' where course_id=22
+update Tutor_Course_Evidence set verified_by=null where course_id=22
+update Tutor_Course_Evidence set verified_date=null where course_id=22
+
+update Tutor_Course set grade_verification_status='Pending' where course_id=22
+update Tutor_Course set verified_by=null where course_id=22
+update Tutor_Course set verified_date=null where course_id=22
 Select * from Student_Course where student_id=1
 Update Tutor set status='Approved' where tutor_id=2
 Update Tutor set Latitude='33.5973' where tutor_id=1
@@ -3136,7 +3148,10 @@ Update Tutor set Longitude='73.0479' where user_id=2
 update Student set fee_responsibility='ByParent' where fee_responsibility='Parent'
 update Student set fee_responsibility='ByMe' where fee_responsibility='Student'
 
-
+delete from Student_Schedule where schedule_id=100
+Delete from Request where course_id=22
+Delete from Request_Slot where request_id=121
+Delete from Notification where action_id=121
 delete Request where request_id>=22
 Delete from Course_Leave_Settlement where settlement_id=2
 Delete from Course_Leave_Settlement where student_id=10

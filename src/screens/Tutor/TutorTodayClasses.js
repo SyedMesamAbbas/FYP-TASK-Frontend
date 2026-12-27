@@ -1067,7 +1067,7 @@ const TutorTodayClasses = ({ navigation }) => {
 
             <TextInput
               style={styles.input}
-              placeholder="Example: 04:00 PM - 05:00 PM"
+              placeholder="Example: 4:00-5:00 pm"
               placeholderTextColor="#94A3B8"
               value={manualTime}
               onChangeText={setManualTime}
