@@ -1,9 +1,10 @@
 // Tutor: create a draft, or edit one when route.params.existing is given.
+// A published assignment can change only its title, description, instructions and deadline.
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Screen, Empty, Button, Dropdown, Input, DateField } from "../Attendance/ui";
+import { Screen, Sub, Empty, Button, Dropdown, Input, DateField } from "../Attendance/ui";
 import { useLoad } from "../Attendance/api";
-import { api, ASSESSMENT_TYPES, runAction } from "./academicApi";
+import { api, ASSESSMENT_TYPES, attachQuestion, pickFiles, runAction } from "./academicApi";
 
 export default function TutorAssessmentForm({ navigation, route }) {
   const { existing, initialType = "Quiz" } = route.params || {};
@@ -22,6 +23,8 @@ export default function TutorAssessmentForm({ navigation, route }) {
     deadlineTime: existing?.submissionDeadline?.slice(11, 19) || "23:59:00",
   });
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(null);
+  const published = !!existing && existing.status !== "Draft";
   const state = useLoad(() => api("assessments/options"), []);
   const set = key => value => setForm(f => ({ ...f, [key]: value }));
   const isAssignment = form.assessmentType === "Assignment";
@@ -51,50 +54,77 @@ export default function TutorAssessmentForm({ navigation, route }) {
       submissionDeadline: isAssignment ? `${deadlineDate}T${deadlineTime}` : null,
     };
     setBusy(true);
-    const ok = await runAction(() => existing
-      ? api(`assessments/${existing.assessmentId}`, "PUT", body)
-      : api("assessments", "POST", body));
+    const ok = await runAction(async () => {
+      if (existing) return api(`assessments/${existing.assessmentId}`, "PUT", body);
+      const created = await api("assessments", "POST", body);
+      if (!file) return created;
+      // The draft is already saved, so a failed upload must not create it again.
+      try {
+        await attachQuestion(created.assessmentId, file);
+      } catch (e) {
+        return { message: `Draft saved, but the file was not attached: ${e.message}` };
+      }
+      return created;
+    });
     setBusy(false);
     if (ok) navigation.goBack();
   };
 
   return (
-    <Screen navigation={navigation} title={existing ? "Edit Draft" : "New Assessment"} state={state}>
+    <Screen navigation={navigation} title={published ? "Update Assignment" : existing ? "Edit Draft" : "New Assessment"} state={state}>
       {courses => {
         const course = courses.find(c => c.courseId === form.courseId);
         return (
           <>
-            {courses.length === 0 ? <Empty>You have no enrolled students yet.</Empty> : null}
-            <Dropdown label="Assessment type" selected={[form.assessmentType]}
-              onChange={v => set("assessmentType")(v[0])}
-              options={Object.entries(ASSESSMENT_TYPES).map(([value, label]) => ({ value, label }))} />
-            <Dropdown label="Subject" placeholder="Choose subject" selected={[form.courseId]}
-              onChange={v => setForm(f => ({ ...f, courseId: v[0], studyGroupId: null, topicIds: [] }))}
-              options={courses.map(c => ({ value: c.courseId, label: c.courseTitle, note: `${c.studentCount} student(s)` }))} />
-            {course?.groups.length ? (
-              <Dropdown label="Students" selected={[form.studyGroupId ?? 0]}
-                onChange={v => set("studyGroupId")(v[0] || null)}
-                options={[{ value: 0, label: "All my students in this subject" },
-                  ...course.groups.map(g => ({ value: g.studyGroupId, label: g.groupName }))]} />
-            ) : null}
-            {course ? (
-              <Dropdown label="Topics covered" placeholder="Choose topics" multi selected={form.topicIds}
-                onChange={set("topicIds")}
-                options={course.topics.map(t => ({ value: t.topicId, label: t.topicName }))} />
+            {!published ? (
+              <>
+              {courses.length === 0 ? <Empty>You have no enrolled students yet.</Empty> : null}
+              <Dropdown label="Assessment type" selected={[form.assessmentType]}
+                onChange={v => set("assessmentType")(v[0])}
+                options={Object.entries(ASSESSMENT_TYPES).map(([value, label]) => ({ value, label }))} />
+              <Dropdown label="Subject" placeholder="Choose subject" selected={[form.courseId]}
+                onChange={v => setForm(f => ({ ...f, courseId: v[0], studyGroupId: null, topicIds: [] }))}
+                options={courses.map(c => ({ value: c.courseId, label: c.courseTitle, note: `${c.studentCount} student(s)` }))} />
+              {course?.groups.length ? (
+                <Dropdown label="Students" selected={[form.studyGroupId ?? 0]}
+                  onChange={v => set("studyGroupId")(v[0] || null)}
+                  options={[{ value: 0, label: "All my students in this subject" },
+                    ...course.groups.map(g => ({ value: g.studyGroupId, label: g.groupName }))]} />
+              ) : null}
+              {course ? (
+                <Dropdown label="Topics covered" placeholder="Choose topics" multi selected={form.topicIds}
+                  onChange={set("topicIds")}
+                  options={course.topics.map(t => ({ value: t.topicId, label: t.topicName }))} />
+              ) : null}
+              </>
             ) : null}
             <Input label="Title" value={form.title} onChangeText={set("title")} maxLength={150} />
             <Input label="Description" value={form.description} onChangeText={set("description")} multiline maxLength={1000} />
             <Input label="Instructions for students" value={form.instructions} onChangeText={set("instructions")} multiline maxLength={2000} />
-            <Input label="Total marks" value={form.totalMarks} onChangeText={set("totalMarks")} keyboardType="decimal-pad" />
-            <Input label="Passing marks" value={form.passingMarks} onChangeText={set("passingMarks")} keyboardType="decimal-pad" />
-            <View><DateField label="Assessment date" value={form.assessmentDate} onChange={set("assessmentDate")} /></View>
+            {!published ? (
+              <>
+              <Input label="Total marks" value={form.totalMarks} onChangeText={set("totalMarks")} keyboardType="decimal-pad" />
+              <Input label="Passing marks" value={form.passingMarks} onChangeText={set("passingMarks")} keyboardType="decimal-pad" />
+              <View><DateField label="Assessment date" value={form.assessmentDate} onChange={set("assessmentDate")} /></View>
+              </>
+            ) : null}
             {isAssignment ? (
               <>
                 <View><DateField label="Submission deadline (date)" value={form.deadlineDate} onChange={set("deadlineDate")} /></View>
                 <View><DateField label="Submission deadline (time)" mode="time" value={form.deadlineTime} onChange={set("deadlineTime")} /></View>
               </>
             ) : null}
-            <Button title="Save draft" busy={busy} onPress={save} />
+            {!existing ? (
+              <>
+                {file ? <Sub>Selected: {file.name}</Sub> : null}
+                <Button title={file ? "Choose another file" : "Attach question file (optional)"} outline disabled={busy}
+                  onPress={async () => {
+                    const [chosen] = await pickFiles(false);
+                    if (chosen) setFile(chosen);
+                  }} />
+              </>
+            ) : null}
+            <Button title={published ? "Save changes" : "Save draft"} busy={busy} onPress={save} />
           </>
         );
       }}

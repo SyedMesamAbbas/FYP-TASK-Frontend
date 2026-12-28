@@ -2,8 +2,8 @@
 import React, { useState } from "react";
 import { Screen, Card, Title, Sub, Section, Button } from "../Attendance/ui";
 import { useLoad } from "../Attendance/api";
-import { StatusBadge } from "./AssessmentUi";
-import { api, ASSESSMENT_TYPES, day, dayTime, download, num, percent, pickFiles, runAction, submitAssignment } from "./academicApi";
+import { StatusBadge, FileRow } from "./AssessmentUi";
+import { api, ASSESSMENT_TYPES, confirm, day, dayTime, num, percent, pickFiles, questionFilePath, runAction, submitAssignment } from "./academicApi";
 
 export default function StudentAssessmentDetail({ navigation, route }) {
   const { assessmentId } = route.params;
@@ -21,6 +21,14 @@ export default function StudentAssessmentDetail({ navigation, route }) {
     }
   };
 
+  const remove = () => confirm("Delete submission", "Your submitted files will be permanently deleted.",
+    async () => {
+      setBusy(true);
+      const ok = await runAction(() => api(`student/assessments/${assessmentId}/submission`, "DELETE"));
+      setBusy(false);
+      if (ok) state.reload();
+    });
+
   return (
     <Screen navigation={navigation} title="Assessment" state={state}>
       {a => (
@@ -34,6 +42,10 @@ export default function StudentAssessmentDetail({ navigation, route }) {
             {a.topics.length ? <Sub>Topics: {a.topics.join(", ")}</Sub> : null}
             {a.description ? <Sub>{a.description}</Sub> : null}
             {a.instructions ? <Sub>Instructions: {a.instructions}</Sub> : null}
+            {a.questionFileName ? (
+              <FileRow navigation={navigation} path={questionFilePath(assessmentId)}
+                name={a.questionFileName} label={`question file: ${a.questionFileName}`} />
+            ) : null}
           </Card>
           <Card>
             {a.published ? (
@@ -51,8 +63,8 @@ export default function StudentAssessmentDetail({ navigation, route }) {
                 <StatusBadge label={a.submissionStatus} />
                 {a.submittedAt ? <Sub>Submitted {dayTime(a.submittedAt)}</Sub> : null}
                 {a.files.map(f => (
-                  <Button key={f.fileId} outline title={`Download ${f.originalName}`}
-                    onPress={() => download(`academics/files/${f.fileId}`, f.originalName)} />
+                  <FileRow key={f.fileId} navigation={navigation} path={`academics/files/${f.fileId}`}
+                    name={f.originalName} />
                 ))}
                 {a.canSubmit ? (
                   <>
@@ -65,6 +77,11 @@ export default function StudentAssessmentDetail({ navigation, route }) {
                       busy={busy} disabled={!files.length} onPress={submit} />
                   </>
                 ) : a.submitBlockedReason ? <Sub>{a.submitBlockedReason}</Sub> : null}
+                {a.canDelete ? (
+                  <Button title="Delete submission" outline danger busy={busy} onPress={remove} />
+                ) : a.deleteBlockedReason && a.deleteBlockedReason !== a.submitBlockedReason ? (
+                  <Sub>{a.deleteBlockedReason}</Sub>
+                ) : null}
               </Card>
             </>
           ) : null}

@@ -64,6 +64,12 @@ const MENU_ITEMS = [
     description: "View and manage your course fee",
   },
   {
+    label: "Assignments",
+    icon: "upload-file",
+    route: "StudentAssignments",
+    description: "View, submit and download",
+  },
+  {
     label: "Assessments & Results",
     icon: "assignment",
     route: "StudentAssessments",

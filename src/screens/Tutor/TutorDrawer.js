@@ -59,6 +59,11 @@ const MENU_ITEMS = [
     screen: "TutorStudentPerformance",
   },
   {
+    label: "Assignments",
+    icon: "upload-file",
+    screen: "TutorAssignments",
+  },
+  {
     label: "Assessments",
     icon: "quiz",
     screen: "TutorAssessments",

@@ -39,6 +39,7 @@ import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen"
 import StudentAssessments from "../screens/Assessment/StudentAssessments";
 import StudentAssessmentDetail from "../screens/Assessment/StudentAssessmentDetail";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+import FilePreview from "../screens/Assessment/FilePreview";
 import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
 import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
 import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
@@ -89,6 +90,8 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentAttendanceHistory" component={AttendanceHistoryScreen} initialParams={{ role: "student" }} />
       <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
       <Stack.Screen name="StudentAssessments" component={StudentAssessments} />
+      <Stack.Screen name="StudentAssignments" component={StudentAssessments} initialParams={{ initialFilter: "Available" }} />
+      <Stack.Screen name="FilePreview" component={FilePreview} />
       <Stack.Screen name="StudentAssessmentDetail" component={StudentAssessmentDetail} />
       <Stack.Screen name="StudentTutorReplacement" component={StudentTutorReplacement} />
       <Stack.Screen name="RequestTutorReplacement" component={RequestTutorReplacement} />

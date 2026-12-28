@@ -49,11 +49,11 @@ export const isPdf = name => /\.pdf$/i.test(String(name));
 
 const localPath = uri => decodeURIComponent(uri.replace("file://", ""));
 
-// Lets the student choose files. Returns [] when the picker is cancelled.
-export const pickFiles = async () => {
+// Lets the user choose files. Returns [] when the picker is cancelled.
+export const pickFiles = async (multiple = true) => {
   try {
     const picked = await pick({
-      allowMultiSelection: true,
+      allowMultiSelection: multiple,
       allowVirtualFiles: false,
       type: [types.pdf, types.images],
     });
@@ -85,14 +85,14 @@ export const pickFiles = async () => {
   }
 };
 
-export const submitAssignment = async (assessmentId, files) => {
+const uploadFiles = async (path, field, files) => {
   const token = await AsyncStorage.getItem("token");
   const response = await ReactNativeBlobUtil.fetch(
     "POST",
-    `${BASE_URL}/student/assessments/${assessmentId}/submit`,
+    `${BASE_URL}/${path}`,
     { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "multipart/form-data" },
     files.map(f => ({
-      name: "files",
+      name: field,
       filename: f.name,
       type: f.type,
       data: ReactNativeBlobUtil.wrap(localPath(f.uri)),
@@ -108,6 +108,14 @@ export const submitAssignment = async (assessmentId, files) => {
   if (status < 200 || status >= 300) throw new Error(data.message || `Upload failed (${status}).`);
   return data;
 };
+
+export const submitAssignment = (assessmentId, files) =>
+  uploadFiles(`student/assessments/${assessmentId}/submit`, "files", files);
+
+// The tutor's question file (at most one per assessment).
+export const questionFilePath = assessmentId => `assessments/${assessmentId}/question-file`;
+export const attachQuestion = (assessmentId, file) =>
+  uploadFiles(questionFilePath(assessmentId), "file", [file]);
 
 // Fetches a file from the API into the app's own cache.
 const fetchToCache = async (path, target) => {

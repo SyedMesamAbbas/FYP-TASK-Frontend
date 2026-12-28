@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Screen, Card, Title, Sub, Section, Empty, Button, Input, CheckRow, Dropdown, DateField } from "../Attendance/ui";
 import { useLoad, toDate } from "../Attendance/api";
-import { StatusBadge, FormModal } from "./AssessmentUi";
-import { api, ASSESSMENT_TYPES, confirm, day, dayTime, download, isAllowedFile, num, percent, runAction } from "./academicApi";
+import { StatusBadge, FormModal, FileRow } from "./AssessmentUi";
+import { api, ASSESSMENT_TYPES, attachQuestion, confirm, day, dayTime, num, percent, pickFiles, questionFilePath, runAction } from "./academicApi";
 
 const toEntry = s => ({
   marks: s.marks == null ? "" : String(s.marks),
@@ -125,13 +125,21 @@ export default function TutorAssessmentDetail({ navigation, route }) {
     }
   };
 
-  const view = f => {
-    if (!isAllowedFile(f.originalName)) {
-      return Alert.alert("Preview not available",
-        "This file format can't be previewed. Only PDF, JPG, JPEG and PNG can be viewed. You can still download it.");
-    }
-    navigation.navigate("FilePreview", { fileId: f.fileId, name: f.originalName });
+  const uploadQuestion = async () => {
+    const [file] = await pickFiles(false);
+    if (file) run(() => attachQuestion(assessmentId, file));
   };
+
+  const replaceQuestion = () => confirm("Replace file",
+    "Students will be notified. Their submissions, marks and feedback are kept.", uploadQuestion);
+
+  const remove = () => confirm("Delete assignment",
+    "The assignment and its file will be permanently deleted.", async () => {
+      setBusy(true);
+      const ok = await runAction(() => api(base, "DELETE"));
+      setBusy(false);
+      if (ok) navigation.goBack();
+    });
 
   const renderStudent = (a, s) => {
     const e = entries[s.studentId] || toEntry(s);
@@ -142,13 +150,17 @@ export default function TutorAssessmentDetail({ navigation, route }) {
         {!s.enrolled ? <Sub>No longer enrolled.</Sub> : null}
         {a.retakeOfAssessmentId != null ? <Sub>Original marks: {num(s.originalMarks)}</Sub> : null}
         {s.submissionStatus ? <StatusBadge label={s.submissionStatus} /> : null}
+        {s.submittedAt ? <Sub>Submitted {dayTime(s.submittedAt)}</Sub> : null}
         {s.files.map(f => (
-          <View key={f.fileId}>
-            <Button title={`View ${f.originalName}${f.isCurrent ? "" : " (replaced)"}`} onPress={() => view(f)} />
-            <Button outline title={`Download ${f.originalName}${f.isCurrent ? "" : " (replaced)"}`}
-              onPress={() => download(`academics/files/${f.fileId}`, f.originalName)} />
-          </View>
+          <FileRow key={f.fileId} navigation={navigation} path={`academics/files/${f.fileId}`}
+            name={f.originalName} label={`${f.originalName}${f.isCurrent ? "" : " (replaced)"}`} />
         ))}
+        {!open && !s.published && s.result ? <Sub>Saved marks: {num(s.marks)} · {s.result}</Sub> : null}
+        {!open && !s.published && s.feedback ? <Sub>Feedback: {s.feedback}</Sub> : null}
+        {s.enrolled ? (
+          <Button title="View student details" outline onPress={() => navigation.navigate("AcademicDashboard",
+            { path: `academics/tutor/students/${s.studentId}`, title: s.name })} />
+        ) : null}
         {open ? (
           <View>
             {!e.absent ? (
@@ -251,23 +263,50 @@ export default function TutorAssessmentDetail({ navigation, route }) {
             {a.assessmentType === "Assignment" ? <Sub>Deadline {dayTime(a.submissionDeadline)}</Sub> : null}
             {a.topicNames.length ? <Sub>Topics: {a.topicNames.join(", ")}</Sub> : null}
             <StatusBadge label={a.status} />
+            {a.questionFileName ? (
+              <FileRow navigation={navigation} path={questionFilePath(assessmentId)}
+                name={a.questionFileName} label={`question file: ${a.questionFileName}`} />
+            ) : null}
             {a.status === "Draft" ? (
               <>
+                <Button title={a.questionFileName ? "Replace question file" : "Attach question file"} outline
+                  disabled={busy} onPress={uploadQuestion} />
+                {a.questionFileName ? (
+                  <Button title="Remove question file" outline danger disabled={busy}
+                    onPress={() => run(() => api(questionFilePath(assessmentId), "DELETE"))} />
+                ) : null}
                 <Button title="Edit" outline onPress={() => navigation.navigate("TutorAssessmentForm", { existing: a })} />
                 <Button title="Publish to students" busy={busy}
                   onPress={() => confirm("Publish", "Details cannot be edited after publishing.",
                     () => run(() => api(`${base}/publish`, "POST")))} />
               </>
             ) : (
-              <Button title="Create retake / reassessment" outline onPress={() => openRetake(a)} />
+              <>
+                {a.assessmentType === "Assignment" ? (
+                  <>
+                    <Button title="Update details" outline
+                      onPress={() => navigation.navigate("TutorAssessmentForm", { existing: a })} />
+                    <Button title={a.questionFileName ? "Replace file" : "Attach file"} outline
+                      disabled={busy} onPress={replaceQuestion} />
+                  </>
+                ) : null}
+                <Button title="Create retake / reassessment" outline onPress={() => openRetake(a)} />
+              </>
             )}
             {a.status === "Published" ? (
               <Button title="Close assessment" outline danger
                 onPress={() => confirm("Close", "No more submissions will be accepted. Marks can still be entered.",
                   () => run(() => api(`${base}/close`, "POST")))} />
             ) : null}
+            {a.assessmentType === "Assignment" ? (
+              <>
+                <Button title="Delete assignment" outline danger busy={busy} disabled={!a.canDelete} onPress={remove} />
+                {a.deleteBlockedReason ? <Sub>{a.deleteBlockedReason}</Sub> : null}
+              </>
+            ) : null}
           </Card>
-          <Section>Students</Section>
+          <Section>{a.assessmentType === "Assignment"
+            ? `Student submissions (${a.submittedCount}/${a.students.length})` : "Students"}</Section>
           {a.students.length === 0 ? <Empty>No enrolled students.</Empty> : null}
           {a.students.map(s => renderStudent(a, s))}
           {a.status !== "Draft" && a.students.length ? (

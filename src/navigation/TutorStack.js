@@ -101,6 +101,7 @@ const TutorStack = () => {
       <Stack.Screen name="TutorAssessments" component={TutorAssessments} />
       <Stack.Screen name="TutorLeave" component={TutorLeave} />
       <Stack.Screen name="TutorExams" component={TutorAssessments} initialParams={{ examsOnly: true }} />
+      <Stack.Screen name="TutorAssignments" component={TutorAssessments} initialParams={{ assignmentsOnly: true }} />
       <Stack.Screen name="TutorAssessmentForm" component={TutorAssessmentForm} />
       <Stack.Screen name="TutorAssessmentDetail" component={TutorAssessmentDetail} />
       <Stack.Screen name="FilePreview" component={FilePreview} />

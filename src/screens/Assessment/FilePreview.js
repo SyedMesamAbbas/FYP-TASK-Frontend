@@ -96,14 +96,14 @@ const PdfViewer = ({ uri, onError }) => {
 };
 
 export default function FilePreview({ navigation, route }) {
-  const { fileId, name } = route.params;
+  const { path: filePath, name } = route.params;
   const [uri, setUri] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let open = true;
     let target = null;
-    fetchPreview(`academics/files/${fileId}`, name)
+    fetchPreview(filePath, name)
       .then(path => {
         if (!open) return removePreview(path);
         target = path;
@@ -114,7 +114,7 @@ export default function FilePreview({ navigation, route }) {
       open = false;
       if (target) removePreview(target);
     };
-  }, [fileId, name]);
+  }, [filePath, name]);
 
   const unreadable = () => setError("This file could not be opened. It may be damaged; try downloading it.");
   const Viewer = isPdf(name) ? PdfViewer : ZoomableImage;

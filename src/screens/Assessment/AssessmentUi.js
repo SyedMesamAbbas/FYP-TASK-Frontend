@@ -1,9 +1,9 @@
 // UI pieces used only by the Assessment screens. Everything else comes from Attendance/ui.
 import React, { useState } from "react";
-import { View, Text, Modal, ScrollView, StyleSheet } from "react-native";
+import { View, Text, Modal, ScrollView, StyleSheet, Alert } from "react-native";
 import colors from "../utils/colors";
 import { Badge, Button, Card, Sub } from "../Attendance/ui";
-import { num, percent } from "./academicApi";
+import { download, isAllowedFile, num, percent } from "./academicApi";
 
 const BADGE_COLOR = {
   Passed: "Present", Published: "Present", Strong: "Present", Improving: "Present", Reviewed: "Present",
@@ -13,6 +13,23 @@ const BADGE_COLOR = {
 };
 
 export const StatusBadge = ({ label }) => <Badge status={BADGE_COLOR[label] || label} label={label} />;
+
+// View (in-app preview) and Download for one protected file. path is the API path of the file.
+export const FileRow = ({ navigation, path, name, label = name }) => {
+  const view = () => {
+    if (!isAllowedFile(name)) {
+      return Alert.alert("Preview not available",
+        "This file format can't be previewed. Only PDF, JPG, JPEG and PNG can be viewed. You can still download it.");
+    }
+    navigation.navigate("FilePreview", { path, name });
+  };
+  return (
+    <View>
+      <Button title={`View ${label}`} onPress={view} />
+      <Button outline title={`Download ${label}`} onPress={() => download(path, name)} />
+    </View>
+  );
+};
 
 export const Metrics = ({ items }) => (
   <View style={styles.metrics}>
