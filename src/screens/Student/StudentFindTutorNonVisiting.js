@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import TutorLeaveInfo, { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
+import { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -19,13 +19,14 @@ import {
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { formatDay, formatSlot, formatTime } from "../utils/formatSlot";
+import { formatSlot } from "../utils/formatSlot";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
 import {LevelSelector} from "../../components/TeachingLevels";
 import {AskStudentButton, RecommendedByLine} from "../../components/Recommendations";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
+import TutorSlotChips, { groupByTutor } from "../../components/TutorSlotChips";
 import PreviousTutorCard, {
   splitPreviousTutors,
   confirmAddToSchedule,
@@ -1049,12 +1050,13 @@ const sendRequest = async () => {
   // RENDER TUTOR
   // ======================================================
 
-  const renderTutor = ({ item }) => {
-    const selected = isSlotSelected(item);
+  // One card per tutor: rows holds one entry for each of the tutor's slots.
+  const renderTutor = ({ item: rows }) => {
+    const item = rows[0];
+    const selected = rows.some((row) => isSlotSelected(row));
     const recommended =
       Number(item?.tutor_id) === Number(recommendedTutorId);
 
-    const tutorSelected = isTutorSelected(item?.tutor_id);
 
     const tutorSelectedSlots = getTutorSelectedSlots(item?.tutor_id);
 
@@ -1063,9 +1065,6 @@ const sendRequest = async () => {
     const institute = getInstitute(item);
     const grade = getGrade(item);
     const hourlyRate = getHourlyRate(item);
-    const roomCapacity = getRoomCapacity(item);
-    const bookedCount = getBookedCount(item);
-    const remainingCapacity = getRemainingCapacity(item);
 
     const labCompleted = parseBoolean(item?.lab_completed);
     const languages = Array.isArray(item?.programming_languages)
@@ -1252,111 +1251,17 @@ const sendRequest = async () => {
           </View>
         </View>
 
-        {/* LT ROOM */}
-        <View style={styles.ltRoomCard}>
-          <View style={styles.ltRoomHeader}>
-            <View style={styles.ltRoomTitleRow}>
-              <Icon name="meeting-room" size={18} color={PRIMARY_COLOR} />
-              <Text style={styles.ltRoomTitle}>
-                {item?.lt_room_name || "LT Room"}
-              </Text>
-            </View>
-
-            <View style={styles.ltAvailableBadge}>
-              <View style={styles.ltAvailableDot} />
-              <Text style={styles.ltAvailableText}>Available</Text>
-            </View>
-          </View>
-
-          <View style={styles.ltRoomStats}>
-            <View style={styles.ltRoomStat}>
-              <Icon name="groups" size={16} color="#64748B" />
-              <Text style={styles.ltRoomStatText}>
-                Capacity: {roomCapacity}
-              </Text>
-            </View>
-
-            <View style={styles.ltRoomStat}>
-              <Icon name="person" size={16} color="#64748B" />
-              <Text style={styles.ltRoomStatText}>Booked: {bookedCount}</Text>
-            </View>
-
-            <View style={styles.ltRoomStat}>
-              <Icon name="event-seat" size={16} color={PRIMARY_COLOR} />
-              <Text style={styles.ltRoomRemainingText}>
-                Remaining: {remainingCapacity}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* PLAN PROGRESS */}
-        {tutorSelected && (
-          <View style={styles.planProgressRow}>
-            <Icon name="event-available" size={16} color={PRIMARY_COLOR} />
-            <Text style={styles.planProgressText}>
-              Selected slots: {tutorSelectedSlots.length} / {requiredSlots}{" "}
-              per week
-            </Text>
-          </View>
-        )}
-
-        {/* SLOT */}
-        <View
-          style={[
-            styles.slotCardAvailable,
-            selected && styles.slotCardSelected,
-          ]}
-        >
-          <View style={styles.slotHeaderRow}>
-            <View style={styles.statusBadge}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>
-                {selected ? "Slot Selected" : "Available Slot"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.slotDetailGrid}>
-            <View style={styles.slotDetailItem}>
-              <Icon name="event" size={16} color="#475569" />
-              <Text style={styles.slotDetailText}>{formatDay(item?.day)}</Text>
-            </View>
-
-            <View style={styles.slotDetailItem}>
-              <Icon name="schedule" size={16} color="#475569" />
-              <Text style={styles.slotDetailText}>{formatTime(item?.time)}</Text>
-            </View>
-            <TutorLeaveInfo tutorId={item?.tutor_id} day={item?.day} time={item?.time} />
-          </View>
-
-          <Text style={styles.availabilityMessage}>
-            {item?.availability_message || "LT room is available for this slot."}
-          </Text>
-        </View>
-
-        {/* SELECT BUTTON */}
-        <TouchableOpacity
-          style={[
-            styles.requestButton,
-            selected && styles.requestButtonSelected,
-          ]}
-          activeOpacity={0.8}
-          onPress={() => toggleTutorSelection(item)}
-        >
-          <Icon
-            name={selected ? "check-circle" : "add-circle-outline"}
-            size={18}
-            color="#FFFFFF"
-          />
-          <Text style={styles.requestButtonText}>
-            {selected
-              ? "Slot Selected (tap to remove)"
-              : tutorSelected
-              ? `Add Slot (${tutorSelectedSlots.length}/${requiredSlots})`
-              : "Select Slot"}
-          </Text>
-        </TouchableOpacity>
+        {/* SLOTS, with each slot's LT room */}
+        <TutorSlotChips
+          rows={rows}
+          requiredSlots={requiredSlots}
+          selectedCount={tutorSelectedSlots.length}
+          isSlotSelected={(slot) => isSlotSelected(slot)}
+          onToggleSlot={toggleTutorSelection}
+          detail={(slot) =>
+            `${slot.lt_room_name || "LT Room"} · booked ${getBookedCount(slot)}/${getRoomCapacity(slot)} · ${getRemainingCapacity(slot)} free`
+          }
+        />
       </View>
     );
   };
@@ -1547,8 +1452,8 @@ const sendRequest = async () => {
 
       {/* TUTOR LIST */}
       <FlatList
-        data={loading ? [] : otherTutors}
-        keyExtractor={(item) => String(item.id)}
+        data={loading ? [] : groupByTutor(otherTutors)}
+        keyExtractor={(rows) => String(rows[0].tutor_id)}
         renderItem={renderTutor}
         extraData={selectedTutors}
         showsVerticalScrollIndicator={false}

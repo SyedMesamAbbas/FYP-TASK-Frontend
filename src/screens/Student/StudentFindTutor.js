@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import TutorLeaveInfo, { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
+import { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -29,6 +29,7 @@ import {AskStudentButton, RecommendedByLine} from "../../components/Recommendati
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 import ExtendedRadiusBadge from "../../components/ExtendedRadiusBadge";
 import { isUrgentTutor } from "../../services/extendedRadiusApi";
+import TutorSlotChips, { groupByTutor } from "../../components/TutorSlotChips";
 import PreviousTutorCard, {
   splitPreviousTutors,
   confirmAddToSchedule,
@@ -1347,8 +1348,9 @@ const sendRequest = async () => {
   // RENDER TUTOR CARD
   // =====================================================
 
-  const renderTutor = ({ item }) => {
-    const unavailable = item?.is_available === false;
+  // One card per tutor: rows holds one entry for each of the tutor's slots.
+  const renderTutor = ({ item: rows }) => {
+    const item = rows[0];
     const recommended =
       Number(item?.tutor_id) === Number(recommendedTutorId);
     const selected = isTutorSelected(item?.tutor_id);
@@ -1357,10 +1359,8 @@ const sendRequest = async () => {
       item?.tutor_id
     );
 
-    const slotSelected = isSlotSelected(
-      item?.tutor_id,
-      item?.day,
-      item?.time
+    const slotSelected = rows.some((row) =>
+      isSlotSelected(row.tutor_id, row.day, row.time)
     );
 
     return (
@@ -1481,96 +1481,13 @@ const sendRequest = async () => {
         {renderPreviousTeachers(item)}
         {renderProgrammingLanguages(item)}
 
-        {selected && (
-          <View style={styles.planProgressRow}>
-            <Icon
-              name="event-available"
-              size={16}
-              color={PRIMARY_COLOR}
-            />
-
-            <Text style={styles.planProgressText}>
-              Selected slots: {tutorSelectedSlots.length} /{" "}
-              {requiredSlots} per week
-            </Text>
-          </View>
-        )}
-
-        <View
-          style={[
-            styles.slotCard,
-            {
-              backgroundColor: unavailable ? "#FFFBEB" : "#F0FDF4",
-              borderColor: unavailable ? "#FDE68A" : "#BBF7D0",
-            },
-            slotSelected && styles.slotCardSelected,
-          ]}
-        >
-          <View style={styles.infoRow}>
-            <Icon
-              name={unavailable ? "cancel" : "check-circle"}
-              size={18}
-              color={unavailable ? "#B45309" : "#15803D"}
-            />
-
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: "700",
-                color: unavailable ? "#B45309" : "#15803D",
-              }}
-            >
-              {unavailable ? "Slot Unavailable" : "Available Slot"}
-            </Text>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Icon name="event" size={16} color="#475569" />
-            <Text style={styles.infoText}>
-              {formatDay(item?.day) || "Day unavailable"}
-            </Text>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Icon name="schedule" size={16} color="#475569" />
-            <Text style={styles.infoText}>
-              {formatTime(item?.time) || "Time unavailable"}
-            </Text>
-          </View>
-
-          <TutorLeaveInfo tutorId={item?.tutor_id} day={item?.day} time={item?.time} />
-
-          {unavailable && (
-            <Text style={styles.warningText}>
-              {item?.availability_message ||
-                "Tutor unavailable for this slot."}
-            </Text>
-          )}
-        </View>
-
-        <TouchableOpacity
-          style={[
-            styles.mainButton,
-            slotSelected && { backgroundColor: "#15803D" },
-            unavailable && { opacity: 0.5 },
-          ]}
-          disabled={unavailable}
-          onPress={() => toggleTutorSelection(item)}
-        >
-          <Icon
-            name={slotSelected ? "check-circle" : "add-circle-outline"}
-            size={19}
-            color="#FFFFFF"
-          />
-
-          <Text style={styles.mainButtonText}>
-            {slotSelected
-              ? "Slot Selected (tap to remove)"
-              : selected
-              ? `Add Slot (${tutorSelectedSlots.length}/${requiredSlots})`
-              : "Select Slot"}
-          </Text>
-        </TouchableOpacity>
+        <TutorSlotChips
+          rows={rows}
+          requiredSlots={requiredSlots}
+          selectedCount={tutorSelectedSlots.length}
+          isSlotSelected={(slot) => isSlotSelected(slot.tutor_id, slot.day, slot.time)}
+          onToggleSlot={toggleTutorSelection}
+        />
       </View>
     );
   };
@@ -1761,8 +1678,8 @@ const sendRequest = async () => {
 
       {/* TUTOR LIST */}
       <FlatList
-        data={loading ? [] : otherTutors}
-        keyExtractor={(item) => String(item.id)}
+        data={loading ? [] : groupByTutor(otherTutors)}
+        keyExtractor={(rows) => String(rows[0].tutor_id)}
         renderItem={renderTutor}
         extraData={selectedTutors}
         showsVerticalScrollIndicator={false}

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { api, niceDate, niceTime } from "../screens/Attendance/api";
+import { formatSlot } from "../screens/utils/formatSlot";
 
 const cache = new Map(); // tutorId -> { at, rows }
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -57,7 +58,8 @@ const describe = l => {
 };
 
 // With day and time it describes that slot; without them it lists all of the tutor's leave.
-export default function TutorLeaveInfo({ tutorId, day, time }) {
+// One slot (day and time), a list of slots, or neither (every leave of the tutor).
+export default function TutorLeaveInfo({ tutorId, day, time, slots }) {
   const [rows, setRows] = useState([]);
   useEffect(() => {
     let open = true;
@@ -66,6 +68,7 @@ export default function TutorLeaveInfo({ tutorId, day, time }) {
   }, [tutorId]);
 
   if (!rows.length) return null;
+  if (slots) return <SlotLeaves tutorId={tutorId} rows={rows} slots={slots} />;
   const off = day && isWeeklyDayOff(tutorId, day, time);
   const shown = day ? rows.filter(l => !l.weekDay && movesAClass(l, day, time)) : rows;
   if (!off && !shown.length) return null;
@@ -83,6 +86,31 @@ export default function TutorLeaveInfo({ tutorId, day, time }) {
     </View>
   );
 }
+
+// For a card that lists several slots: each holiday and weekly day off is named once.
+const SlotLeaves = ({ tutorId, rows, slots }) => {
+  const off = slots.filter(s => isWeeklyDayOff(tutorId, s.day, s.time));
+  const moving = rows.filter(l => slots.some(s => movesAClass(l, s.day, s.time)));
+  return (
+    <>
+      {off.length ? (
+        <View style={[styles.box, styles.offBox]}>
+          <Text style={styles.off}>
+            Unavailable (the tutor's weekly day off): {off.map(s => formatSlot(s.day, s.time)).join(", ")}
+          </Text>
+        </View>
+      ) : null}
+      {moving.length ? (
+        <View style={styles.box}>
+          <Text style={styles.title}>Tutor unavailable</Text>
+          {moving.slice(0, 4).map((l, i) => <Text key={i} style={styles.line}>{describe(l)}</Text>)}
+          {moving.length > 4 ? <Text style={styles.line}>and {moving.length - 4} more</Text> : null}
+          <Text style={styles.line}>A class on such a date moves to an extra week at the end.</Text>
+        </View>
+      ) : null}
+    </>
+  );
+};
 
 const styles = StyleSheet.create({
   box: { backgroundColor: "#FFF7ED", borderRadius: 8, padding: 8, marginVertical: 6 },
