@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +21,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import { useFocusEffect } from "@react-navigation/native";
 import { complaintsApi } from "../../services/complaintsApi";
 import colors from "./colors";
+import { localDateTime, classDate, classWhen, involvesParent, partyName } from "./complaintFormat";
 
 const REASONS = [
   "Misbehavior / Misconduct",
@@ -56,65 +57,56 @@ const STATUS_META = {
 
 const getStatusMeta = (value) => STATUS_META[value] || STATUS_META.Pending;
 
-const formatDate = (value) => {
-  if (!value) return "—";
-  const date = String(value).replace("T", " ");
-  return date.length > 16 ? date.slice(0, 16) : date;
-};
 
 const ComplaintUserScreen = ({ navigation, role }) => {
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
+  const isParent = role === "Parent";
+  const tabs = isParent ? ["Submit", "Submitted", "Received", "Children"] : ["Submit", "Submitted", "Received"];
 
-  const [complaints, setComplaints] = useState([]);
+  const [tab, setTab] = useState("Submit");
+  const [lists, setLists] = useState({ Submitted: [], Received: [], Children: [] });
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [formVisible, setFormVisible] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+
   const [detailVisible, setDetailVisible] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [history, setHistory] = useState([]);
+  const [editing, setEditing] = useState(null);
+
   const [selectedPersonId, setSelectedPersonId] = useState("");
   const [selectedRequestId, setSelectedRequestId] = useState("");
   const [reason, setReason] = useState("");
   const [otherReason, setOtherReason] = useState("");
   const [description, setDescription] = useState("");
 
-  const otherRole = role === "Tutor" ? "Student" : "Tutor";
+  const otherRole = role === "Tutor" ? "Student or Parent" : "Tutor";
   const accent = PALETTE.teal;
-
-  const selectedPerson = useMemo(
-    () => people.find((person) => String(person.user_id) === selectedPersonId),
-    [people, selectedPersonId]
-  );
-
-  const statusCounts = useMemo(() => {
-    const counts = { Pending: 0, UnderReview: 0, Resolved: 0, Rejected: 0 };
-    for (const c of complaints) {
-      const key = c?.status && counts[c.status] !== undefined ? c.status : "Pending";
-      counts[key] += 1;
-    }
-    return counts;
-  }, [complaints]);
 
   const loadScreen = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
-      const [peopleResponse, complaintResponse] = await Promise.all([
+      const [eligible, mine, received, children] = await Promise.all([
         complaintsApi.eligiblePeople(),
         complaintsApi.myComplaints(),
+        complaintsApi.received(),
+        isParent ? complaintsApi.children() : Promise.resolve({ data: [] }),
       ]);
-      setPeople(Array.isArray(peopleResponse?.data) ? peopleResponse.data : []);
-      setComplaints(Array.isArray(complaintResponse?.data) ? complaintResponse.data : []);
+      const rows = response => (Array.isArray(response?.data) ? response.data : []);
+      setPeople(rows(eligible));
+      setLists({ Submitted: rows(mine), Received: rows(received), Children: rows(children) });
     } catch (error) {
       Alert.alert("Unable to load complaints", error?.message || "Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isParent]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -127,6 +119,12 @@ const ComplaintUserScreen = ({ navigation, role }) => {
     }, [loadScreen])
   );
 
+  const chooseTab = (next) => {
+    setTab(next);
+    setStatusFilter("");
+    setRoleFilter("");
+  };
+
   const resetForm = () => {
     setSelectedPersonId("");
     setSelectedRequestId("");
@@ -135,41 +133,35 @@ const ComplaintUserScreen = ({ navigation, role }) => {
     setDescription("");
   };
 
-  const openForm = () => {
-    resetForm();
-    setFormVisible(true);
+  const personOf = (userId) => people.find((person) => String(person.user_id) === String(userId));
+  const selectedPerson = personOf(editing ? editing.accused_user_id : selectedPersonId);
+  const classRequired = editing ? involvesParent(editing) : isParent || selectedPerson?.role === "Parent";
+
+  const formProblem = () => {
+    if (!editing && !selectedPersonId) return "Please select who the complaint is about.";
+    if (classRequired && !selectedRequestId) return "Please select the class this complaint is about.";
+    if (!reason) return "Choose a complaint reason to continue.";
+    if (reason === "Other" && !otherReason.trim()) return "Please specify the complaint reason.";
+    if (description.trim().length < 10) return "Description must be at least 10 characters.";
+    return null;
   };
 
-  const submitComplaint = async () => {
-    if (!selectedPersonId) {
-      Alert.alert(
-        "Select a user",
-        `Choose the ${otherRole.toLowerCase()} you are complaining about.`
-      );
-      return;
-    }
-    if (!reason) {
-      Alert.alert("Select a reason", "Choose a complaint reason to continue.");
-      return;
-    }
-    if (reason === "Other" && !otherReason.trim()) {
-      Alert.alert(
-        "Specify the reason",
-        "Enter a short reason when you select Other."
-      );
-      return;
-    }
-    if (description.trim().length < 10) {
-      Alert.alert(
-        "Add more detail",
-        "Description must be at least 10 characters."
-      );
-      return;
-    }
+  const formBody = () => ({
+    related_request_id: selectedRequestId ? Number(selectedRequestId) : null,
+    complaint_reason: reason,
+    other_reason: reason === "Other" ? otherReason.trim() : null,
+    complaint_description: description.trim(),
+  });
 
+  const submitComplaint = () => {
+    const problem = formProblem();
+    if (problem) {
+      Alert.alert("Complaint", problem);
+      return;
+    }
     Alert.alert(
       "Submit complaint?",
-      "Your complaint will be sent to an Admin for review. Submitting a complaint does not automatically penalize the other user.",
+      "Admin will review your complaint. The person it is about can also see it, including your name and description. Submitting does not automatically penalize them.",
       [
         { text: "Review", style: "cancel" },
         {
@@ -178,28 +170,80 @@ const ComplaintUserScreen = ({ navigation, role }) => {
             if (submitting) return;
             setSubmitting(true);
             try {
-              await complaintsApi.submit({
+              const result = await complaintsApi.submit({
                 accused_user_id: Number(selectedPersonId),
-                related_request_id: selectedRequestId ? Number(selectedRequestId) : null,
-                complaint_reason: reason,
-                other_reason: reason === "Other" ? otherReason.trim() : null,
-                complaint_description: description.trim(),
+                ...formBody(),
               });
-              setFormVisible(false);
               resetForm();
               await loadScreen(false);
-              Alert.alert(
-                "Complaint submitted",
-                "Your complaint is now Pending and available to the Admin team."
-              );
+              chooseTab("Submitted");
+              Alert.alert("Complaint submitted", result.message || "Complaint submitted successfully.");
             } catch (error) {
-              Alert.alert(
-                "Could not submit complaint",
-                error?.message || "Please try again."
-              );
+              Alert.alert("Could not submit complaint", error?.message || "Please try again.");
             } finally {
               setSubmitting(false);
             }
+          },
+        },
+      ]
+    );
+  };
+
+  const startEdit = (complaint) => {
+    const requests = personOf(complaint.accused_user_id)?.requests || [];
+    const current = requests.some((r) => r.request_id === complaint.related_request_id);
+    setDetailVisible(false);
+    setSelectedRequestId(current ? String(complaint.related_request_id) : "");
+    setReason(complaint.complaint_reason || "");
+    setOtherReason(complaint.other_reason || "");
+    setDescription(complaint.complaint_description || "");
+    setEditing(complaint);
+  };
+
+  const closeEdit = () => {
+    if (submitting) return;
+    setEditing(null);
+    resetForm();
+  };
+
+  const saveEdit = async () => {
+    const problem = formProblem();
+    if (problem) {
+      Alert.alert("Complaint", problem);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await complaintsApi.update(editing.complaint_id, formBody());
+      setEditing(null);
+      resetForm();
+      await loadScreen(false);
+      Alert.alert("Complaint", result.message || "Complaint updated.");
+    } catch (error) {
+      Alert.alert("Unable to update complaint", error?.message || "Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const confirmDelete = (complaint) => {
+    Alert.alert(
+      "Delete complaint?",
+      `Complaint #${complaint.complaint_id} will be removed from your list and from the other person. Admin keeps a record of it. This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const result = await complaintsApi.remove(complaint.complaint_id);
+              setDetailVisible(false);
+              Alert.alert("Complaint", result.message || "Complaint deleted.");
+            } catch (error) {
+              Alert.alert("Unable to delete", error?.message || "Please try again.");
+            }
+            await loadScreen(false);
           },
         },
       ]
@@ -217,10 +261,7 @@ const ComplaintUserScreen = ({ navigation, role }) => {
       setHistory(Array.isArray(response?.history) ? response.history : []);
     } catch (error) {
       setDetailVisible(false);
-      Alert.alert(
-        "Unable to load complaint",
-        error?.message || "Please try again."
-      );
+      Alert.alert("Unable to load complaint", error?.message || "Please try again.");
     } finally {
       setDetailLoading(false);
     }
@@ -236,47 +277,244 @@ const ComplaintUserScreen = ({ navigation, role }) => {
     );
   };
 
-  const renderComplaint = (item) => {
-    const meta = getStatusMeta(item.status);
-    return (
+  const action = (icon, label, onPress, color = accent) => (
+    <TouchableOpacity style={styles.action} onPress={onPress} accessibilityRole="button">
+      <Icon name={icon} size={17} color={color} />
+      <Text style={[styles.actionText, { color }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+
+  const renderComplaint = (item) => (
+    <View
+      key={item.complaint_id}
+      style={[
+        styles.complaintCard,
+        isTablet && styles.responsiveContainer,
+        { borderLeftColor: getStatusMeta(item.status).text },
+      ]}
+    >
+      <View style={styles.cardTop}>
+        <Text style={styles.cardTitle}>Complaint #{item.complaint_id}</Text>
+        {renderStatus(item.status)}
+      </View>
+      <Text style={styles.cardMeta}>
+        By: {partyName(item, "complainant")} ({item.complainant_role})
+      </Text>
+      <Text style={styles.cardMeta}>
+        Against: {partyName(item, "accused")} ({item.accused_role || "Admin"})
+      </Text>
+      {involvesParent(item) && item.student_name ? (
+        <Text style={styles.cardMeta}>Student: {item.student_name}</Text>
+      ) : null}
+      <Text style={styles.cardReason}>Reason: {item.other_reason || item.complaint_reason}</Text>
+      <Text style={styles.cardMeta} numberOfLines={2}>{item.complaint_description}</Text>
+      <Text style={styles.cardMeta}>{localDateTime(item.created_at)}</Text>
+      <View style={styles.actionRow}>
+        {action("visibility", "View Details", () => openDetails(item))}
+        {item.can_edit ? action("edit", "Edit", () => startEdit(item)) : null}
+        {item.can_delete ? action("delete-outline", "Delete", () => confirmDelete(item), "#B91C1C") : null}
+      </View>
+    </View>
+  );
+
+  const renderForm = () => (
+    <View style={[styles.formCard, isTablet && styles.modalContainer]}>
+      {editing ? (
+        <Text style={styles.formIntro}>
+          Complaint #{editing.complaint_id} against {partyName(editing, "accused")}
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.label}>Who is it about? *</Text>
+          <View style={styles.pickerBox}>
+            <Picker
+              selectedValue={selectedPersonId}
+              onValueChange={(value) => {
+                setSelectedPersonId(String(value || ""));
+                setSelectedRequestId("");
+              }}
+            >
+              <Picker.Item label={`Choose a ${otherRole.toLowerCase()}…`} value="" />
+              {people.map((person) => (
+                <Picker.Item
+                  key={person.user_id}
+                  label={`${person.full_name || "Unknown"} (${person.role})`}
+                  value={String(person.user_id)}
+                />
+              ))}
+            </Picker>
+          </View>
+          {!people.length && !loading && (
+            <Text style={styles.helperText}>
+              No eligible {otherRole.toLowerCase()} was found from your existing or previous classes.
+            </Text>
+          )}
+        </>
+      )}
+
+      {selectedPerson || editing ? (
+        <>
+          <Text style={styles.label}>
+            Related class / course {classRequired ? "*" : "(optional)"}
+          </Text>
+          <View style={styles.pickerBox}>
+            <Picker
+              selectedValue={selectedRequestId}
+              onValueChange={(value) => setSelectedRequestId(String(value || ""))}
+            >
+              <Picker.Item
+                label={classRequired ? "Select the class" : "General Complaint / No Specific Class"}
+                value=""
+              />
+              {(selectedPerson?.requests || []).map((item) => (
+                <Picker.Item
+                  key={item.request_id}
+                  value={String(item.request_id)}
+                  label={`${item.course_name || "Course"} - ${classDate(item.class_date)}`}
+                />
+              ))}
+            </Picker>
+          </View>
+        </>
+      ) : null}
+
+      <Text style={styles.label}>Complaint reason *</Text>
+      <View style={styles.pickerBox}>
+        <Picker
+          selectedValue={reason}
+          onValueChange={(value) => {
+            setReason(value);
+            if (value !== "Other") setOtherReason("");
+          }}
+        >
+          <Picker.Item label="Choose a reason…" value="" />
+          {REASONS.map((value) => (
+            <Picker.Item key={value} label={value} value={value} />
+          ))}
+        </Picker>
+      </View>
+
+      {reason === "Other" && (
+        <>
+          <Text style={styles.label}>Specify reason *</Text>
+          <TextInput
+            value={otherReason}
+            onChangeText={setOtherReason}
+            style={styles.input}
+            placeholder="Briefly specify the complaint reason"
+            placeholderTextColor={PALETTE.textMuted}
+            maxLength={200}
+          />
+          <Text style={styles.helperRight}>{otherReason.length}/200</Text>
+        </>
+      )}
+
+      <Text style={styles.label}>Complaint description *</Text>
+      <TextInput
+        value={description}
+        onChangeText={setDescription}
+        style={[styles.input, styles.multilineInput]}
+        placeholder="Describe what happened, including relevant dates or context. Avoid sharing unnecessary sensitive information."
+        placeholderTextColor={PALETTE.textMuted}
+        multiline
+        textAlignVertical="top"
+        maxLength={4000}
+      />
+      <View style={styles.helperRow}>
+        <Text style={styles.helperText}>At least 10 characters</Text>
+        <Text style={styles.helperText}>{description.length}/4000</Text>
+      </View>
+
       <TouchableOpacity
-        key={item.complaint_id}
-        style={[
-          styles.complaintCard,
-          isTablet && styles.responsiveContainer,
-          { borderLeftColor: meta.text },
-        ]}
-        onPress={() => openDetails(item)}
-        activeOpacity={0.82}
+        style={[styles.submitButton, { backgroundColor: accent }, submitting && styles.disabledButton]}
+        onPress={editing ? saveEdit : submitComplaint}
+        disabled={submitting}
+        activeOpacity={0.84}
         accessibilityRole="button"
       >
-        <View style={styles.cardTop}>
-          <View style={styles.cardIcon}>
-            <Icon name="report-problem" size={20} color={accent} />
-          </View>
-          {renderStatus(item.status)}
-        </View>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {item.accused_name || otherRole}
+        {submitting ? (
+          <ActivityIndicator size="small" color={PALETTE.surface} />
+        ) : (
+          <Icon name={editing ? "save" : "send"} size={19} color={PALETTE.surface} />
+        )}
+        <Text style={styles.submitButtonText}>
+          {submitting ? "Please wait…" : editing ? "Save Changes" : "Submit for Admin Review"}
         </Text>
-        <Text style={styles.cardReason} numberOfLines={2}>
-          {item.complaint_reason === "Other"
-            ? item.other_reason
-            : item.complaint_reason}
-        </Text>
-        <Text style={styles.cardMeta} numberOfLines={1}>
-          {item.course_name ? `${item.course_name} · ` : ""}
-          {formatDate(item.created_at)}
-        </Text>
-        <View style={styles.cardFooter}>
-          <Text style={[styles.detailsLink, { color: accent }]}>
-            View details & Admin response
-          </Text>
-          <Icon name="chevron-right" size={18} color={accent} />
-        </View>
       </TouchableOpacity>
+    </View>
+  );
+
+  const renderList = () => {
+    const all = lists[tab];
+    const sides = tab === "Submitted" ? ["accused"] : tab === "Received" ? ["complainant"] : ["complainant", "accused"];
+    const shown = all.filter(
+      (c) =>
+        (!statusFilter || c.status === statusFilter) &&
+        (!roleFilter || sides.some((side) => c[`${side}_role`] === roleFilter))
+    );
+    const count = (status) => all.filter((c) => c.status === status).length;
+    const empty = {
+      Submitted: "You have not submitted any complaints yet.",
+      Received: "No complaints have been submitted against you.",
+      Children: "No complaints involve your children.",
+    }[tab];
+    return (
+      <>
+        {all.length > 0 && (
+          <View style={[styles.summaryStrip, isTablet && styles.responsiveContainer]}>
+            <SummaryTile label="Pending" value={count("Pending")} color="#B45309" />
+            <SummaryTile label="Review" value={count("UnderReview")} color="#1D4ED8" />
+            <SummaryTile label="Resolved" value={count("Resolved")} color="#15803D" />
+            <SummaryTile label="Rejected" value={count("Rejected")} color="#B91C1C" />
+          </View>
+        )}
+        <View style={[styles.filterRow, isTablet && styles.responsiveContainer]}>
+          <View style={[styles.pickerBox, styles.filterBox]}>
+            <Picker selectedValue={statusFilter} onValueChange={setStatusFilter}>
+              <Picker.Item label="All statuses" value="" />
+              {Object.keys(STATUS_META).map((value) => (
+                <Picker.Item key={value} label={STATUS_META[value].label} value={value} />
+              ))}
+            </Picker>
+          </View>
+          <View style={[styles.pickerBox, styles.filterBox]}>
+            <Picker selectedValue={roleFilter} onValueChange={setRoleFilter}>
+              <Picker.Item label="All roles" value="" />
+              {["Student", "Tutor", "Parent"].map((value) => (
+                <Picker.Item key={value} label={value} value={value} />
+              ))}
+            </Picker>
+          </View>
+        </View>
+        {shown.length ? (
+          shown.map(renderComplaint)
+        ) : (
+          <View style={[styles.stateCard, isTablet && styles.responsiveContainer]}>
+            <View style={styles.emptyIconCircle}>
+              <Icon name="task-alt" size={32} color={accent} />
+            </View>
+            <Text style={styles.emptyText}>
+              {all.length ? "No complaints match these filters." : empty}
+            </Text>
+          </View>
+        )}
+      </>
     );
   };
+
+  const modalHeader = (title, onClose, icon) => (
+    <View style={styles.modalHeader}>
+      <View style={[styles.modalHeaderInner, isTablet && styles.modalContainer]}>
+        <TouchableOpacity onPress={onClose} style={styles.headerIcon} accessibilityRole="button" accessibilityLabel="Close">
+          <Icon name={icon} size={21} color={PALETTE.text} />
+        </TouchableOpacity>
+        <Text style={styles.modalTitle}>{title}</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+    </View>
+  );
+
+  const parties = selectedComplaint;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -314,409 +552,139 @@ const ComplaintUserScreen = ({ navigation, role }) => {
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          isTablet && styles.contentTablet,
-        ]}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={accent}
-            colors={[accent]}
-          />
-        }
-      >
-        {/* Intro Banner */}
-        <View style={[styles.introCard, isTablet && styles.responsiveContainer]}>
-          <View style={styles.introIcon}>
-            <Icon name="support-agent" size={26} color={accent} />
-          </View>
-          <View style={styles.introCopy}>
-            <Text style={styles.introTitle}>Need Admin support?</Text>
-            <Text style={styles.introText}>
-              Submit a complaint about a {otherRole.toLowerCase()}{" "}
-              {role === "Parent"
-                ? "who has taught your child"
-                : "you have studied or worked with"}
-              . Admin reviews every case; submitting does not automatically
-              penalize anyone.
-            </Text>
-          </View>
-        </View>
-
-        {/* CTA Button */}
-        <TouchableOpacity
-          style={[
-            styles.launchButton,
-            { backgroundColor: accent },
-            isTablet && styles.responsiveContainer,
-          ]}
-          onPress={openForm}
-          activeOpacity={0.84}
-          accessibilityRole="button"
-        >
-          <Icon name="add-circle-outline" size={21} color={PALETTE.surface} />
-          <Text style={styles.launchButtonText}>Launch Complaint</Text>
-        </TouchableOpacity>
-
-        {/* Summary Strip */}
-        {complaints.length > 0 && (
-          <View style={[styles.summaryStrip, isTablet && styles.responsiveContainer]}>
-            <SummaryTile label="Pending" value={statusCounts.Pending} color="#B45309" />
-            <SummaryTile label="Review" value={statusCounts.UnderReview} color="#1D4ED8" />
-            <SummaryTile label="Resolved" value={statusCounts.Resolved} color="#15803D" />
-            <SummaryTile label="Rejected" value={statusCounts.Rejected} color="#B91C1C" />
-          </View>
-        )}
-
-        {/* Section Header */}
-        <View style={[styles.sectionHeader, isTablet && styles.responsiveContainer]}>
-          <View>
-            <Text style={styles.sectionTitle}>My Complaints</Text>
-            <Text style={styles.sectionSubtitle}>
-              {complaints.length} submitted
-            </Text>
-          </View>
+      <View style={styles.tabBar}>
+        {tabs.map((name) => (
           <TouchableOpacity
-            onPress={handleRefresh}
-            style={styles.smallRefresh}
-            accessibilityRole="button"
+            key={name}
+            style={[styles.tab, tab === name && styles.tabActive]}
+            onPress={() => chooseTab(name)}
+            accessibilityRole="tab"
           >
-            <Icon name="sync" size={17} color={accent} />
-            <Text style={[styles.smallRefreshText, { color: accent }]}>
-              Refresh
-            </Text>
+            <Text style={[styles.tabText, tab === name && styles.tabTextActive]}>{name}</Text>
           </TouchableOpacity>
-        </View>
+        ))}
+      </View>
 
-        {loading ? (
-          <View style={[styles.stateCard, isTablet && styles.responsiveContainer]}>
-            <ActivityIndicator size="large" color={accent} />
-            <Text style={styles.stateText}>Loading complaints…</Text>
-          </View>
-        ) : complaints.length ? (
-          complaints.map(renderComplaint)
-        ) : (
-          <View style={[styles.stateCard, isTablet && styles.responsiveContainer]}>
-            <View style={styles.emptyIconCircle}>
-              <Icon name="task-alt" size={32} color={accent} />
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex1}>
+        <ScrollView
+          contentContainerStyle={[styles.content, isTablet && styles.contentTablet]}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={accent} colors={[accent]} />
+          }
+        >
+          {loading ? (
+            <View style={[styles.stateCard, isTablet && styles.responsiveContainer]}>
+              <ActivityIndicator size="large" color={accent} />
+              <Text style={styles.stateText}>Loading complaints…</Text>
             </View>
-            <Text style={styles.emptyTitle}>No complaints yet</Text>
-            <Text style={styles.emptyText}>
-              Any complaint you submit will appear here with its current status
-              and Admin response.
-            </Text>
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Launch Complaint Modal */}
-      <Modal
-        visible={formVisible}
-        animationType="slide"
-        onRequestClose={() => !submitting && setFormVisible(false)}
-      >
-        <SafeAreaView style={styles.modalSafe}>
-          <View style={styles.modalHeader}>
-            <View style={[styles.modalHeaderInner, isTablet && styles.modalContainer]}>
-              <TouchableOpacity
-                onPress={() => setFormVisible(false)}
-                disabled={submitting}
-                style={styles.headerIcon}
-                accessibilityRole="button"
-                accessibilityLabel="Close form"
-              >
-                <Icon name="close" size={21} color={PALETTE.text} />
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Launch Complaint</Text>
-              <View style={styles.headerSpacer} />
-            </View>
-          </View>
-
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.flex1}
-          >
-            <ScrollView
-              contentContainerStyle={[
-                styles.formContent,
-                isTablet && styles.modalScrollTablet,
-              ]}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={[styles.formCard, isTablet && styles.modalContainer]}>
-                <Text style={styles.formIntro}>
-                  Choose a person connected to an existing or previous class. A
-                  related class is optional.
-                </Text>
-
-                <Text style={styles.label}>Select {otherRole} *</Text>
-                <View style={styles.pickerBox}>
-                  <Picker
-                    selectedValue={selectedPersonId}
-                    onValueChange={(value) => {
-                      setSelectedPersonId(String(value || ""));
-                      setSelectedRequestId("");
-                    }}
-                  >
-                    <Picker.Item
-                      label={`Choose a ${otherRole.toLowerCase()}…`}
-                      value=""
-                    />
-                    {people.map((person) => (
-                      <Picker.Item
-                        key={person.user_id}
-                        label={person.full_name || `${otherRole} #${person.user_id}`}
-                        value={String(person.user_id)}
-                      />
-                    ))}
-                  </Picker>
+          ) : tab === "Submit" ? (
+            <>
+              <View style={[styles.introCard, isTablet && styles.responsiveContainer]}>
+                <View style={styles.introIcon}>
+                  <Icon name="support-agent" size={26} color={accent} />
                 </View>
-                {!people.length && !loading && (
-                  <Text style={styles.helperText}>
-                    No eligible {otherRole.toLowerCase()} was found from your
-                    existing or previous classes.
-                  </Text>
-                )}
-
-                <Text style={styles.label}>Related course / class (optional)</Text>
-                <View style={styles.pickerBox}>
-                  <Picker
-                    selectedValue={selectedRequestId}
-                    onValueChange={(value) =>
-                      setSelectedRequestId(String(value || ""))
-                    }
-                    enabled={!!selectedPerson}
-                  >
-                    <Picker.Item
-                      label="Not related to a specific class"
-                      value=""
-                    />
-                    {(selectedPerson?.requests || []).map((item) => (
-                      <Picker.Item
-                        key={item.request_id}
-                        value={String(item.request_id)}
-                        label={`${item.course_name || "Course"} · ${
-                          item.class_date || "date n/a"
-                        } · ${item.request_status || "Class"}`}
-                      />
-                    ))}
-                  </Picker>
-                </View>
-
-                <Text style={styles.label}>Complaint reason *</Text>
-                <View style={styles.pickerBox}>
-                  <Picker selectedValue={reason} onValueChange={setReason}>
-                    <Picker.Item label="Choose a reason…" value="" />
-                    {REASONS.map((value) => (
-                      <Picker.Item key={value} label={value} value={value} />
-                    ))}
-                  </Picker>
-                </View>
-
-                {reason === "Other" && (
-                  <>
-                    <Text style={styles.label}>Specify reason *</Text>
-                    <TextInput
-                      value={otherReason}
-                      onChangeText={setOtherReason}
-                      style={styles.input}
-                      placeholder="Briefly specify the complaint reason"
-                      placeholderTextColor={PALETTE.textMuted}
-                      maxLength={200}
-                    />
-                    <Text style={styles.helperRight}>{otherReason.length}/200</Text>
-                  </>
-                )}
-
-                <Text style={styles.label}>Complaint description *</Text>
-                <TextInput
-                  value={description}
-                  onChangeText={setDescription}
-                  style={[styles.input, styles.multilineInput]}
-                  placeholder="Describe what happened, including relevant dates or context. Avoid sharing unnecessary sensitive information."
-                  placeholderTextColor={PALETTE.textMuted}
-                  multiline
-                  textAlignVertical="top"
-                  maxLength={4000}
-                />
-                <View style={styles.helperRow}>
-                  <Text style={styles.helperText}>At least 10 characters</Text>
-                  <Text style={styles.helperText}>
-                    {description.length}/4000
+                <View style={styles.introCopy}>
+                  <Text style={styles.introTitle}>Need Admin support?</Text>
+                  <Text style={styles.introText}>
+                    Submit a complaint about a {otherRole.toLowerCase()}{" "}
+                    {isParent ? "who has taught your child" : "you have studied or worked with"}. Admin
+                    reviews every case; submitting does not automatically penalize anyone.
                   </Text>
                 </View>
-
-                <TouchableOpacity
-                  style={[
-                    styles.submitButton,
-                    { backgroundColor: accent },
-                    (submitting || !people.length) && styles.disabledButton,
-                  ]}
-                  onPress={submitComplaint}
-                  disabled={submitting || !people.length}
-                  activeOpacity={0.84}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    disabled: submitting || !people.length,
-                    busy: submitting,
-                  }}
-                >
-                  {submitting ? (
-                    <ActivityIndicator size="small" color={PALETTE.surface} />
-                  ) : (
-                    <Icon name="send" size={19} color={PALETTE.surface} />
-                  )}
-                  <Text style={styles.submitButtonText}>
-                    {submitting ? "Submitting…" : "Submit for Admin Review"}
-                  </Text>
-                </TouchableOpacity>
               </View>
-            </ScrollView>
-          </KeyboardAvoidingView>
+              {editing ? null : renderForm()}
+            </>
+          ) : (
+            renderList()
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* Edit Modal */}
+      <Modal visible={!!editing} animationType="slide" onRequestClose={closeEdit}>
+        <SafeAreaView style={styles.modalSafe}>
+          {modalHeader("Edit Complaint", closeEdit, "close")}
+          <ScrollView
+            contentContainerStyle={[styles.formContent, isTablet && styles.modalScrollTablet]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {editing ? renderForm() : null}
+          </ScrollView>
         </SafeAreaView>
       </Modal>
 
       {/* Detail Modal */}
-      <Modal
-        visible={detailVisible}
-        animationType="slide"
-        onRequestClose={() => setDetailVisible(false)}
-      >
+      <Modal visible={detailVisible} animationType="slide" onRequestClose={() => setDetailVisible(false)}>
         <SafeAreaView style={styles.modalSafe}>
-          <View style={styles.modalHeader}>
-            <View style={[styles.modalHeaderInner, isTablet && styles.modalContainer]}>
-              <TouchableOpacity
-                onPress={() => setDetailVisible(false)}
-                style={styles.headerIcon}
-                accessibilityRole="button"
-                accessibilityLabel="Back to complaints"
-              >
-                <Icon name="arrow-back" size={21} color={PALETTE.text} />
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Complaint Details</Text>
-              <View style={styles.headerSpacer} />
-            </View>
-          </View>
-
+          {modalHeader("Complaint Details", () => setDetailVisible(false), "arrow-back")}
           {detailLoading ? (
             <View style={styles.centerState}>
               <ActivityIndicator size="large" color={accent} />
               <Text style={styles.stateText}>Loading details…</Text>
             </View>
-          ) : selectedComplaint ? (
-            <ScrollView
-              contentContainerStyle={[
-                styles.detailContent,
-                isTablet && styles.modalScrollTablet,
-              ]}
-            >
+          ) : parties ? (
+            <ScrollView contentContainerStyle={[styles.detailContent, isTablet && styles.modalScrollTablet]}>
               <View style={[styles.detailCard, isTablet && styles.modalContainer]}>
                 <View style={styles.detailStatusRow}>
-                  <Text style={styles.detailHeading}>
-                    Case #{selectedComplaint.complaint_id}
-                  </Text>
-                  {renderStatus(selectedComplaint.status)}
+                  <Text style={styles.detailHeading}>Case #{parties.complaint_id}</Text>
+                  {renderStatus(parties.status)}
                 </View>
 
-                <Detail
-                  label="Submitted about"
-                  value={`${selectedComplaint.accused_name || otherRole} (${
-                    selectedComplaint.accused_role || otherRole
-                  })`}
-                />
-                <Detail
-                  label="Reason"
-                  value={
-                    selectedComplaint.complaint_reason === "Other"
-                      ? selectedComplaint.other_reason
-                      : selectedComplaint.complaint_reason
-                  }
-                />
-                <Detail
-                  label="Description"
-                  value={selectedComplaint.complaint_description}
-                />
-                <Detail
-                  label="Related course"
-                  value={selectedComplaint.course_name || "Not specified"}
-                />
-                <Detail
-                  label="Related class"
-                  value={
-                    selectedComplaint.class_date
-                      ? `${selectedComplaint.class_date} · ${
-                          selectedComplaint.class_day || ""
-                        } ${selectedComplaint.class_time || ""}`
-                      : "Not specified"
-                  }
-                />
-                <Detail
-                  label="Submitted"
-                  value={formatDate(selectedComplaint.created_at)}
-                />
-                <Detail
-                  label="Last updated"
-                  value={formatDate(selectedComplaint.updated_at)}
-                />
-                {selectedComplaint.resolved_at ? (
-                  <Detail
-                    label="Resolved"
-                    value={formatDate(selectedComplaint.resolved_at)}
-                  />
+                <Detail label="Complainant" value={`${partyName(parties, "complainant")} (${parties.complainant_role})`} />
+                <Detail label="Against" value={`${partyName(parties, "accused")} (${parties.accused_role || "Admin"})`} />
+                {involvesParent(parties) ? (
+                  <Detail label="Related student" value={parties.student_name || "Not recorded"} />
                 ) : null}
+                <Detail label="Reason" value={parties.complaint_reason} />
+                {parties.other_reason ? <Detail label="Other reason" value={parties.other_reason} /> : null}
+                <Detail label="Description" value={parties.complaint_description} />
+                <Detail label="Related course" value={parties.course_name || "General Complaint"} />
+                {parties.related_request_id ? <Detail label="Related class" value={classWhen(parties)} /> : null}
+                <Detail label="Submitted" value={localDateTime(parties.created_at)} />
+                <Detail label="Last updated" value={localDateTime(parties.updated_at)} />
+                {parties.resolved_at ? <Detail label="Resolved" value={localDateTime(parties.resolved_at)} /> : null}
+
+                <View style={styles.actionRow}>
+                  {parties.can_edit ? action("edit", "Edit Complaint", () => startEdit(parties)) : null}
+                  {parties.can_delete
+                    ? action("delete-outline", "Delete Complaint", () => confirmDelete(parties), "#B91C1C")
+                    : null}
+                </View>
 
                 <View style={styles.responseCard}>
                   <View style={styles.responseTitleRow}>
-                    <Icon
-                      name="admin-panel-settings"
-                      size={18}
-                      color={PALETTE.tealDark}
-                    />
+                    <Icon name="admin-panel-settings" size={18} color={PALETTE.tealDark} />
                     <Text style={styles.responseTitle}>Admin Response</Text>
                   </View>
                   <Text style={styles.responseText}>
-                    {selectedComplaint.admin_response ||
-                      "No Admin response yet. Your complaint is in the review queue."}
+                    {parties.admin_response || "Admin has not responded yet."}
                   </Text>
-                  {selectedComplaint.reviewed_by_name ? (
-                    <Text style={styles.responseMeta}>
-                      Reviewed by {selectedComplaint.reviewed_by_name}
-                    </Text>
+                  {parties.reviewed_by_name ? (
+                    <Text style={styles.responseMeta}>Reviewed by {parties.reviewed_by_name}</Text>
                   ) : null}
                 </View>
 
                 <Text style={styles.historyTitle}>Complaint History</Text>
                 {history.length ? (
                   history.map((item, idx) => {
-                    const isLast = idx === history.length - 1;
+                    const edited = item.previous_status === item.new_status && item.changed_by_role !== "Admin";
                     return (
                       <View style={styles.historyRow} key={item.history_id}>
                         <View style={styles.timelineCol}>
-                          <View
-                            style={[
-                              styles.timelineDot,
-                              { backgroundColor: accent },
-                            ]}
-                          />
-                          {!isLast && <View style={styles.timelineLine} />}
+                          <View style={[styles.timelineDot, { backgroundColor: accent }]} />
+                          {idx < history.length - 1 && <View style={styles.timelineLine} />}
                         </View>
                         <View style={styles.historyContent}>
                           <Text style={styles.historyStatus}>
-                            {getStatusMeta(item.new_status).label}
+                            {edited ? "Edited" : getStatusMeta(item.new_status).label}
                           </Text>
                           <Text style={styles.historyMeta}>
-                            {item.changed_by_role} ·{" "}
-                            {item.changed_by_name || "Account"} ·{" "}
-                            {formatDate(item.created_at)}
+                            {item.changed_by_role} · {item.changed_by_name || "Account"} ·{" "}
+                            {localDateTime(item.created_at)}
                           </Text>
                           {item.admin_response ? (
-                            <Text style={styles.historyResponse}>
-                              {item.admin_response}
-                            </Text>
+                            <Text style={styles.historyResponse}>{item.admin_response}</Text>
                           ) : null}
                         </View>
                       </View>
@@ -753,6 +721,16 @@ const Detail = ({ label, value }) => (
 );
 
 const styles = StyleSheet.create({
+  tabBar: { flexDirection: "row", backgroundColor: PALETTE.surface, borderBottomWidth: 1, borderBottomColor: PALETTE.border },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: "transparent" },
+  tabActive: { borderBottomColor: PALETTE.teal },
+  tabText: { fontSize: 13, fontWeight: "600", color: PALETTE.textMuted },
+  tabTextActive: { color: PALETTE.teal },
+  filterRow: { flexDirection: "row", gap: 8 },
+  filterBox: { flex: 1 },
+  actionRow: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 10 },
+  action: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
+  actionText: { fontSize: 13, fontWeight: "700" },
   flex1: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: PALETTE.bg },
   modalSafe: { flex: 1, backgroundColor: PALETTE.bg },

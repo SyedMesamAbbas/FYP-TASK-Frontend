@@ -139,9 +139,10 @@ const AdminFeedbackScreen = ({ navigation }) => {
       const studentMatch = item.studentName?.toLowerCase().includes(searchQuery.toLowerCase());
       const tutorMatch = item.tutorName?.toLowerCase().includes(searchQuery.toLowerCase());
       const textMatch = item.feedbackText?.toLowerCase().includes(searchQuery.toLowerCase());
+      const courseMatch = item.courseName?.toLowerCase().includes(searchQuery.toLowerCase());
       const feedbackByMatch = item.feedbackBy?.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesSearch = studentMatch || tutorMatch || textMatch || feedbackByMatch;
+      const matchesSearch = studentMatch || tutorMatch || textMatch || courseMatch || feedbackByMatch;
       const matchesRating = selectedRatingFilter === 0 || Number(item.rating) === selectedRatingFilter;
 
       return matchesSearch && matchesRating;
@@ -210,7 +211,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
         <Icon name="search" size={20} color={TEXT_MUTED} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search by student, tutor, or keywords..."
+          placeholder="Search by student, tutor, course or keywords..."
           placeholderTextColor="#94A3B8"
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -284,6 +285,11 @@ const AdminFeedbackScreen = ({ navigation }) => {
           <Icon name="delete-outline" color={DANGER_COLOR} size={20} />
         </TouchableOpacity>
       </View>
+
+      <Text style={{ fontSize: 12, color: TEXT_MUTED, marginBottom: 8 }}>
+        Course: {item.courseName || "N/A"}
+        {item.date ? ` · ${item.date}${item.time ? ` ${item.time}` : ""}` : ""}
+      </Text>
 
       {/* Feedback Role / Origin Badge */}
       {Boolean(item.feedbackBy) && (

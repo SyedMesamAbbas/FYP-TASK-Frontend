@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import TutorLeaveInfo from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -124,11 +125,14 @@ const SelectAnotherTutor = ({ navigation, route }) => {
           renderItem={({ item }) => {
             const tid = item.tutor_id ?? item.tutorId;
             return (
-              <RecommendedTutorCard
-                tutor={item}
-                selected={selectedTutorId === tid}
-                onSelect={() => setSelectedTutorId(tid)}
-              />
+              <View>
+                <RecommendedTutorCard
+                  tutor={item}
+                  selected={selectedTutorId === tid}
+                  onSelect={() => setSelectedTutorId(tid)}
+                />
+                <TutorLeaveInfo tutorId={tid} />
+              </View>
             );
           }}
           ListEmptyComponent={

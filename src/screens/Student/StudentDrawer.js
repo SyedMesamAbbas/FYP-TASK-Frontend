@@ -118,6 +118,12 @@ const MENU_ITEMS = [
     description: "Find your tribe: Join study circles, share ideas, and grow together",
   },
   {
+    label: "Feedback & Ratings",
+    icon: "star",
+    route: "MyFeedback",
+    description: "See your ratings and rate your tutors",
+  },
+  {
     label: "Complaints",
     icon: "report-problem",
     route: "StudentComplaints",

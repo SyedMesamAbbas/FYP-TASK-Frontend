@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import TutorLeaveInfo, { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -405,6 +406,11 @@ const toggleTutorSelection = (item) => {
     );
     return;
   }
+
+    if (isWeeklyDayOff(tutorId, itemDay, itemTime)) {
+      Alert.alert("Unavailable", "This is the tutor's weekly day off.");
+      return;
+    }
 
   const alreadySelected = isTutorSelected(tutorId);
 
@@ -1531,6 +1537,8 @@ const sendRequest = async () => {
               {formatTime(item?.time) || "Time unavailable"}
             </Text>
           </View>
+
+          <TutorLeaveInfo tutorId={item?.tutor_id} day={item?.day} time={item?.time} />
 
           {unavailable && (
             <Text style={styles.warningText}>

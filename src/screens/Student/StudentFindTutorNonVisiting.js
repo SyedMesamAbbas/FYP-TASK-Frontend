@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import TutorLeaveInfo, { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -351,6 +352,11 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
         "Invalid Slot",
         "This tutor does not have a valid available day and time."
       );
+      return;
+    }
+
+    if (isWeeklyDayOff(tutorId, String(item?.day || "").trim(), String(item?.time || "").trim())) {
+      Alert.alert("Unavailable", "This is the tutor's weekly day off.");
       return;
     }
 
@@ -1321,6 +1327,7 @@ const sendRequest = async () => {
               <Icon name="schedule" size={16} color="#475569" />
               <Text style={styles.slotDetailText}>{formatTime(item?.time)}</Text>
             </View>
+            <TutorLeaveInfo tutorId={item?.tutor_id} day={item?.day} time={item?.time} />
           </View>
 
           <Text style={styles.availabilityMessage}>

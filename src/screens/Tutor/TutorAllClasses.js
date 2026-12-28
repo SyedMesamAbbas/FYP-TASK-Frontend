@@ -18,6 +18,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import ScheduleOptions from "../../components/ScheduleOptions";
 
 const TutorAllClasses = ({ navigation }) => {
   const [classData, setClassData] = useState([]);
@@ -386,23 +387,12 @@ const TutorAllClasses = ({ navigation }) => {
 
       setAvailableSlots(validSlots);
 
-      if (validSlots.length === 0) {
-        setSlotModalVisible(false);
-
-        Alert.alert(
-          "No Available Slots",
-          result.message ||
-            `No common available slots were found for ${type.toLowerCase()}.`
-        );
-
-        return;
-      }
-
       // Open modal only when slots are available.
       setSlotModalVisible(true);
     } catch (error) {
       console.log("Available Slots Error:", error);
 
+      setSlotModalVisible(true);
       Alert.alert(
         "Unable to Load Slots",
         error.message || "Unable to load available slots."
@@ -1109,7 +1099,9 @@ const TutorAllClasses = ({ navigation }) => {
             </View>
 
             {/* AVAILABLE DATES AND TIMES */}
-            <FlatList
+            <ScheduleOptions side="Tutor" requestId={selectedRequestId} type={actionType}
+              onSent={() => { closeSlotModal(); fetchAllClasses(false); }}>
+              <FlatList
               data={availableSlots}
               keyExtractor={(item, index) =>
                 `${item.classDate}-${item.day}-${item.time}-${index}`
@@ -1131,6 +1123,7 @@ const TutorAllClasses = ({ navigation }) => {
                 </View>
               }
             />
+            </ScheduleOptions>
 
             {submittingSlot && (
               <View style={styles.submittingBox}>

@@ -10,8 +10,6 @@ import {
   ActivityIndicator,
   Alert,
   StatusBar,
-  Modal,
-  TextInput,
   Platform,
 } from "react-native";
 
@@ -19,6 +17,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import RescheduleDialog from "../../components/RescheduleDialog";
 
 const TutorTodayClasses = ({ navigation }) => {
   const [classData, setClassData] = useState([]);
@@ -27,12 +26,8 @@ const TutorTodayClasses = ({ navigation }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [activeRequestId, setActiveRequestId] = useState(null);
 
-  const [manualModalVisible, setManualModalVisible] = useState(false);
-  const [manualRequestId, setManualRequestId] = useState(null);
+  const [rescheduleId, setRescheduleId] = useState(null);
 
-  const [manualDay, setManualDay] = useState("");
-  const [manualTime, setManualTime] = useState("");
-  const [manualDate, setManualDate] = useState("");
 
   const PRIMARY = colors.primary || "#1E8E7E";
 
@@ -381,146 +376,16 @@ const TutorTodayClasses = ({ navigation }) => {
   //
   // ============================================================
 
-  const rescheduleClass = async (requestId) => {
-    try {
-      setActionLoading(true);
-      setActiveRequestId(requestId);
-
-      const token = await getToken();
-
-      if (!token) {
-        return;
-      }
-
-      const response = await apiFetch(`${BASE_URL}/Tutor/reschedule`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          requestId: requestId,
-        }),
-      });
-
-      const result = await getResponseData(response);
-
-      console.log("RESCHEDULE RESPONSE:", result);
-
-      if (!response.ok || !result.success) {
-        Alert.alert(
-          "Error",
-          result.message || "Failed to reschedule class."
-        );
-
-        return;
-      }
-
-      if (result.autoScheduled === true) {
-        const data = result.data || {};
-
-        const scheduledDay = data.Day || data.day || "";
-        const scheduledTime = data.Time || data.time || "";
-
-        Alert.alert(
-          "Success",
-          result.message ||
-            `Class rescheduled successfully.\n${scheduledDay} ${scheduledTime}`
-        );
-
-        await fetchTodayClasses(false);
-
-        return;
-      }
-
-      if (result.manualRequired === true) {
-        Alert.alert(
-          "Manual Scheduling Required",
-          result.message ||
-            "No common free slot was found. Please select a day, time and date.",
-          [
-            {
-              text: "Cancel",
-              style: "cancel",
-            },
-            {
-              text: "Manual Schedule",
-              onPress: () => {
-                openManualSchedule(requestId);
-              },
-            },
-          ]
-        );
-
-        return;
-      }
-
-      Alert.alert(
-        "Information",
-        result.message || "Reschedule process completed."
-      );
-    } catch (error) {
-      console.log("Reschedule Error:", error);
-
-      Alert.alert(
-        "Error",
-        error.message || "Something went wrong."
-      );
-    } finally {
-      setActionLoading(false);
-      setActiveRequestId(null);
-    }
-  };
 
   // ============================================================
   // OPEN MANUAL SCHEDULE
   // ============================================================
 
-  const openManualSchedule = (requestId) => {
-    setManualRequestId(requestId);
-
-    setManualDay("");
-    setManualTime("");
-    setManualDate("");
-
-    setManualModalVisible(true);
-  };
 
   // ============================================================
   // DATE CONVERTER
   // ============================================================
 
-  const convertDateToApiFormat = (dateString) => {
-    let year;
-    let month;
-    let day;
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-      [year, month, day] = dateString.split("-");
-    } else if (/^\d{2}-\d{2}-\d{4}$/.test(dateString)) {
-      [day, month, year] = dateString.split("-");
-    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
-      [day, month, year] = dateString.split("/");
-    } else {
-      return null;
-    }
-
-    const y = Number(year);
-    const m = Number(month);
-    const d = Number(day);
-
-    const date = new Date(y, m - 1, d);
-
-    if (
-      date.getFullYear() !== y ||
-      date.getMonth() !== m - 1 ||
-      date.getDate() !== d
-    ) {
-      return null;
-    }
-
-    return `${year}-${month}-${day}`;
-  };
 
   // ============================================================
   // MANUAL RESCHEDULE
@@ -530,98 +395,6 @@ const TutorTodayClasses = ({ navigation }) => {
   //
   // ============================================================
 
-  const manualSchedule = async () => {
-    if (!manualRequestId) {
-      Alert.alert("Error", "Request ID is missing.");
-      return;
-    }
-
-    if (!manualDay.trim()) {
-      Alert.alert("Required", "Please enter day.");
-      return;
-    }
-
-    if (!manualTime.trim()) {
-      Alert.alert("Required", "Please enter time.");
-      return;
-    }
-
-    if (!manualDate.trim()) {
-      Alert.alert("Required", "Please enter class date.");
-      return;
-    }
-
-    const convertedDate = convertDateToApiFormat(manualDate.trim());
-
-    if (!convertedDate) {
-      Alert.alert(
-        "Invalid Date",
-        "Please enter a valid date in YYYY-MM-DD format."
-      );
-
-      return;
-    }
-
-    try {
-      setActionLoading(true);
-
-      const token = await getToken();
-
-      if (!token) {
-        return;
-      }
-
-      const body = {
-        requestId: manualRequestId,
-        day: manualDay.trim(),
-        time: manualTime.trim(),
-        classDate: `${convertedDate}T00:00:00`,
-        requestType: "Reschedule",
-      };
-
-      const response = await apiFetch(
-        `${BASE_URL}/Tutor/manual-schedule`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        }
-      );
-
-      const result = await getResponseData(response);
-
-      console.log("MANUAL SCHEDULE RESPONSE:", result);
-
-      if (response.ok && result.success) {
-        setManualModalVisible(false);
-
-        Alert.alert(
-          "Success",
-          result.message ||
-            "Schedule request sent to student successfully."
-        );
-
-        await fetchTodayClasses(false);
-      } else {
-        Alert.alert(
-          "Error",
-          result.message || "Manual scheduling failed."
-        );
-      }
-    } catch (error) {
-      console.log("Manual Schedule Error:", error);
-
-      Alert.alert(
-        "Error",
-        error.message || "Something went wrong."
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
   // ============================================================
   // RENDER CLASS
@@ -838,7 +611,7 @@ const TutorTodayClasses = ({ navigation }) => {
                     !canManage && styles.disabledSecondaryBtn,
                   ]}
                   disabled={!canManage}
-                  onPress={() => rescheduleClass(requestId)}
+                  onPress={() => setRescheduleId(requestId)}
                 >
                   <Icon
                     name="event-repeat"
@@ -1022,114 +795,13 @@ const TutorTodayClasses = ({ navigation }) => {
           MANUAL RESCHEDULE MODAL
       ======================================================== */}
 
-      <Modal
-        visible={manualModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setManualModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <View>
-                <Text style={styles.modalTitle}>
-                  Manual Schedule
-                </Text>
-
-                <Text style={styles.modalSubtitle}>
-                  Reschedule Class
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.modalCloseBtn}
-                onPress={() => setManualModalVisible(false)}
-              >
-                <Icon
-                  name="close"
-                  size={22}
-                  color="#475569"
-                />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.inputLabel}>Day</Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="Example: Monday"
-              placeholderTextColor="#94A3B8"
-              value={manualDay}
-              onChangeText={setManualDay}
-            />
-
-            <Text style={styles.inputLabel}>Time</Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="Example: 4:00-5:00 pm"
-              placeholderTextColor="#94A3B8"
-              value={manualTime}
-              onChangeText={setManualTime}
-            />
-
-            <Text style={styles.inputLabel}>Class Date</Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor="#94A3B8"
-              value={manualDate}
-              onChangeText={setManualDate}
-              keyboardType="numbers-and-punctuation"
-            />
-
-            <Text style={styles.dateHint}>
-              Example: 2026-11-20
-            </Text>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setManualModalVisible(false)}
-                disabled={actionLoading}
-              >
-                <Text style={styles.modalCancelText}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.modalSaveBtn,
-                  actionLoading && styles.disabledBtn,
-                ]}
-                onPress={manualSchedule}
-                disabled={actionLoading}
-              >
-                {actionLoading ? (
-                  <ActivityIndicator
-                    size="small"
-                    color="#FFFFFF"
-                  />
-                ) : (
-                  <>
-                    <Icon
-                      name="save"
-                      size={17}
-                      color="#FFFFFF"
-                    />
-
-                    <Text style={styles.modalSaveText}>
-                      Send Schedule
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {rescheduleId ? (
+        <RescheduleDialog
+          requestId={rescheduleId}
+          onClose={() => setRescheduleId(null)}
+          onSent={() => { setRescheduleId(null); fetchTodayClasses(false); }}
+        />
+      ) : null}
 
       {/* BOTTOM NAVIGATION */}
 

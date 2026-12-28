@@ -19,6 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from "react-native-vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import {BASE_URL, apiFetch} from "../../config/api";
+import ScheduleOptions from "../../components/ScheduleOptions";
 
 // =====================================================
 // API ENDPOINTS
@@ -233,14 +234,6 @@ const TutorCancelledClasses = () => {
 
       const slots = result.availableSlots || [];
 
-      if (slots.length === 0) {
-        Alert.alert(
-          "No Available Slots",
-          "There are currently no available reschedule slots for this class."
-        );
-        return;
-      }
-
       setAvailableSlots(slots);
 
       setSlotsModalVisible(true);
@@ -248,6 +241,7 @@ const TutorCancelledClasses = () => {
     } catch (error) {
       console.log("handleReschedule error:", error);
 
+      setSlotsModalVisible(true);
       Alert.alert(
         "Reschedule Error",
         error.message || "Unable to fetch available slots."
@@ -749,7 +743,10 @@ const TutorCancelledClasses = () => {
 
             {/* AVAILABLE SLOTS */}
 
-            {loadingSlots ? (
+            <ScheduleOptions side="Tutor" requestId={selectedRequestId} type="Reschedule"
+              onSent={() => { closeSlotsModal(); fetchCancelledClasses(false); }}>
+              <View style={{ flexShrink: 1 }}>
+              {loadingSlots ? (
               <ActivityIndicator
                 size="large"
                 color="#4F46E5"
@@ -794,6 +791,8 @@ const TutorCancelledClasses = () => {
                 </Text>
               )}
             </TouchableOpacity>
+              </View>
+            </ScheduleOptions>
 
           </View>
         </View>

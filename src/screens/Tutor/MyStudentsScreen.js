@@ -21,11 +21,11 @@ import {BASE_URL, apiFetch} from "../../config/api";
 import { openFile } from "../../services/fileLinks";
 
 const RATING_LABELS = {
-  1: "Needs Improvement",
+  1: "Poor",
   2: "Fair",
   3: "Good",
-  4: "Great",
-  5: "Excellent!",
+  4: "Very Good",
+  5: "Excellent",
 };
 
 const MyStudentsScreen = ({ navigation }) => {
@@ -209,6 +209,11 @@ const MyStudentsScreen = ({ navigation }) => {
   // Submit feedback
   const submitFeedback = async () => {
     if (!selectedStudent) {
+      return;
+    }
+
+    if (!comment.trim()) {
+      Alert.alert("Comment required", "Please write a comment.");
       return;
     }
 
@@ -758,7 +763,8 @@ const MyStudentsScreen = ({ navigation }) => {
               numberOfLines={4}
               placeholder="Share performance insights, progress notes, or recommendations..."
               placeholderTextColor="#94A3B8"
-              value={comment}
+              maxLength={255}
+                value={comment}
               onChangeText={setComment}
             />
 

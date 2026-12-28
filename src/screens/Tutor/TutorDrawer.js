@@ -99,6 +99,11 @@ const MENU_ITEMS = [
     screen: "CancelClasses",
   },
   {
+    label: "Feedback & Ratings",
+    icon: "star",
+    screen: "MyFeedback",
+  },
+  {
     label: "Complaints",
     icon: "report-problem",
     screen: "TutorComplaints",
@@ -112,6 +117,11 @@ const MENU_ITEMS = [
     label: "Cancellation Requests",
     icon: "event-busy",
     screen: "TutorCancellationRequests",
+  },
+  {
+    label: "Holidays & Leave",
+    icon: "beach-access",
+    screen: "TutorLeave",
   },
   {
     label: "Replacement Assignments",

@@ -34,6 +34,10 @@ async function request(path, { method = "GET", body } = {}) {
 export const complaintsApi = {
   eligiblePeople: () => request("/eligible-people"),
   myComplaints: () => request("/my"),
+  received: () => request("/received"),
+  children: () => request("/children"),
+  update: (id, body) => request(`/${encodeURIComponent(id)}`, { method: "PUT", body }),
+  remove: id => request(`/${encodeURIComponent(id)}`, { method: "DELETE" }),
   myComplaint: id => request(`/my/${encodeURIComponent(id)}`),
   submit: body => request("", { method: "POST", body }),
   adminComplaints: status =>

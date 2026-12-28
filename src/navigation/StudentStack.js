@@ -11,7 +11,7 @@ import StudentDrawer from "../screens/Student/StudentDrawer";
 import StudentCourses from "../screens/Student/StudentCourses";
 import StudentAddCourses from "../screens/Student/StudentAddCourses";
 import MyTutor from "../screens/Student/MyTutor"
-import Notification from "../screens/Student/Notification";
+import ScheduleRequests from "../screens/utils/ScheduleRequests";
 import StudentHistory from "../screens/Student/StudentHistory";
 import StudentProfile from "../screens/Student/StudentProfile";
 import StudentFee from "../screens/Student/StudentFee";
@@ -20,6 +20,7 @@ import StudentAddFriend from "../screens/Student/StudentAddFriend"
 import StudentFriendList from "../screens/Student/StudentFriendList"
 import StudentGroup from '../screens/Student/StudentGroup';
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen";
+import MyFeedbackScreen, { FeedbackDetailScreen } from "../screens/utils/MyFeedbackScreen";
 import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen";
 import TopTutorsScreen from "../screens/Student/TopTutorsScreen";
 import CompareTutorsScreen from "../screens/Student/CompareTutorsScreen";
@@ -59,7 +60,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentFindTutorNonVisting" component={StudentFindTutorNonVisting} />
       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
       <Stack.Screen name="TodayClasses" component={TodayClasses} />
-      <Stack.Screen name="Notification" component={Notification} />
+      <Stack.Screen name="Notification" component={ScheduleRequests} initialParams={{ role: "Student" }} />
       <Stack.Screen name="InAppNotifications" component={NotificationScreen} />
       <Stack.Screen name="StudentHistory" component={StudentHistory} />
       <Stack.Screen name="StudentProfile" component={StudentProfile} />
@@ -72,6 +73,8 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentFriendList" component={StudentFriendList} />
       <Stack.Screen name="StudentGroup" component={StudentGroup}/>
       <Stack.Screen name="TopTutors" component={TopTutorsScreen} />
+      <Stack.Screen name="MyFeedback" component={MyFeedbackScreen} />
+      <Stack.Screen name="FeedbackDetail" component={FeedbackDetailScreen} />
       <Stack.Screen name="StudentComplaints">{props => <ComplaintUserScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentClassReminders">{props => <ClassRemindersScreen {...props} role="Student" />}</Stack.Screen>
       <Stack.Screen name="StudentCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Student" />}</Stack.Screen>

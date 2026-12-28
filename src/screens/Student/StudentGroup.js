@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import TutorLeaveInfo from "../../components/TutorLeaveInfo";
 import {
   View,
   Text,
@@ -1687,6 +1688,8 @@ const StudentGroup = () => {
             loadCourses(selectedId);
           },
         })}
+
+        {tutorId ? <TutorLeaveInfo tutorId={tutorId} /> : null}
 
         {renderDropdown({
           label: 'Course',

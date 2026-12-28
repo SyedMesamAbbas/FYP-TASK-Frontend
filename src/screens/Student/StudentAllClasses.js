@@ -23,6 +23,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import ScheduleOptions from "../../components/ScheduleOptions";
 
 const StudentAllClasses = ({ navigation }) => {
   const [classesData, setClassesData] = useState([]);
@@ -314,6 +315,7 @@ const StudentAllClasses = ({ navigation }) => {
       }
 
       if (!response.ok) {
+        setSlotModalVisible(true);
         Alert.alert(
           "Error",
           data.message || "Failed to fetch available slots"
@@ -1061,7 +1063,9 @@ const StudentAllClasses = ({ navigation }) => {
 
             {/* AVAILABLE SLOTS */}
 
-            <FlatList
+            <ScheduleOptions side="Student" requestId={selectedRequestId} type={actionType}
+              onSent={() => { closeSlotModal(); fetchClasses(); }}>
+              <FlatList
               data={availableSlots}
               keyExtractor={(item, index) =>
                 `${item.classDate}-${item.time}-${index}`
@@ -1093,6 +1097,7 @@ const StudentAllClasses = ({ navigation }) => {
                 </View>
               }
             />
+            </ScheduleOptions>
 
             {/* SUBMITTING INDICATOR */}
 

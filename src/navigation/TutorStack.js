@@ -13,7 +13,7 @@ import TutorAddSubject from "../screens/Tutor/TutorAddSubject";
 import TutorDashboard from "../screens/Tutor/TutorDashboard"
 import TutorCourses from "../screens/Tutor/MarkCourseDoneScreen"
 import MyStudent from "../screens/Tutor/MyStudentsScreen"
-import Notification from "../screens/Tutor/Notification"
+import ScheduleRequests from "../screens/utils/ScheduleRequests";
 import TutorProfile from "../screens/Tutor/TutorProfile"
 import StudentProfile from "../screens/Tutor/StudentProfile"
 import History from "../screens/Tutor/History"
@@ -21,6 +21,7 @@ import PaymentScreen from "../screens/Tutor/TutorPaymentScreen"
 import CancelClasses from "../screens/Tutor/TutorCancelClasses"
 import TutorReplacementAssignments from "../screens/Tutor/TutorReplacementAssignments";
 import ComplaintUserScreen from "../screens/utils/ComplaintUserScreen"
+import MyFeedbackScreen, { FeedbackDetailScreen } from "../screens/utils/MyFeedbackScreen";
 import ClassRemindersScreen from "../screens/utils/ClassRemindersScreen"
 import ClassCancellationRequestsScreen from "../screens/utils/ClassCancellationRequestsScreen"
 import ChatListScreen from "../screens/Chat/ChatListScreen"
@@ -39,6 +40,7 @@ import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen"
 
 
 import TutorAssessments from "../screens/Assessment/TutorAssessments";
+import TutorLeave from "../screens/Tutor/TutorLeave";
 import TutorAssessmentForm from "../screens/Assessment/TutorAssessmentForm";
 import TutorAssessmentDetail from "../screens/Assessment/TutorAssessmentDetail";
 import FilePreview from "../screens/Assessment/FilePreview";
@@ -70,12 +72,14 @@ const TutorStack = () => {
         </Stack.Screen>
         <Stack.Screen name="ChatList" component={ChatListScreen} />
         <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
-        <Stack.Screen name="Notification" component={Notification} />
+        <Stack.Screen name="Notification" component={ScheduleRequests} initialParams={{ role: "Tutor" }} />
         <Stack.Screen name="InAppNotifications" component={NotificationScreen} />
         <Stack.Screen name="PaymentScreen" component={PaymentScreen} />
         <Stack.Screen name="CancelClasses" component={CancelClasses} />
         <Stack.Screen name="TutorReplacementAssignments" component={TutorReplacementAssignments} />
         <Stack.Screen name="TutorCancellationRequests">{props => <ClassCancellationRequestsScreen {...props} role="Tutor" />}</Stack.Screen>
+        <Stack.Screen name="MyFeedback" component={MyFeedbackScreen} />
+        <Stack.Screen name="FeedbackDetail" component={FeedbackDetailScreen} />
         <Stack.Screen name="TutorComplaints">{props => <ComplaintUserScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorClassReminders">{props => <ClassRemindersScreen {...props} role="Tutor" />}</Stack.Screen>
         <Stack.Screen name="TutorAttendance" component={TutorAttendanceHome} />
@@ -95,6 +99,7 @@ const TutorStack = () => {
         <Stack.Screen name="IndividualMakeups" component={IndividualMakeups} />
         <Stack.Screen name="MakeupCreate" component={MakeupCreate} />
       <Stack.Screen name="TutorAssessments" component={TutorAssessments} />
+      <Stack.Screen name="TutorLeave" component={TutorLeave} />
       <Stack.Screen name="TutorExams" component={TutorAssessments} initialParams={{ examsOnly: true }} />
       <Stack.Screen name="TutorAssessmentForm" component={TutorAssessmentForm} />
       <Stack.Screen name="TutorAssessmentDetail" component={TutorAssessmentDetail} />

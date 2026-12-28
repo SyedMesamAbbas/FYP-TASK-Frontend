@@ -86,6 +86,11 @@ const MyTutor = ({ navigation }) => {
   const submitFeedback = async () => {
     if (!selectedTutor) return;
 
+    if (!comment.trim()) {
+      Alert.alert("Comment required", "Please write a comment.");
+      return;
+    }
+
     try {
       setSubmitting(true);
       const token = await getToken();
@@ -393,6 +398,10 @@ const MyTutor = ({ navigation }) => {
                 ))}
               </View>
 
+              <Text style={{ textAlign: "center", fontWeight: "700", color: "#64748B", marginBottom: 10 }}>
+                {["Poor", "Fair", "Good", "Very Good", "Excellent"][rating - 1]} ({rating} / 5)
+              </Text>
+
               <Text style={styles.inputLabel}>Your Feedback</Text>
               <TextInput
                 style={styles.textArea}
@@ -400,6 +409,7 @@ const MyTutor = ({ navigation }) => {
                 numberOfLines={4}
                 placeholder="How was your experience learning with this tutor?"
                 placeholderTextColor="#94A3B8"
+                maxLength={255}
                 value={comment}
                 onChangeText={setComment}
               />

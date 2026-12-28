@@ -3037,10 +3037,35 @@ PRINT 'existing API keeps returning exactly the same results as before.';
 GO
 
 
+--=========================================================
+-- Feedback per enrolment (Request_Group). Safe to run more than once.
+-- Run it on HouseofTutorDb BEFORE starting the updated API.
 
+IF COL_LENGTH('dbo.Feedback', 'request_group_id') IS NULL
+    ALTER TABLE dbo.[Feedback] ADD [request_group_id] int NULL;
+GO
 
+IF OBJECT_ID('dbo.FK_Feedback_RequestGroup', 'F') IS NULL
+    ALTER TABLE dbo.[Feedback] ADD CONSTRAINT [FK_Feedback_RequestGroup]
+        FOREIGN KEY ([request_group_id]) REFERENCES dbo.[Request_Group] ([request_group_id]);
+GO
 
+-- One feedback per side per enrolment. Older rows have no group and are left out.
+SET ANSI_NULLS, QUOTED_IDENTIFIER, ANSI_PADDING, ANSI_WARNINGS, ARITHABORT, CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'UX_Feedback_Enrolment' AND object_id = OBJECT_ID('dbo.Feedback'))
+    CREATE UNIQUE NONCLUSTERED INDEX [UX_Feedback_Enrolment]
+        ON dbo.[Feedback] ([student_id], [tutor_id], [course_id], [feedback_by], [request_group_id])
+        WHERE [request_group_id] IS NOT NULL;
+GO
 
+-- A user can withdraw (delete) their own complaint; Admin still sees it. Safe to run more than once.
+-- Run it on HouseofTutorDb BEFORE starting the updated API.
+
+IF COL_LENGTH('dbo.Complaint', 'withdrawn_at') IS NULL
+    ALTER TABLE dbo.[Complaint] ADD [withdrawn_at] datetime2(0) NULL;
+GO
 
 
 
@@ -3063,6 +3088,10 @@ Select * from Student where Latitude='33.662'
 select * from Course where course_id=22
 select * from Course_Topic where course_id=22
 select * from Request where student_id=1 and course_id=21
+select * from Request where course_id=14 and student_id=1 and tutor_id=1
+select * from Request where student_id=1 and class_date='2026-12-29';
+update Request set class_date='2026-12-28' where request_id=187
+Select * from Request where class_date in ('2026-1-1','2026-1-15')
 select * from Request where course_id=5 and student_id=8
 Select * from Course
 select * from Tutor_Course where tutor_id=1 and course_id=14
@@ -3082,9 +3111,14 @@ Select * from Student_Course_Fee where course_id=21
 Select * from Request where class_date='2026-12-27'
 Select * from Course
 Select * from Request where course_id=22
-
+Select * from Request where class_date in ('2026-12-28','2026-12-31')
+Select * from Request where class_date ='28-12-26'
+Select * from Request where class_date ='29-12-26'
+Select * from Request where class_date ='30-12-26'
+Select * from Request where class_date ='31-12-26'
 Select * from Student_Course where student_id=1
-
+Select * from Tutor_Leave
+Delete from Tutor_Leave where leave_id=1
 Update Student set fee_responsibility='ByMe' where student_id=8
 update Tutor set radius=7 where tutor_id=1
 Update Request set class_date='2026-12-27' where request_id=169

@@ -18,6 +18,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import { useFocusEffect } from "@react-navigation/native";
 import { complaintsApi } from "../../services/complaintsApi";
 import colors from "../utils/colors";
+import { classWhen, localDateTime, partyName } from "../utils/complaintFormat";
 
 const FILTERS = ["All", "Pending", "UnderReview", "Resolved", "Rejected"];
 const PALETTE = {
@@ -27,7 +28,7 @@ const PALETTE = {
   Rejected: ["#FEE2E2", "#B91C1C"],
 };
 const titleStatus = status => status === "UnderReview" ? "Under Review" : status;
-const formatDate = value => value ? String(value).replace("T", " ").slice(0, 16) : "—";
+const formatDate = localDateTime;
 
 const AdminComplaintManagement = ({ navigation }) => {
   const [filter, setFilter] = useState("All");
@@ -91,10 +92,8 @@ const AdminComplaintManagement = ({ navigation }) => {
           setSaving(true);
           try {
             await complaintsApi.review(selected.complaint_id, { status, admin_response: response.trim() });
-            const refreshed = await complaintsApi.adminComplaint(selected.complaint_id);
-            setSelected(refreshed.complaint);
-            setHistory(Array.isArray(refreshed.history) ? refreshed.history : []);
-            await load(false);
+            setDetailVisible(false);
+                  await load(false);
             Alert.alert("Review saved", "The complaint history has been updated. No automatic account penalty was applied.");
           } catch (error) {
             Alert.alert("Could not save review", error?.message || "Please try again.");
@@ -137,6 +136,15 @@ const AdminComplaintManagement = ({ navigation }) => {
           ))}
         </ScrollView>
 
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+          {[["Total", null, "#1D4ED8"], ["Pending", "Pending", "#92400E"], ["Review", "UnderReview", "#1D4ED8"], ["Resolved", "Resolved", "#166534"]].map(([label, value, tint]) => (
+            <View key={label} style={{ flex: 1, alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#E2E8F0" }}>
+              <Text style={{ fontSize: 18, fontWeight: "800", color: tint }}>{value ? complaints.filter(c => c.status === value).length : complaints.length}</Text>
+              <Text style={{ fontSize: 11, color: "#64748B" }}>{label}</Text>
+            </View>
+          ))}
+        </View>
+
         <View style={styles.queueHeader}><Text style={styles.queueTitle}>{filter === "All" ? "All complaints" : titleStatus(filter)}</Text><Text style={styles.queueCount}>{complaints.length} cases</Text></View>
 
         {loading ? (
@@ -144,10 +152,13 @@ const AdminComplaintManagement = ({ navigation }) => {
         ) : complaints.length ? complaints.map(item => (
           <TouchableOpacity key={item.complaint_id} style={styles.caseCard} onPress={() => openComplaint(item)} activeOpacity={0.84}>
             <View style={styles.caseTop}><Text style={styles.caseId}>Case #{item.complaint_id}</Text>{statusBadge(item.status)}</View>
-            <Text style={styles.caseParties}>{item.complainant_name || item.complainant_role} <Text style={styles.arrow}>→</Text> {item.accused_name || item.accused_role}</Text>
+            <Text style={styles.caseParties}>{partyName(item, "complainant")} <Text style={styles.arrow}>→</Text> {item.accused_user_id === null ? "Not named" : partyName(item, "accused")}</Text>
             <Text style={styles.caseRoles}>{item.complainant_role} complaint about {item.accused_role}</Text>
             <Text style={styles.caseReason}>{item.complaint_reason === "Other" ? item.other_reason : item.complaint_reason}</Text>
-            <Text style={styles.caseMeta}>{item.course_name ? `${item.course_name} · ` : ""}{formatDate(item.created_at)}</Text>
+            <Text style={styles.caseMeta}>Student: {item.student_name || "Not recorded"}</Text>
+            {item.withdrawn_at ? <Text style={[styles.caseMeta, { color: "#B91C1C", fontWeight: "700" }]}>Withdrawn by user</Text> : null}
+            <Text style={styles.caseMeta}>Class: {classWhen(item)}{item.request_status ? ` · ${item.request_status}` : ""}</Text>
+            <Text style={styles.caseMeta}>{item.course_name || "General Complaint"} · {formatDate(item.created_at)}</Text>
             <Text style={styles.openLink}>Inspect and review  ›</Text>
           </TouchableOpacity>
         )) : (
@@ -165,14 +176,16 @@ const AdminComplaintManagement = ({ navigation }) => {
             <ScrollView contentContainerStyle={styles.detailContent} keyboardShouldPersistTaps="handled">
               <View style={styles.detailTop}><Text style={styles.detailCase}>Case #{selected.complaint_id}</Text>{statusBadge(selected.status)}</View>
               <View style={styles.partiesCard}>
-                <Party title="Complainant" name={selected.complainant_name} role={selected.complainant_role} email={selected.complainant_email} />
+                <Party title="Complainant" name={partyName(selected, "complainant")} role={selected.complainant_role} email={selected.complainant_email} emailLabel={selected.complainant_role === "Parent" ? "CNIC" : null} />
                 <View style={styles.partyDivider}><Icon name="arrow-downward" size={18} color="#94A3B8" /></View>
-                <Party title="Accused party" name={selected.accused_name} role={selected.accused_role} email={selected.accused_email} phone={selected.accused_phone} />
+                <Party title="Accused party" name={selected.accused_user_id === null ? "Not named" : partyName(selected, "accused")} role={selected.accused_role} email={selected.accused_email} phone={selected.accused_phone} />
               </View>
+              {selected.withdrawn_at ? <Detail label="Withdrawn by user" value={formatDate(selected.withdrawn_at)} /> : null}
+              <Detail label="Student" value={selected.student_name || "Not recorded"} />
               <Detail label="Reason" value={selected.complaint_reason === "Other" ? selected.other_reason : selected.complaint_reason} />
               <Detail label="Description" value={selected.complaint_description} />
               <Detail label="Related course" value={selected.course_name || "Not specified"} />
-              <Detail label="Related class" value={selected.class_date ? `${selected.class_date} · ${selected.class_day || ""} ${selected.class_time || ""}` : "Not specified"} />
+              <Detail label="Related class" value={classWhen(selected)} />
               <Detail label="Class request" value={selected.related_request_id ? `#${selected.related_request_id} · ${selected.request_status || "Historical"}` : "No specific class selected"} />
               <Detail label="Submitted" value={formatDate(selected.created_at)} />
               <Detail label="Last updated" value={formatDate(selected.updated_at)} />
@@ -205,7 +218,7 @@ const AdminComplaintManagement = ({ navigation }) => {
   );
 };
 
-const Party = ({ title, name, role, email, phone }) => (
+const Party = ({ title, name, role, email, emailLabel, phone }) => (
   <View style={styles.party}>
     <Text style={styles.partyLabel}>{title}</Text>
     <Text style={styles.partyName}>{name || "Unknown user"}</Text>

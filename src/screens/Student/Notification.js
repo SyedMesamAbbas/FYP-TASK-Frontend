@@ -360,7 +360,7 @@ const Notification = ({ navigation }) => {
             <View style={styles.statusDot} />
 
             <Text style={styles.statusText}>
-              {item.status || "Pending"}
+              {item.status === "AwaitingGroup" ? "Waiting for other members" : item.status || "Pending"}
             </Text>
           </View>
         </View>
@@ -447,53 +447,55 @@ const Notification = ({ navigation }) => {
 
         {/* ACTION BUTTONS */}
 
+        {item.status === "AwaitingGroup" ? null : (
         <View style={styles.buttonRow}>
-          {/* ACCEPT */}
-
-          <TouchableOpacity
-            style={[
-              styles.acceptBtn,
-              isProcessing && styles.disabledBtn,
-            ]}
-            activeOpacity={0.8}
-            disabled={isProcessing || processingId !== null}
-            onPress={() =>
-              confirmAccept(item.request_id, item.request_type)
-            }
-          >
-            {isProcessing ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <>
-                <Icon name="check" size={16} color="#FFFFFF" />
-
-                <Text style={styles.acceptText}>Accept</Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {/* REJECT */}
-
-          <TouchableOpacity
-            style={[
-              styles.rejectBtn,
-              isProcessing && styles.disabledBtn,
-            ]}
-            activeOpacity={0.8}
-            disabled={isProcessing || processingId !== null}
-            onPress={() => confirmReject(item.request_id)}
-          >
-            {isProcessing ? (
-              <ActivityIndicator size="small" color="#EF4444" />
-            ) : (
-              <>
-                <Icon name="close" size={16} color="#EF4444" />
-
-                <Text style={styles.rejectText}>Reject</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
+            {/* ACCEPT */}
+  
+            <TouchableOpacity
+              style={[
+                styles.acceptBtn,
+                isProcessing && styles.disabledBtn,
+              ]}
+              activeOpacity={0.8}
+              disabled={isProcessing || processingId !== null}
+              onPress={() =>
+                confirmAccept(item.request_id, item.request_type)
+              }
+            >
+              {isProcessing ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Icon name="check" size={16} color="#FFFFFF" />
+  
+                  <Text style={styles.acceptText}>Accept</Text>
+                </>
+              )}
+            </TouchableOpacity>
+  
+            {/* REJECT */}
+  
+            <TouchableOpacity
+              style={[
+                styles.rejectBtn,
+                isProcessing && styles.disabledBtn,
+              ]}
+              activeOpacity={0.8}
+              disabled={isProcessing || processingId !== null}
+              onPress={() => confirmReject(item.request_id)}
+            >
+              {isProcessing ? (
+                <ActivityIndicator size="small" color="#EF4444" />
+              ) : (
+                <>
+                  <Icon name="close" size={16} color="#EF4444" />
+  
+                  <Text style={styles.rejectText}>Reject</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     );
   };

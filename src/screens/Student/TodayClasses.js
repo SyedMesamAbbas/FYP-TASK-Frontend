@@ -21,6 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
+import ScheduleOptions from "../../components/ScheduleOptions";
 
 const PRIMARY_COLOR = colors.primary || "#2563EB";
 
@@ -152,7 +153,6 @@ const TodayClasses = ({ navigation }) => {
       }
 
       if (!response.ok) {
-        setSlotModalVisible(false);
 
         Alert.alert(
           "Error",
@@ -186,13 +186,7 @@ const TodayClasses = ({ navigation }) => {
 
       setAvailableSlots(slots);
 
-      if (slots.length === 0) {
-        Alert.alert(
-          "No Available Slots",
-          "No available dates were found for Re-Schedule."
-        );
-      }
-    } catch (error) {
+      } catch (error) {
       console.log("Get Available Slots Error:", error);
 
       setSlotModalVisible(false);
@@ -709,7 +703,9 @@ const TodayClasses = ({ navigation }) => {
 
             {/* SLOT LOADER */}
 
-            {slotsLoading ? (
+            <ScheduleOptions side="Student" requestId={selectedRequestId} type="Reschedule"
+              onSent={() => { setSlotModalVisible(false); fetchClasses(); }}>
+              {slotsLoading ? (
               <View style={styles.modalLoader}>
                 <ActivityIndicator
                   size="large"
@@ -747,6 +743,7 @@ const TodayClasses = ({ navigation }) => {
                 }
               />
             )}
+            </ScheduleOptions>
 
             {/* SUBMIT LOADER */}
 
