@@ -39,6 +39,8 @@ import StudentPerformanceScreen from "../screens/utils/StudentPerformanceScreen"
 import StudentAssessments from "../screens/Assessment/StudentAssessments";
 import StudentAssessmentDetail from "../screens/Assessment/StudentAssessmentDetail";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+import StudyPlan, { StudyHistory } from "../screens/StudyPlan/StudyPlan";
+import StudyPreferences from "../screens/StudyPlan/StudyPreferences";
 import FilePreview from "../screens/Assessment/FilePreview";
 import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
 import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
@@ -101,6 +103,9 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
+      <Stack.Screen name="StudyPlan" component={StudyPlan} />
+      <Stack.Screen name="StudyHistory" component={StudyHistory} />
+      <Stack.Screen name="StudyPreferences" component={StudyPreferences} />
       
     </Stack.Navigator>
   );

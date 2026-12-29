@@ -59,6 +59,16 @@ const MENU_ITEMS = [
     screen: "TutorStudentPerformance",
   },
   {
+    label: "Early Warnings",
+    icon: "warning",
+    screen: "EarlyWarnings",
+  },
+  {
+    label: "Study Plans",
+    icon: "event-available",
+    screen: "TutorStudyPlans",
+  },
+  {
     label: "Assignments",
     icon: "upload-file",
     screen: "TutorAssignments",

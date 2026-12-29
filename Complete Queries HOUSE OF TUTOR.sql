@@ -1323,7 +1323,7 @@ CREATE TABLE dbo.[Notification] (
     [action_id] int NULL,
     CONSTRAINT [PK_Notification] PRIMARY KEY CLUSTERED ([notification_id]),
     CONSTRAINT [CK_Notification_ReadAt] CHECK ([is_read]=(0) AND [read_at] IS NULL OR [is_read]=(1) AND [read_at] IS NOT NULL),
-    CONSTRAINT [CK_Notification_Type] CHECK ([notification_type]='TutorRecommendation' OR [notification_type]='GroupFee' OR [notification_type]='TutorReplacement' OR [notification_type]='AttendanceRejected' OR [notification_type]='AttendanceAccepted' OR [notification_type]='AttendanceSubmitted' OR [notification_type]='MonthlyReportAvailable' OR [notification_type]='PerformanceBelowThreshold' OR [notification_type]='MarksCorrected' OR [notification_type]='ResultPublished' OR [notification_type]='AssignmentReviewed' OR [notification_type]='AssignmentSubmitted' OR [notification_type]='AssignmentDeadline' OR [notification_type]='AssignmentPublished' OR [notification_type]='AssessmentFailed' OR [notification_type]='AssessmentCreated' OR [notification_type]='ClassCancellationRejected' OR [notification_type]='ClassCancellationApproved' OR [notification_type]='ClassCancellationRequested' OR [notification_type]='MakeupCancelled' OR [notification_type]='MakeupScheduled' OR [notification_type]='PaymentRejected' OR [notification_type]='PaymentConfirmed' OR [notification_type]='PaymentRecorded' OR [notification_type]='ClassRescheduled' OR [notification_type]='UpcomingClassReminder' OR [notification_type]='RequestRejected' OR [notification_type]='RequestAccepted' OR [notification_type]='NewTutorRequest' OR [notification_type]='TutorLeave'),
+    CONSTRAINT [CK_Notification_Type] CHECK ([notification_type]='TutorRecommendation' OR [notification_type]='GroupFee' OR [notification_type]='TutorReplacement' OR [notification_type]='AttendanceRejected' OR [notification_type]='AttendanceAccepted' OR [notification_type]='AttendanceSubmitted' OR [notification_type]='MonthlyReportAvailable' OR [notification_type]='PerformanceBelowThreshold' OR [notification_type]='MarksCorrected' OR [notification_type]='ResultPublished' OR [notification_type]='AssignmentReviewed' OR [notification_type]='AssignmentSubmitted' OR [notification_type]='AssignmentDeadline' OR [notification_type]='AssignmentPublished' OR [notification_type]='AssessmentFailed' OR [notification_type]='AssessmentCreated' OR [notification_type]='ClassCancellationRejected' OR [notification_type]='ClassCancellationApproved' OR [notification_type]='ClassCancellationRequested' OR [notification_type]='MakeupCancelled' OR [notification_type]='MakeupScheduled' OR [notification_type]='PaymentRejected' OR [notification_type]='PaymentConfirmed' OR [notification_type]='PaymentRecorded' OR [notification_type]='ClassRescheduled' OR [notification_type]='UpcomingClassReminder' OR [notification_type]='RequestRejected' OR [notification_type]='RequestAccepted' OR [notification_type]='NewTutorRequest' OR [notification_type]='TutorLeave' OR [notification_type]='TutorMonitoring' OR [notification_type]='StudyReminder' OR [notification_type]='StudyRecommendation'),
     CONSTRAINT [FK_Notification_ClassRequest] FOREIGN KEY ([related_class_id]) REFERENCES dbo.[Request] ([request_id]),
     CONSTRAINT [FK_Notification_Payment] FOREIGN KEY ([related_payment_id]) REFERENCES dbo.[Payment] ([payment_id]),
     CONSTRAINT [FK_Notification_Request] FOREIGN KEY ([related_request_id]) REFERENCES dbo.[Request] ([request_id]),
@@ -1472,6 +1472,118 @@ CREATE TABLE dbo.Tutor_Leave
         (week_day IS NULL OR week_day IN ('Mon','Tue','Wed','Thu','Fri','Sat','Sun'))
 );
 CREATE INDEX IX_Tutor_Leave_tutor ON dbo.Tutor_Leave(tutor_id, start_date);
+GO
+
+CREATE TABLE dbo.Tutor_Monitoring
+(
+    monitoring_id       int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Tutor_Monitoring PRIMARY KEY,
+    tutor_id            int NOT NULL CONSTRAINT FK_Tutor_Monitoring_Tutor REFERENCES dbo.Tutor(tutor_id),
+    started_by_user_id  int NOT NULL CONSTRAINT FK_Tutor_Monitoring_Admin REFERENCES dbo.Users(user_id),
+    reason              varchar(80) NOT NULL,
+    description         nvarchar(2000) NOT NULL,
+    priority            varchar(10) NOT NULL CONSTRAINT DF_Tutor_Monitoring_priority DEFAULT ('Medium'),
+    start_date          date NOT NULL,
+    end_date            date NULL,
+    status              varchar(20) NOT NULL CONSTRAINT DF_Tutor_Monitoring_status DEFAULT ('Active'),
+    resolution          nvarchar(2000) NULL,
+    resolved_at         datetime2(0) NULL,
+    created_at          datetime2(0) NOT NULL CONSTRAINT DF_Tutor_Monitoring_created DEFAULT (SYSUTCDATETIME()),
+    updated_at          datetime2(0) NOT NULL CONSTRAINT DF_Tutor_Monitoring_updated DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT CK_Tutor_Monitoring_status CHECK (status IN ('Active','UnderReview','Cleared','Suspended')),
+    CONSTRAINT CK_Tutor_Monitoring_priority CHECK (priority IN ('Low','Medium','High')),
+    CONSTRAINT CK_Tutor_Monitoring_dates CHECK (end_date IS NULL OR end_date >= start_date),
+    CONSTRAINT CK_Tutor_Monitoring_resolved CHECK
+        ((status = 'Cleared' AND resolved_at IS NOT NULL AND resolution IS NOT NULL)
+         OR (status <> 'Cleared' AND resolved_at IS NULL AND resolution IS NULL))
+);
+CREATE INDEX IX_Tutor_Monitoring_tutor ON dbo.Tutor_Monitoring(tutor_id, created_at);
+-- One open case per tutor; cleared cases stay as history.
+CREATE UNIQUE INDEX UX_Tutor_Monitoring_open ON dbo.Tutor_Monitoring(tutor_id) WHERE status <> 'Cleared';
+GO
+CREATE TABLE dbo.Tutor_Monitoring_History
+(
+    history_id          int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Tutor_Monitoring_History PRIMARY KEY,
+    monitoring_id       int NOT NULL CONSTRAINT FK_Tutor_Monitoring_History_Case REFERENCES dbo.Tutor_Monitoring(monitoring_id),
+    entry_type          varchar(20) NOT NULL,
+    previous_status     varchar(20) NULL,
+    new_status          varchar(20) NULL,
+    details             nvarchar(2500) NOT NULL,
+    changed_by_user_id  int NOT NULL CONSTRAINT FK_Tutor_Monitoring_History_User REFERENCES dbo.Users(user_id),
+    created_at          datetime2(0) NOT NULL CONSTRAINT DF_Tutor_Monitoring_History_created DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT CK_Tutor_Monitoring_History_type CHECK
+        (entry_type IN ('Started','StatusChange','Note','Edited','ProfileChange'))
+);
+CREATE INDEX IX_Tutor_Monitoring_History_case ON dbo.Tutor_Monitoring_History(monitoring_id, created_at);
+GO
+CREATE TABLE dbo.Study_Preference
+(
+    student_id           int NOT NULL CONSTRAINT PK_Study_Preference PRIMARY KEY
+                             CONSTRAINT FK_Study_Preference_Student REFERENCES dbo.Student(student_id),
+    daily_minutes        int NOT NULL,
+    study_days           varchar(30) NOT NULL,   -- for example Mon,Tue,Wed
+    preferred_time       time(0) NULL,
+    weekly_goal_minutes  int NOT NULL,
+    target_date          date NULL,
+    remind_daily         bit NOT NULL CONSTRAINT DF_Study_Preference_daily DEFAULT (1),
+    remind_weekly        bit NOT NULL CONSTRAINT DF_Study_Preference_weekly DEFAULT (1),
+    remind_assessments   bit NOT NULL CONSTRAINT DF_Study_Preference_assessments DEFAULT (1),
+    remind_revision      bit NOT NULL CONSTRAINT DF_Study_Preference_revision DEFAULT (1),
+    created_at           datetime2(0) NOT NULL CONSTRAINT DF_Study_Preference_created DEFAULT (SYSUTCDATETIME()),
+    updated_at           datetime2(0) NOT NULL CONSTRAINT DF_Study_Preference_updated DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT CK_Study_Preference_daily CHECK (daily_minutes BETWEEN 20 AND 480),
+    CONSTRAINT CK_Study_Preference_goal CHECK (weekly_goal_minutes BETWEEN 0 AND 3360)
+);
+GO
+CREATE TABLE dbo.Study_Recommendation
+(
+    recommendation_id  int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Study_Recommendation PRIMARY KEY,
+    student_id         int NOT NULL CONSTRAINT FK_Study_Recommendation_Student REFERENCES dbo.Student(student_id),
+    tutor_id           int NOT NULL CONSTRAINT FK_Study_Recommendation_Tutor REFERENCES dbo.Tutor(tutor_id),
+    course_id          int NOT NULL CONSTRAINT FK_Study_Recommendation_Course REFERENCES dbo.Course(course_id),
+    topic_id           int NULL CONSTRAINT FK_Study_Recommendation_Topic REFERENCES dbo.Course_Topic(topic_id),
+    kind               varchar(20) NOT NULL,
+    message            nvarchar(1000) NULL,
+    status             varchar(20) NOT NULL CONSTRAINT DF_Study_Recommendation_status DEFAULT ('Pending'),
+    created_at         datetime2(0) NOT NULL CONSTRAINT DF_Study_Recommendation_created DEFAULT (SYSUTCDATETIME()),
+    responded_at       datetime2(0) NULL,
+    CONSTRAINT CK_Study_Recommendation_kind CHECK (kind IN ('Practice','Revision','PlanChange','Feedback')),
+    CONSTRAINT CK_Study_Recommendation_status CHECK (status IN ('Pending','Accepted','Dismissed')),
+    CONSTRAINT CK_Study_Recommendation_content CHECK
+        ((kind IN ('Practice','Revision') AND topic_id IS NOT NULL)
+         OR (kind IN ('PlanChange','Feedback') AND message IS NOT NULL))
+);
+CREATE INDEX IX_Study_Recommendation_student ON dbo.Study_Recommendation(student_id, status);
+GO
+CREATE TABLE dbo.Study_Task
+(
+    study_task_id             int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Study_Task PRIMARY KEY,
+    student_id                int NOT NULL CONSTRAINT FK_Study_Task_Student REFERENCES dbo.Student(student_id),
+    course_id                 int NOT NULL CONSTRAINT FK_Study_Task_Course REFERENCES dbo.Course(course_id),
+    topic_id                  int NOT NULL CONSTRAINT FK_Study_Task_Topic REFERENCES dbo.Course_Topic(topic_id),
+    activity                  varchar(20) NOT NULL,
+    task_date                 date NOT NULL,
+    minutes                   int NOT NULL,
+    priority                  varchar(10) NOT NULL,
+    status                    varchar(20) NOT NULL CONSTRAINT DF_Study_Task_status DEFAULT ('Pending'),
+    reason                    nvarchar(300) NOT NULL,
+    is_fixed                  bit NOT NULL CONSTRAINT DF_Study_Task_fixed DEFAULT (0),
+    rescheduled_from_task_id  int NULL CONSTRAINT FK_Study_Task_Previous REFERENCES dbo.Study_Task(study_task_id),
+    recommendation_id         int NULL CONSTRAINT FK_Study_Task_Recommendation
+                                  REFERENCES dbo.Study_Recommendation(recommendation_id),
+    created_at                datetime2(0) NOT NULL CONSTRAINT DF_Study_Task_created DEFAULT (SYSUTCDATETIME()),
+    completed_at              datetime2(0) NULL,
+    updated_at                datetime2(0) NOT NULL CONSTRAINT DF_Study_Task_updated DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT CK_Study_Task_activity CHECK (activity IN ('Study','Practice','Revision')),
+    CONSTRAINT CK_Study_Task_priority CHECK (priority IN ('High','Medium','Low')),
+    CONSTRAINT CK_Study_Task_minutes CHECK (minutes BETWEEN 1 AND 480),
+    CONSTRAINT CK_Study_Task_status CHECK (status IN ('Pending','Completed','Rescheduled','Removed')),
+    CONSTRAINT CK_Study_Task_completed CHECK
+        ((status = 'Completed' AND completed_at IS NOT NULL) OR (status <> 'Completed' AND completed_at IS NULL))
+);
+CREATE INDEX IX_Study_Task_student ON dbo.Study_Task(student_id, task_date);
+-- The same topic cannot be planned twice on one day.
+CREATE UNIQUE INDEX UX_Study_Task_live ON dbo.Study_Task(student_id, topic_id, task_date)
+    WHERE status IN ('Pending','Completed');
 GO
 PRINT N'House of Tutor database structure created.';
 GO

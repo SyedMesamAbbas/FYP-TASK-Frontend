@@ -48,6 +48,9 @@ const roleFor = (navigation) => {
 
 const typeInfo = {
   TutorLeave: ["Schedule", "beach-access"],
+  TutorMonitoring: ["Account", "admin-panel-settings"],
+  StudyReminder: ["Study plan", "event-available"],
+  StudyRecommendation: ["Study advice", "school"],
   TutorRecommendation: ["Recommendation", "thumb-up"],
   NewTutorRequest: ["Tutor request", "school"],
   RequestAccepted: ["Request", "check-circle-outline"],

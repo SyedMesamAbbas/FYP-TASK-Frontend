@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs, Dropdown } from "../Attendance/ui";
 import { useLoad } from "../Attendance/api";
+import PerformanceInsights from "../../components/PerformanceInsights";
 import { StatusBadge, Metrics, PercentBars, PercentLine } from "./AssessmentUi";
 import { api, ASSESSMENT_TYPES, day, dayTime, download, num, percent, trendText } from "./academicApi";
 
@@ -139,6 +140,7 @@ const History = ({ report }) => {
 };
 
 const PAGES = { Overview, Subjects, Topics, History };
+const PARENT_PATH = "academics/parent/children/";
 
 export default function AcademicDashboard({ navigation, route }) {
   const { path = "academics/me", title = "Academic Progress" } = route.params || {};
@@ -153,6 +155,9 @@ export default function AcademicDashboard({ navigation, route }) {
           <Button title="Download PDF report" outline onPress={() => download(`${path}/pdf`, "progress-report.pdf")} />
           <Tabs options={Object.keys(PAGES)} value={tab} onChange={setTab} />
           <Page report={report} />
+          {tab === "Overview" && path.startsWith(PARENT_PATH) ? (
+            <PerformanceInsights viewer="parent" studentId={Number(path.slice(PARENT_PATH.length))} />
+          ) : null}
         </>
       )}
     </Screen>

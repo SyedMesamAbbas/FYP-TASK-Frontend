@@ -48,6 +48,7 @@ const primaryMenuItems = [
   { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorPendingCourse", badge: null },
   { id: "7", title: "Restore Requests", icon: "restore", screen: "AdminRestoreRequests", badge: null },
   { id: "8", title: "Complaints", icon: "report-problem", screen: "AdminComplaints", badge: null },
+  { id: "15", title: "Tutor Monitoring", icon: "visibility", screen: "AdminTutorMonitoring", badge: null },
   { id: "9", title: "Academic Performance", icon: "insights", screen: "AdminAcademics", badge: null },
   { id: "10", title: "Tutor Replacement", icon: "swap-horiz", screen: "AdminTutorReplacement" },
   { id: "11", title: "Payments", icon: "payments", screen: "AdminPayments", badge: null },

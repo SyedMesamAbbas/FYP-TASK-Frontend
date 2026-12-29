@@ -24,6 +24,7 @@ import {BASE_URL, apiFetch} from "../../config/api";
 import {readApiJson, apiErrorMessage} from "../utils/apiResponse";
 import NotificationBell from "../../components/NotificationBell";
 import ChatBadgeButton from "../../components/ChatBadgeButton";
+import StudyPlanCard from "../../components/StudyPlanCard";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -701,6 +702,8 @@ const StudentHome = ({ navigation }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <StudyPlanCard navigation={navigation} />
+
         {/* TITLE */}
         <View style={styles.sectionHeader}>
           <View>

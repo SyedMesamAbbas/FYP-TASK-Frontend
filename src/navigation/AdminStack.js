@@ -25,6 +25,8 @@ import AdminReplacementDetails from "../screens/Admin/AdminReplacementDetail"
 import AdminTutorReplacement from "../screens/Admin/AdminTutorReplacement"
 import AdminPaymentsScreen from "../screens/Admin/AdminPaymentsScreen";
 import AdminAttendance from "../screens/Admin/AdminAttendance";
+import AdminTutorMonitoring from "../screens/Admin/AdminTutorMonitoring";
+import AdminMonitoringDetail from "../screens/Admin/AdminMonitoringDetail";
 
 
 import { AdminAcademics, AcademicSettings } from "../screens/Assessment/AdminAcademics";
@@ -64,6 +66,8 @@ const AdminStack = () => {
       <Stack.Screen name="AdminTutorReplacement" component={AdminTutorReplacement} />
       <Stack.Screen name="AdminPayments" component={AdminPaymentsScreen} />
       <Stack.Screen name="AdminAttendance" component={AdminAttendance} />
+      <Stack.Screen name="AdminTutorMonitoring" component={AdminTutorMonitoring} />
+      <Stack.Screen name="AdminMonitoringDetail" component={AdminMonitoringDetail} />
       <Stack.Screen name="AdminAnnouncements" component={AdminAnnouncements} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="AdminReplacementDetail" component={AdminReplacementDetails} />

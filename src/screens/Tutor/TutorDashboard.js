@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import {BASE_URL, apiFetch} from "../../config/api";
 import colors from "../utils/colors";
+import EarlyWarningCard from "../../components/EarlyWarningCard";
 
 const TutorDashboard = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
@@ -112,6 +113,7 @@ const TutorDashboard = ({ navigation }) => {
         data={dashboard.students}
         keyExtractor={(item) => item.studentId.toString()}
         ListHeaderComponent={
+          <>
           <View style={styles.heroCard}>
             <View style={styles.heroCardContent}>
               <View style={styles.heroTextContainer}>
@@ -129,6 +131,8 @@ const TutorDashboard = ({ navigation }) => {
               <Text style={styles.heroFooterText}>Active Tutoring Sessions</Text>
             </View>
           </View>
+          <EarlyWarningCard navigation={navigation} />
+          </>
         }
         renderItem={({ item }) => {
           const isExpanded = !!expanded[item.studentId];

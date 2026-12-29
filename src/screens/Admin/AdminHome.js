@@ -277,6 +277,20 @@ const AdminHome = ({ navigation }) => {
               </View>
               <Icon name="chevron-right" size={20} color="#94A3B8" />
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.complaintQuickAction}
+              activeOpacity={0.78}
+              onPress={() => navigation.navigate("AdminTutorMonitoring")}
+            >
+              <View style={[styles.actionIconBg, { backgroundColor: "#EEF2FF" }]}>
+                <Icon name="visibility" size={20} color="#4F46E5" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.complaintActionTitle}>Tutor monitoring</Text>
+                <Text style={styles.complaintActionSub}>Supervise tutors and keep case notes</Text>
+              </View>
+              <Icon name="chevron-right" size={20} color="#94A3B8" />
+            </TouchableOpacity>
           </View>
         </ScrollView>
       )}

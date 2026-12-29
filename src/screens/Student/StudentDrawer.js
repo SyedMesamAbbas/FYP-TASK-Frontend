@@ -76,6 +76,12 @@ const MENU_ITEMS = [
     description: "Quizzes, assignments, exams and results",
   },
   {
+    label: "Smart Study Plan",
+    icon: "event-available",
+    route: "StudyPlan",
+    description: "Daily study tasks, weak topics and progress",
+  },
+  {
     label: "My Performance",
     icon: "insights",
     route: "StudentPerformance",

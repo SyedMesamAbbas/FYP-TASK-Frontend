@@ -63,6 +63,20 @@ export async function getPerformanceStudents() {
   return Array.isArray(data) ? data : [];
 }
 
+/** Insights and risk level; viewer is "student", "parent" or "tutor" (GET .../insights). */
+export async function getInsights(viewer, studentId) {
+  return request(
+    viewer === "student"
+      ? "/performance/mine/insights"
+      : `/performance/${viewer === "parent" ? "children" : "students"}/${studentId}/insights`
+  );
+}
+
+/** The tutor's students by risk level (GET /api/performance/warnings). */
+export async function getEarlyWarnings() {
+  return request("/performance/warnings");
+}
+
 /** Performance report for one of the tutor's students (GET /api/performance/students/{id}). */
 export async function getStudentPerformance(studentId) {
   return request(`/performance/students/${studentId}`);

@@ -46,6 +46,8 @@ import TutorAssessmentDetail from "../screens/Assessment/TutorAssessmentDetail";
 import FilePreview from "../screens/Assessment/FilePreview";
 import TutorProgress from "../screens/Assessment/TutorProgress";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+import EarlyWarnings from "../screens/Tutor/EarlyWarnings";
+import TutorStudyPlans, { TutorStudyPlanDetail } from "../screens/StudyPlan/TutorStudyPlans";
 
 const Stack = createNativeStackNavigator();
 
@@ -107,6 +109,9 @@ const TutorStack = () => {
       <Stack.Screen name="FilePreview" component={FilePreview} />
       <Stack.Screen name="TutorProgress" component={TutorProgress} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
+      <Stack.Screen name="EarlyWarnings" component={EarlyWarnings} />
+      <Stack.Screen name="TutorStudyPlans" component={TutorStudyPlans} />
+      <Stack.Screen name="TutorStudyPlanDetail" component={TutorStudyPlanDetail} />
     </Stack.Navigator>
   );
 };

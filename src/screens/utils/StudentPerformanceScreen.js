@@ -19,6 +19,7 @@ import {
   getPerformanceStudents,
   getStudentPerformance,
 } from "../../services/performanceApi";
+import PerformanceInsights from "../../components/PerformanceInsights";
 
 const PALETTE = {
   teal: "#168E80",
@@ -114,7 +115,7 @@ function EmptyCard({ icon, text }) {
   );
 }
 
-export default function StudentPerformanceScreen({ tutorMode = false }) {
+export default function StudentPerformanceScreen({ tutorMode = false, route }) {
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
   const isWideMetrics = width >= 900;
@@ -126,7 +127,10 @@ export default function StudentPerformanceScreen({ tutorMode = false }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [refreshCount, setRefreshCount] = useState(0);
 
+  // An early warning opens this screen on its student.
+  const openedFor = route?.params?.studentId ?? null;
   const selectedRef = useRef(null);
   const mountedRef = useRef(true);
 
@@ -136,6 +140,13 @@ export default function StudentPerformanceScreen({ tutorMode = false }) {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (openedFor == null) return;
+    selectedRef.current = Number(openedFor);
+    setSelected(Number(openedFor));
+    setReport(null);
+  }, [openedFor]);
 
   const load = useCallback(
     async (isRefresh = false) => {
@@ -231,7 +242,10 @@ export default function StudentPerformanceScreen({ tutorMode = false }) {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => load(true)}
+            onRefresh={() => {
+              setRefreshCount((count) => count + 1);
+              load(true);
+            }}
             colors={[PALETTE.teal]}
             tintColor={PALETTE.teal}
           />
@@ -280,6 +294,25 @@ export default function StudentPerformanceScreen({ tutorMode = false }) {
           <View style={[styles.errorBanner, isTablet && styles.responsiveContainer]}>
             <Icon name="error-outline" size={18} color={PALETTE.danger} />
             <Text style={styles.errorBannerText}>{error}</Text>
+          </View>
+        ) : null}
+
+        {!tutorMode || (report && selected != null) ? (
+          <View style={isTablet && styles.responsiveContainer}>
+            <PerformanceInsights
+              viewer={tutorMode ? "tutor" : "student"}
+              studentId={selected}
+              refreshKey={refreshCount}
+              onOpenPlan={
+                tutorMode
+                  ? (student) =>
+                      navigation.navigate("TutorStudyPlanDetail", {
+                        studentId: student.studentId,
+                        name: student.studentName,
+                      })
+                  : undefined
+              }
+            />
           </View>
         ) : null}
 
