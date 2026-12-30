@@ -231,6 +231,9 @@ export default ParentChildren;
 
 // Screens that are not about one child
 const PARENT_LINKS = [
+  { label: "Messages with Tutors", icon: "chatbubbles-outline", screen: "ParentChatList" },
+  { label: "Help Center", icon: "help-circle-outline", screen: "HelpCenter" },
+  { label: "Notification Settings", icon: "notifications-outline", screen: "NotificationSettings" },
   { label: "Announcements", icon: "megaphone-outline", screen: "Announcements" },
   { label: "Complaints", icon: "alert-circle-outline", screen: "ParentComplaints" },
   { label: "Change Password", icon: "lock-closed-outline", screen: "ChangePassword" },

@@ -32,6 +32,10 @@ import AdminMonitoringDetail from "../screens/Admin/AdminMonitoringDetail";
 import { AdminAcademics, AcademicSettings } from "../screens/Assessment/AdminAcademics";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
 
+import TicketDetail from "../screens/Support/TicketDetail";
+import AdminPasswordResets from "../screens/Admin/AdminPasswordResets";
+import AdminSupport from "../screens/Admin/AdminSupport";
+
 const Stack = createNativeStackNavigator();
 
 const AdminStack = () => {
@@ -71,6 +75,9 @@ const AdminStack = () => {
       <Stack.Screen name="AdminAnnouncements" component={AdminAnnouncements} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="AdminReplacementDetail" component={AdminReplacementDetails} />
+      <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
+      <Stack.Screen name="AdminPasswordResets" component={AdminPasswordResets} />
+      <Stack.Screen name="AdminSupport" component={AdminSupport} />
     </Stack.Navigator>
   );
 };

@@ -14,6 +14,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import {BASE_URL, apiFetch} from "../../config/api";
 import colors from "../utils/colors";
 import EarlyWarningCard from "../../components/EarlyWarningCard";
+import WorkloadCard from "../../components/WorkloadCard";
 
 const TutorDashboard = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
@@ -131,6 +132,7 @@ const TutorDashboard = ({ navigation }) => {
               <Text style={styles.heroFooterText}>Active Tutoring Sessions</Text>
             </View>
           </View>
+          <WorkloadCard navigation={navigation} />
           <EarlyWarningCard navigation={navigation} />
           </>
         }

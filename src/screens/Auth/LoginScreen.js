@@ -232,6 +232,14 @@ const LoginScreen = ({ navigation }) => {
               </View>
             </View>
 
+            <TouchableOpacity
+              onPress={() => navigation.navigate("ForgotPassword")}
+              style={styles.forgotBtn}
+              disabled={isLoading}
+            >
+              <Text style={styles.signupBtnText}>Forgot password?</Text>
+            </TouchableOpacity>
+
             {/* Main Action Button */}
             <View style={styles.actionButtonWrapper}>
               {isLoading ? (
@@ -274,6 +282,10 @@ const LoginScreen = ({ navigation }) => {
 export default LoginScreen;
 
 const styles = StyleSheet.create({
+  forgotBtn: {
+    alignSelf: "flex-end",
+    marginBottom: 14,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: "#F8FAFC",

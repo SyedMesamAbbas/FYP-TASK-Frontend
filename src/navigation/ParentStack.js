@@ -23,6 +23,15 @@ import {
 } from "../screens/Attendance/AttendanceHistory";
 
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
+import ClassFeedbackHistory from "../screens/ClassFeedback/ClassFeedbackHistory";
+import ClassFeedbackDetail from "../screens/ClassFeedback/ClassFeedbackDetail";
+
+import HelpCenter from "../screens/Support/HelpCenter";
+import TicketDetail from "../screens/Support/TicketDetail";
+import NotificationSettings from "../screens/utils/NotificationSettings";
+import TutorReviews from "../screens/utils/TutorReviews";
+import ParentChatList from "../screens/Chat/ParentChatList";
+import ParentChatThread from "../screens/Chat/ParentChatThread";
 
 const Stack = createNativeStackNavigator();
 
@@ -51,6 +60,14 @@ const AuthStack = () => {
       <Stack.Screen name="ParentAttendanceHistory" component={AttendanceHistoryScreen} initialParams={{ role: "parent" }} />
       <Stack.Screen name="AttendanceRecordDetail" component={AttendanceRecordDetail} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
+      <Stack.Screen name="ClassFeedbackHistory" component={ClassFeedbackHistory} />
+      <Stack.Screen name="ClassFeedbackDetail" component={ClassFeedbackDetail} />
+      <Stack.Screen name="HelpCenter" component={HelpCenter} />
+      <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettings} />
+      <Stack.Screen name="TutorReviews" component={TutorReviews} />
+      <Stack.Screen name="ParentChatList" component={ParentChatList} />
+      <Stack.Screen name="ParentChatThread" component={ParentChatThread} />
     </Stack.Navigator>
   );
 };

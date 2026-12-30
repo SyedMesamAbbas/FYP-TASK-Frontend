@@ -26,6 +26,7 @@ import NotificationBell from "../../components/NotificationBell";
 import ChatBadgeButton from "../../components/ChatBadgeButton";
 import StudyPlanCard from "../../components/StudyPlanCard";
 import { StudentLessonCard } from "../../components/LessonCards";
+import GoalsCard from "../../components/GoalsCard";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -705,6 +706,7 @@ const StudentHome = ({ navigation }) => {
       >
         <StudyPlanCard navigation={navigation} />
         <StudentLessonCard navigation={navigation} />
+        <GoalsCard navigation={navigation} />
 
         {/* TITLE */}
         <View style={styles.sectionHeader}>

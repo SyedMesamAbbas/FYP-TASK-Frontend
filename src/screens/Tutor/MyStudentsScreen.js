@@ -482,6 +482,15 @@ const MyStudentsScreen = ({ navigation }) => {
           <Text style={styles.btnText}>View Course Content</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          style={styles.contentBtn}
+          activeOpacity={0.8}
+          onPress={() => navigation.navigate("TutorClassFeedback", { studentId: item.studentId })}
+        >
+          <MaterialIcons name="fact-check" size={18} color="#FFFFFF" />
+          <Text style={styles.btnText}>Class Feedback</Text>
+        </TouchableOpacity>
+
         {item.isCompleted ? (
           <View style={styles.actionContainer}>
             <View style={styles.completedBadge}>

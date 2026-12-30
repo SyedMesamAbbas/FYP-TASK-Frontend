@@ -55,6 +55,18 @@ import TutorLessons from "../screens/Lessons/TutorLessons";
 import LessonPlanForm from "../screens/Lessons/LessonPlanForm";
 import LessonProgressForm from "../screens/Lessons/LessonProgressForm";
 import LessonDetail from "../screens/Lessons/LessonDetail";
+import ClassFeedbackHistory from "../screens/ClassFeedback/ClassFeedbackHistory";
+import ClassFeedbackDetail from "../screens/ClassFeedback/ClassFeedbackDetail";
+import TutorClassFeedback from "../screens/ClassFeedback/TutorClassFeedback";
+import ClassFeedbackForm from "../screens/ClassFeedback/ClassFeedbackForm";
+import TutorWorkload from "../screens/Tutor/TutorWorkload";
+
+import HelpCenter from "../screens/Support/HelpCenter";
+import TicketDetail from "../screens/Support/TicketDetail";
+import NotificationSettings from "../screens/utils/NotificationSettings";
+import ParentChatList from "../screens/Chat/ParentChatList";
+import ParentChatThread from "../screens/Chat/ParentChatThread";
+import TutorMaterials from "../screens/StudyMaterial/TutorMaterials";
 
 const Stack = createNativeStackNavigator();
 
@@ -74,6 +86,7 @@ const TutorStack = () => {
         <Stack.Screen name="StudentProfile" component={StudentProfile} />
         <Stack.Screen name="History" component={History} />
         <Stack.Screen name="TutorDashboard" component={TutorDashboard} />
+        <Stack.Screen name="TutorWorkload" component={TutorWorkload} />
         <Stack.Screen name="TutorCourses" component={TutorCourses} />
         <Stack.Screen name="MyStudent" component={MyStudent} />
         <Stack.Screen name="TutorStudentPerformance">
@@ -122,10 +135,20 @@ const TutorStack = () => {
       <Stack.Screen name="LessonPlanForm" component={LessonPlanForm} />
       <Stack.Screen name="LessonProgressForm" component={LessonProgressForm} />
       <Stack.Screen name="LessonDetail" component={LessonDetail} />
+      <Stack.Screen name="ClassFeedbackHistory" component={ClassFeedbackHistory} />
+      <Stack.Screen name="ClassFeedbackDetail" component={ClassFeedbackDetail} />
+      <Stack.Screen name="TutorClassFeedback" component={TutorClassFeedback} />
+      <Stack.Screen name="ClassFeedbackForm" component={ClassFeedbackForm} />
       <Stack.Screen name="TutorStudyPlanDetail" component={TutorStudyPlanDetail} />
       <Stack.Screen name="TutorFinalQuizzes" component={TutorFinalQuizzes} />
       <Stack.Screen name="FinalQuizForm" component={FinalQuizForm} />
       <Stack.Screen name="FinalQuizPerformance" component={FinalQuizPerformance} />
+      <Stack.Screen name="HelpCenter" component={HelpCenter} />
+      <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettings} />
+      <Stack.Screen name="ParentChatList" component={ParentChatList} />
+      <Stack.Screen name="ParentChatThread" component={ParentChatThread} />
+      <Stack.Screen name="TutorMaterials" component={TutorMaterials} />
     </Stack.Navigator>
   );
 };

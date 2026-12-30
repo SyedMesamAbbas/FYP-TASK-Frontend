@@ -4,6 +4,7 @@ import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs } from "../Attendance/ui";
 import { api, useLoad, niceDate, toDate } from "../Attendance/api";
+import FeedbackReplyBox from "../../components/FeedbackReplyBox";
 import colors from "./colors";
 
 const TABS = ["Received", "Given", "To Rate"];
@@ -157,6 +158,7 @@ export function FeedbackDetailScreen({ navigation, route }) {
   return (
     <Screen navigation={navigation} title="Feedback Details" state={state}>
       {f => (
+<>
         <Card>
           <View style={styles.center}>
             <Stars rating={f.rating || 0} size={34} />
@@ -172,6 +174,8 @@ export function FeedbackDetailScreen({ navigation, route }) {
           {f.enrolmentStartedDate ? row("Booked", niceDate(f.enrolmentStartedDate)) : null}
           {f.enrolmentStatus ? row("Enrolment", f.enrolmentStatus) : null}
         </Card>
+<FeedbackReplyBox feedbackId={id} />
+</>
       )}
     </Screen>
   );

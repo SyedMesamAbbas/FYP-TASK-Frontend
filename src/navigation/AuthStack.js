@@ -7,6 +7,8 @@ import TeacherSignUpScreen from "../screens/Auth/TeacherSignUpScreen";
 import MapScreen from "../screens/Auth/MapScreen";
 import VerifyStudent from "../screens/Verification/VerifyStudent";
 
+import ForgotPassword from "../screens/PasswordReset/ForgotPassword";
+
 const Stack = createNativeStackNavigator();
 
 const AuthStack = () => {
@@ -17,6 +19,7 @@ const AuthStack = () => {
       <Stack.Screen name="StudentSignup" component={StudentSignUpScreen} />
       <Stack.Screen name="TeacherSignup" component={TeacherSignUpScreen} />
       <Stack.Screen name="Map" component={MapScreen} />
+      <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
       <Stack.Screen name="VerifyStudent" component={VerifyStudent} />
     </Stack.Navigator>
   );

@@ -43,15 +43,26 @@ import StudyPlan, { StudyHistory } from "../screens/StudyPlan/StudyPlan";
 import StudyPreferences from "../screens/StudyPlan/StudyPreferences";
 import StudentLessons from "../screens/Lessons/StudentLessons";
 import LessonDetail from "../screens/Lessons/LessonDetail";
+import ClassFeedbackHistory from "../screens/ClassFeedback/ClassFeedbackHistory";
+import ClassFeedbackDetail from "../screens/ClassFeedback/ClassFeedbackDetail";
 import FilePreview from "../screens/Assessment/FilePreview";
 import StudentFinalQuizzes, { StudentFinalQuiz } from "../screens/FinalQuiz/StudentFinalQuiz";
 import FinalQuizPerformance from "../screens/FinalQuiz/FinalQuizPerformance";
 import MyCertificates from "../screens/FinalQuiz/MyCertificates";
+import LearningGoals from "../screens/Goals/LearningGoals";
+import GoalForm from "../screens/Goals/GoalForm";
+import GoalDetail from "../screens/Goals/GoalDetail";
 import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
 import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
 import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
 import StudentRecommendations from "../screens/Student/StudentRecommendations";
 import SelectAnotherTutor from "../screens/Student/SelectAnotherTutor";
+
+import HelpCenter from "../screens/Support/HelpCenter";
+import TicketDetail from "../screens/Support/TicketDetail";
+import NotificationSettings from "../screens/utils/NotificationSettings";
+import TutorReviews from "../screens/utils/TutorReviews";
+import StudentMaterials from "../screens/StudyMaterial/StudentMaterials";
 
 const Stack = createNativeStackNavigator();
 
@@ -111,13 +122,23 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudyPlan" component={StudyPlan} />
       <Stack.Screen name="StudentLessons" component={StudentLessons} />
       <Stack.Screen name="LessonDetail" component={LessonDetail} />
+      <Stack.Screen name="ClassFeedbackHistory" component={ClassFeedbackHistory} />
+      <Stack.Screen name="ClassFeedbackDetail" component={ClassFeedbackDetail} />
       <Stack.Screen name="StudyHistory" component={StudyHistory} />
       <Stack.Screen name="StudyPreferences" component={StudyPreferences} />
       <Stack.Screen name="StudentFinalQuizzes" component={StudentFinalQuizzes} />
       <Stack.Screen name="StudentFinalQuiz" component={StudentFinalQuiz} />
       <Stack.Screen name="FinalQuizPerformance" component={FinalQuizPerformance} />
       <Stack.Screen name="MyCertificates" component={MyCertificates} />
+      <Stack.Screen name="LearningGoals" component={LearningGoals} />
+      <Stack.Screen name="GoalForm" component={GoalForm} />
+      <Stack.Screen name="GoalDetail" component={GoalDetail} />
       
+      <Stack.Screen name="HelpCenter" component={HelpCenter} />
+      <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettings} />
+      <Stack.Screen name="TutorReviews" component={TutorReviews} />
+      <Stack.Screen name="StudentMaterials" component={StudentMaterials} />
     </Stack.Navigator>
   );
 };

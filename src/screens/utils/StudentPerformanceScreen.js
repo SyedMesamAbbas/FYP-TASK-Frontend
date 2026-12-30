@@ -20,6 +20,7 @@ import {
   getStudentPerformance,
 } from "../../services/performanceApi";
 import PerformanceInsights from "../../components/PerformanceInsights";
+import ClassFeedbackCard from "../../components/ClassFeedbackCard";
 
 const PALETTE = {
   teal: "#168E80",
@@ -366,6 +367,17 @@ export default function StudentPerformanceScreen({ tutorMode = false, route }) {
             isWide={isWideMetrics}
           />
         </View>
+
+        {/* Class Feedback */}
+        {!tutorMode || (report && selected != null) ? (
+          <View style={[styles.sectionWrap, isTablet && styles.responsiveContainer]}>
+            <ClassFeedbackCard
+              viewer={tutorMode ? "tutor" : "student"}
+              studentId={tutorMode ? selected : undefined}
+              refreshKey={refreshCount}
+            />
+          </View>
+        ) : null}
 
         {/* Course Performance */}
         <View style={[styles.sectionWrap, isTablet && styles.responsiveContainer]}>

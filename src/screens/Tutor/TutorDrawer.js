@@ -14,6 +14,26 @@ import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
+    label: "Study Material",
+    icon: "folder-open",
+    screen: "TutorMaterials",
+  },
+  {
+    label: "Parent Messages",
+    icon: "forum",
+    screen: "ParentChatList",
+  },
+  {
+    label: "Help Center",
+    icon: "help-outline",
+    screen: "HelpCenter",
+  },
+  {
+    label: "Notification Settings",
+    icon: "notifications-none",
+    screen: "NotificationSettings",
+  },
+  {
     label: "Announcements",
     icon: "campaign",
     screen: "Announcements",
@@ -44,6 +64,11 @@ const MENU_ITEMS = [
     screen: "TutorDashboard",
   },
   {
+    label: "Workload",
+    icon: "schedule",
+    screen: "TutorWorkload",
+  },
+  {
     label: "My Courses",
     icon: "menu-book",
     screen: "TutorCourses",
@@ -67,6 +92,11 @@ const MENU_ITEMS = [
     label: "Lesson Planning",
     icon: "menu-book",
     screen: "TutorLessons",
+  },
+  {
+    label: "Class Feedback",
+    icon: "fact-check",
+    screen: "TutorClassFeedback",
   },
   {
     label: "Study Plans",

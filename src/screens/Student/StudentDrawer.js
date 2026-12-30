@@ -16,6 +16,24 @@ import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
+    label: "Study Material",
+    icon: "folder-open",
+    route: "StudentMaterials",
+    description: "Files shared by your tutors",
+  },
+  {
+    label: "Help Center",
+    icon: "help-outline",
+    route: "HelpCenter",
+    description: "Common questions and support tickets",
+  },
+  {
+    label: "Notification Settings",
+    icon: "notifications-none",
+    route: "NotificationSettings",
+    description: "Choose which notifications you get",
+  },
+  {
     label: "Announcements",
     icon: "campaign",
     route: "Announcements",
@@ -98,6 +116,12 @@ const MENU_ITEMS = [
     icon: "event-available",
     route: "StudyPlan",
     description: "Daily study tasks, weak topics and progress",
+  },
+  {
+    label: "My Learning Goals",
+    icon: "flag",
+    route: "LearningGoals",
+    description: "Weekly and monthly targets, progress and badges",
   },
   {
     label: "My Performance",

@@ -469,6 +469,18 @@ const TopTutorsScreen = ({ navigation, route }) => {
                 </View>
               </View>
 
+              <TouchableOpacity
+                onPress={() => {
+                  setProfileTutor(null);
+                  navigation.navigate('TutorReviews', {
+                    tutorId: profileTutor.tutor_id,
+                  });
+                }}
+              >
+                <Text style={styles.reviewsLink}>Read reviews and replies</Text>
+              </TouchableOpacity>
+
+
               <Text style={styles.sectionTitle}>Course & Qualifications</Text>
               <View style={styles.profileSection}>
                 <ProfileRow
@@ -673,6 +685,12 @@ const TopTutorsScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  reviewsLink: {
+    color: '#168779',
+    fontWeight: '700',
+    textAlign: 'center',
+    marginVertical: 10,
+  },
   container: { flex: 1, backgroundColor: '#F8FAFC' },
   header: {
     minHeight: 64,

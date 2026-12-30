@@ -144,6 +144,24 @@ const ParentChildTutors = ({ navigation, route }) => {
         </View>
       </View>
 
+      <View style={styles.actionRow}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate("TutorReviews", { tutorId: item.tutorId })}
+        >
+          <Icon name="star-outline" size={16} color={colors.primary} />
+          <Text style={styles.actionText}>Reviews</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate("ParentChatList")}
+        >
+          <Icon name="chatbubble-outline" size={16} color={colors.primary} />
+          <Text style={styles.actionText}>Message</Text>
+        </TouchableOpacity>
+      </View>
+
+
       {/* Courses Section */}
       <View style={styles.courseContainer}>
         <View style={styles.courseHeader}>
@@ -248,6 +266,26 @@ const ParentChildTutors = ({ navigation, route }) => {
 export default ParentChildTutors;
 
 const styles = StyleSheet.create({
+  actionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 12,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 10,
+  },
+  actionText: {
+    color: colors.primary,
+    fontWeight: "600",
+  },
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",

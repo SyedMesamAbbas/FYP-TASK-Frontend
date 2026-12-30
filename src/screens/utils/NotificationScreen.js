@@ -47,10 +47,16 @@ const roleFor = (navigation) => {
 };
 
 const typeInfo = {
+  PasswordReset: ["Account", "lock-reset"],
+  SupportReply: ["Support", "support-agent"],
+  ParentMessage: ["Message", "forum"],
+  StudyMaterial: ["Study material", "folder-open"],
+  FeedbackReply: ["Feedback", "rate-review"],
   Announcement: ["Announcement", "campaign"],
   TutorLeave: ["Schedule", "beach-access"],
   TutorMonitoring: ["Account", "admin-panel-settings"],
   LessonPlan: ["Lesson plan", "menu-book"],
+  ClassFeedback: ["Class feedback", "fact-check"],
   StudyReminder: ["Study plan", "event-available"],
   StudyRecommendation: ["Study advice", "school"],
   TutorRecommendation: ["Recommendation", "thumb-up"],
@@ -82,12 +88,26 @@ const typeInfo = {
 // Assessment notifications open the matching screen with the parameters it expects.
 const academicTarget = (route, id) => {
   switch (route) {
+    case "SupportTicketDetail":
+      return ["SupportTicketDetail", { ticketId: id }];
+    case "ParentChatThread":
+      return ["ParentChatThread", { otherUserId: id }];
+    case "FeedbackDetail":
+      return ["FeedbackDetail", { id }];
+    case "StudentMaterials":
+      return ["StudentMaterials", undefined];
     case "StudentAssessment":
       return ["StudentAssessmentDetail", { assessmentId: id }];
     case "TutorAssessment":
       return ["TutorAssessmentDetail", { assessmentId: id }];
+    case "ClassFeedbackDetail":
+      return ["ClassFeedbackDetail", { feedbackId: id }];
+    case "ParentClassFeedback":
+      return ["ClassFeedbackHistory", { role: "parent", studentId: id }];
     case "LessonDetail":
       return ["LessonDetail", { lessonId: id }];
+    case "LearningGoal":
+      return ["GoalDetail", { goalId: id }];
     case "StudentFinalQuiz":
       return ["StudentFinalQuiz", { quizId: id }];
     case "StudentFinalQuizPerformance":

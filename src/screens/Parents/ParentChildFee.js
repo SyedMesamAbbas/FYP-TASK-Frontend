@@ -32,6 +32,7 @@ import { launchImageLibrary } from "react-native-image-picker";
 import colors from "../utils/colors";
 import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
+import ReceiptButton from "../../components/ReceiptButton";
 import { GroupFeesSoFar, isGroupFee, groupFeeLine } from "../Attendance/GroupFeesSoFar";
 import { FeeClasses } from "../../components/FeeClasses";
 import {
@@ -238,6 +239,10 @@ const ParentChildFee = () => {
       </View>
       <View style={{ alignItems: "flex-end" }}>
         <StatusBadge status={paymentStatusOf(p)} />
+        <ReceiptButton
+          paymentId={read(p, ["paymentId", "PaymentId"])}
+          status={paymentStatusOf(p)}
+        />
         {read(p, ["paymentProofPath", "PaymentProofPath"]) ? (
           <TouchableOpacity
             style={{ marginTop: 6 }}
