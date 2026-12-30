@@ -138,6 +138,26 @@ const ClassCard = ({ item }) => {
             <Text style={styles.gridValue}>{formatDate(item.requestDate)}</Text>
           </View>
         </View>
+
+        {item.ltRoomName ? (
+          <View style={styles.gridItem}>
+            <Icon name="business-outline" size={15} color={colors.primary} />
+            <View style={styles.gridTextGroup}>
+              <Text style={styles.gridLabel}>LT Room</Text>
+              <Text style={styles.gridValue}>{item.ltRoomName}</Text>
+            </View>
+          </View>
+        ) : null}
+
+        {item.groupName ? (
+          <View style={styles.gridItem}>
+            <Icon name="people-outline" size={15} color={colors.primary} />
+            <View style={styles.gridTextGroup}>
+              <Text style={styles.gridLabel}>Study Group</Text>
+              <Text style={styles.gridValue}>{item.groupName}</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );

@@ -17,6 +17,7 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
   const earliest = new Date();
   if (type === "Reschedule") earliest.setDate(earliest.getDate() + 1);
 
@@ -26,6 +27,7 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
       return Alert.alert("Date", type === "Reschedule" ? "Choose a date after today." : "Choose a date that has not passed.");
     }
     setBusy(true);
+    setSuggestions([]);
     try {
       const result = await api(`${side}/create-${type.toLowerCase()}`, "POST", {
         parentRequestId: Number(requestId), newClassDate: date, time: time.slice(0, 5), isManual: true,
@@ -33,6 +35,7 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
       Alert.alert("Request sent", result.message);
       onSent?.();
     } catch (e) {
+      setSuggestions(e.suggestions || []);
       Alert.alert("Cannot send", e.message);
     }
     setBusy(false);
@@ -50,6 +53,16 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
         <Card>
           <Title>{weekday(date)}, {niceDate(date)}</Title>
           <Sub>{time ? `Starts ${niceTime(time)}. Same length as the original class.` : "Choose a start time."}</Sub>
+        </Card>
+      ) : null}
+      {suggestions.length > 0 ? (
+        <Card>
+          <Title>Times with a free LT room</Title>
+          {suggestions.map(s => (
+            <Button key={`${s.date}-${s.startTime}`} outline disabled={busy}
+              title={`${weekday(s.date)}, ${niceDate(s.date)}, ${s.time} · ${s.roomName}`}
+              onPress={() => { setDate(s.date); setTime(`${s.startTime}:00`); }} />
+          ))}
         </Card>
       ) : null}
       <Button title={`Send ${type.toLowerCase()} request`} busy={busy} disabled={!date || !time} onPress={send} />

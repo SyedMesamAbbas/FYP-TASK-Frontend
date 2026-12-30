@@ -1637,8 +1637,8 @@ const StudentGroup = () => {
         />
 
         <Text style={styles.infoText}>
-          Only your approved Non-Visiting tutors and courses with accepted
-          requests are available. You will automatically be the first member.
+          Only courses for which the selected tutor has accepted your class
+          request are available. You will automatically be the first member.
           Each group can contain up to 10 active students.
         </Text>
       </View>
@@ -1705,7 +1705,7 @@ const StudentGroup = () => {
           loadingOptions: loadingCourses,
           disabled: !tutorId || loadingCourses,
           emptyMessage: tutorId
-            ? 'No eligible courses found.'
+            ? 'No courses with an accepted class request for this tutor.'
             : 'Select a tutor first.',
           onSelect: item => {
             setCourseId(String(getCourseId(item)));
@@ -1975,7 +1975,7 @@ const StudentGroup = () => {
             </Text>
 
             <Text style={styles.sectionSubtitle}>
-              Students with an accepted class request for this same tutor and course.
+              Students enrolled in this course.
             </Text>
           </View>
 

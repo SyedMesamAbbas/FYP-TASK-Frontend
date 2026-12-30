@@ -63,6 +63,7 @@ export default function ScheduleRequests({ navigation, route }) {
                 {r.initiatedBy ? <Sub>Requested by: {r.initiatedBy === role ? `You (${role})` : r.initiatedBy}</Sub> : null}
                 <Sub>Original: {slot(r.originalDate, r.originalTime)}</Sub>
                 <Sub>Proposed: {slot(r.proposedDate, r.proposedTime)}</Sub>
+                {r.roomName ? <Sub>LT Room: {r.roomName}</Sub> : null}
                 {r.canRespond ? (
                   <View>
                     <Button title="Accept" busy={busyId === r.requestId} disabled={busyId !== null}

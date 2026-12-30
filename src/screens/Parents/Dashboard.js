@@ -21,6 +21,7 @@ import { BASE_URL } from "../../config/api";
 import colors from "../utils/colors";
 import { logout } from "../../services/session";
 import { UpdatesBanner } from "../Attendance/Updates";
+import NotificationBell from "../../components/NotificationBell";
 
 // --- Sub-components for clean architecture ---
 
@@ -157,15 +158,18 @@ const ParentChildren = ({ navigation }) => {
             style={styles.logo}
           />
         </View>
-        <TouchableOpacity 
-          onPress={handleLogout} 
-          style={styles.logoutButton}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Icon name="log-out-outline" size={18} color="#EF4444" style={{ marginRight: 4 }} />
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
+        <View style={styles.navLeft}>
+          <NotificationBell navigation={navigation} style={{ marginRight: 12 }} />
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={styles.logoutButton}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Icon name="log-out-outline" size={18} color="#EF4444" style={{ marginRight: 4 }} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main Content Area */}

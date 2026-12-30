@@ -1,7 +1,26 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { api, useLoad, niceDate, niceTime, toDate } from "./api";
+import RescheduleDialog from "../../components/RescheduleDialog";
 import { Screen, Card, Title, Sub, Empty, Badge, Button, Tabs, styles } from "./ui";
+
+// Reschedule and preschedule for one coming group class, for members and the tutor.
+export const MoveGroupClass = ({ side, item, onSent }) => {
+  const [type, setType] = useState(null);
+  return (
+    <View style={styles.row}>
+      <View style={styles.flex}><Button title="Reschedule" outline onPress={() => setType("Reschedule")} /></View>
+      <View style={styles.flex}>
+        <Button title="Preschedule" outline disabled={item.classDate <= toDate(new Date())}
+          onPress={() => setType("Preschedule")} />
+      </View>
+      {type ? (
+        <RescheduleDialog side={side} type={type} requestId={item.requestId}
+          onClose={() => setType(null)} onSent={() => { setType(null); onSent?.(); }} />
+      ) : null}
+    </View>
+  );
+};
 
 // A study group's scheduled classes, visible to every member.
 export const GroupClasses = ({ navigation, route }) => {
@@ -45,6 +64,9 @@ export const GroupClasses = ({ navigation, route }) => {
                   {c.attendanceStatus ? <Badge status={c.attendanceStatus} /> : null}
                 </View>
                 <Sub>{niceTime(c.startTime)} – {niceTime(c.endTime)}</Sub>
+                {c.roomName ? <Sub>LT Room: {c.roomName}</Sub> : null}
+                {tab === "Upcoming" && c.status === "Accepted"
+                  ? <MoveGroupClass side="Student" item={c} onSent={state.reload} /> : null}
               </Card>
             ))}
             <Button title="Leave group" outline danger busy={leaving} onPress={confirmLeave} />

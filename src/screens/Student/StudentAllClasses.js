@@ -741,6 +741,22 @@ const StudentAllClasses = ({ navigation }) => {
             </Text>
           </View>
 
+          {item.group_name ? (
+            <View style={styles.infoRow}>
+              <Icon name="groups" size={16} color="#64748B" style={styles.infoIcon} />
+              <Text style={styles.infoLabel}>Group:</Text>
+              <Text style={styles.infoValue}>{item.group_name}</Text>
+            </View>
+          ) : null}
+
+          {item.lt_room_name ? (
+            <View style={styles.infoRow}>
+              <Icon name="meeting-room" size={16} color="#64748B" style={styles.infoIcon} />
+              <Text style={styles.infoLabel}>LT Room:</Text>
+              <Text style={styles.infoValue}>{item.lt_room_name}</Text>
+            </View>
+          ) : null}
+
           {/* RE-SCHEDULE / PRE-SCHEDULE BUTTONS */}
 
           {isAccepted && (

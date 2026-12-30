@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, Alert, ActivityIndicator } from "react-native";
 import colors from "../utils/colors";
 import { api, useLoad, niceDate, niceTime, STATUSES } from "./api";
+import { MoveGroupClass } from "./GroupClasses";
 import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Tabs, Stats, Dropdown,
   StatusPicker, VerifyBadge, TopicLine, styles, TutorPresence,
@@ -26,23 +27,33 @@ export const TutorGroup = ({ navigation, route }) => {
   const { studyGroupId, groupName } = route.params;
   const [tab, setTab] = useState("Classes");
   const state = useLoad(async () => {
-    const [classes, students] = await Promise.all([
+    const [classes, students, form] = await Promise.all([
       api(`Attendance/tutor/groups/${studyGroupId}/classes`),
       api(`Attendance/tutor/groups/${studyGroupId}/students`),
+      api(`Attendance/tutor/groups/${studyGroupId}/class-form`),
     ]);
-    return { classes, students };
+    return { classes, students, upcoming: form.upcomingClasses || [] };
   }, [studyGroupId]);
 
   return (
     <Screen navigation={navigation} title={groupName} state={state}>
-      {({ classes, students }) => (
+      {({ classes, students, upcoming }) => (
         <>
           <Button title="Mark Attendance" onPress={() => navigation.navigate("ClassForm", { studyGroupId })} />
           <Button title="Group fees and end group" outline
             onPress={() => navigation.navigate("EndGroup", { studyGroupId })} />
           <View style={{ height: 10 }} />
-          <Tabs options={["Classes", "Students"]} value={tab} onChange={setTab} />
-          {tab === "Classes" ? (
+          <Tabs options={["Classes", "Upcoming", "Students"]} value={tab} onChange={setTab} />
+          {tab === "Upcoming" ? (
+            upcoming.length === 0 ? <Empty>No upcoming classes.</Empty> : upcoming.map(c => (
+              <Card key={c.requestId}>
+                <Title>{niceDate(c.classDate)}</Title>
+                <Sub>{niceTime(c.startTime)} – {niceTime(c.endTime)}</Sub>
+                {c.roomName ? <Sub>LT Room: {c.roomName}</Sub> : null}
+                <MoveGroupClass side="Tutor" item={c} onSent={state.reload} />
+              </Card>
+            ))
+          ) : tab === "Classes" ? (
             classes.length === 0 ? <Empty>No classes recorded yet.</Empty> : classes.map(c => (
               <Card key={c.groupClassId}
                 onPress={() => navigation.navigate("ClassForm", { studyGroupId, existing: c })}>

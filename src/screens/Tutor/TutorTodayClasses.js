@@ -498,6 +498,22 @@ const TutorTodayClasses = ({ navigation }) => {
                 {item.day || "N/A"}
               </Text>
             </View>
+
+            {item.group_name ? (
+              <View style={styles.metaItem}>
+                <Icon name="groups" size={14} color="#64748B" />
+                <Text style={styles.metaLabel}>Group:</Text>
+                <Text style={styles.metaValue}>{item.group_name}</Text>
+              </View>
+            ) : null}
+
+            {item.lt_room_name ? (
+              <View style={styles.metaItem}>
+                <Icon name="meeting-room" size={14} color="#64748B" />
+                <Text style={styles.metaLabel}>LT Room:</Text>
+                <Text style={styles.metaValue}>{item.lt_room_name}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -1078,6 +1094,8 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
     justifyContent: "space-between",
     alignItems: "center",
     borderWidth: 1,

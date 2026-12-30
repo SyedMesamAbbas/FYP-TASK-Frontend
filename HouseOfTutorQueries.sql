@@ -3142,6 +3142,7 @@ Update Tutor set radius=null where teaching_mode='Non-Visiting'
 Update Tutor set Latitude=null where teaching_mode='Non-Visiting'
 Update Tutor set Longitude=null where teaching_mode='Non-Visiting'
 Select * from Request where Status='Complete'
+Select * from Request where student_id=1
 Select * from Request where tutor_id=1
 Select * from Request 
 Select * from Course_Leave_Settlement
@@ -3171,9 +3172,11 @@ Select * from Study_Group
 Select * from Study_Group_Member
 Select * from Group_Class_Attendance
 Select * from Individual_Class_Attendance
+Select * from LT_Room_Schedule
 
 Select * from Request where course_id=1 and class_date='2026-12-28'
 update Makeup_Class set class_date='2026-12-23' where makeup_class_id=16
+update Request set class_date='2026-12-30' where request_id=57
 update Request set class_date='2026-12-23' where request_id=57
 Update Request set Status='Complete' where student_id=1 and course_id=1 and Status!='Left'
 Update Course set standard_classes_per_week=1 where course_id=1
@@ -3809,7 +3812,7 @@ WITH n AS (SELECT TOP (20) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS i FROM 
 INSERT INTO LT_Room_Schedule (lt_room_id, [day], [time], start_date, end_date, status)
 SELECT n.i,
        CHOOSE(n.i % 6 + 1, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'),
-       CHOOSE(n.i % 4 + 1, '04:00 PM - 05:00 PM', '05:00 PM - 06:00 PM', '06:00 PM - 07:00 PM', '07:00 PM - 08:00 PM'),
+       CHOOSE(n.i % 4 + 1, '4:00-5:00 pm', '5:00-6:00 pm', '6:00-7:00 pm', '7:00-8:00 pm'),
        CAST('20261101' AS DATE), CAST('20270630' AS DATE),
        CASE WHEN n.i > 18 THEN 'Unavailable' ELSE 'Available' END
 FROM n ORDER BY n.i;

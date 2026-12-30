@@ -771,6 +771,20 @@ const TutorAllClasses = ({ navigation }) => {
               {item.time || "N/A"}
             </Text>
           </View>
+
+          {item.group_name ? (
+            <View style={styles.metaItemFull}>
+              <Icon name="groups" size={16} color="#64748B" />
+              <Text style={styles.metaText}>Group: {item.group_name}</Text>
+            </View>
+          ) : null}
+
+          {item.lt_room_name ? (
+            <View style={styles.metaItemFull}>
+              <Icon name="meeting-room" size={16} color="#64748B" />
+              <Text style={styles.metaText}>LT Room: {item.lt_room_name}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* CLASS STATUS */}

@@ -47,6 +47,7 @@ const roleFor = (navigation) => {
 };
 
 const typeInfo = {
+  Announcement: ["Announcement", "campaign"],
   TutorLeave: ["Schedule", "beach-access"],
   TutorMonitoring: ["Account", "admin-panel-settings"],
   StudyReminder: ["Study plan", "event-available"],

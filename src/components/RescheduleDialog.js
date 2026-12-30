@@ -1,4 +1,5 @@
-// The "Select Available Slot" dialog of Tutor All Classes, for rescheduling one class.
+// The "Select Available Slot" dialog, for moving one class.
+// side: "Tutor" or "Student". type: "Reschedule" or "Preschedule".
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -18,12 +19,12 @@ import ScheduleOptions from "./ScheduleOptions";
 
 const PRIMARY = colors.primary || "#1E8E7E";
 
-export default function RescheduleDialog({ requestId, onClose, onSent }) {
+export default function RescheduleDialog({ requestId, onClose, onSent, side = "Tutor", type = "Reschedule" }) {
   const [ready, setReady] = useState(false);
   const [availableSlots, setAvailableSlots] = useState([]);
   const [submittingSlot, setSubmittingSlot] = useState(false);
   const selectedRequestId = requestId;
-  const actionType = "Reschedule";
+  const actionType = type;
 
   const getToken = async () => {
     const token = await AsyncStorage.getItem("token");
@@ -104,7 +105,7 @@ export default function RescheduleDialog({ requestId, onClose, onSent }) {
     try {
       // Important: Send requestType in URL.
       const endpoint =
-        `${BASE_URL}/Tutor/available-slots/` +
+        `${BASE_URL}/${side}/available-slots/` +
         `${requestId}/${encodeURIComponent(type)}`;
 
       console.log("GET Available Slots:", endpoint);
@@ -233,7 +234,7 @@ export default function RescheduleDialog({ requestId, onClose, onSent }) {
       setSubmittingSlot(true);
 
       const response = await apiFetch(
-        `${BASE_URL}/Tutor/${endpoint}`,
+        `${BASE_URL}/${side}/${endpoint}`,
         {
           method: "POST",
           headers: {
@@ -422,7 +423,7 @@ export default function RescheduleDialog({ requestId, onClose, onSent }) {
             </View>
 
             {/* AVAILABLE DATES AND TIMES */}
-            <ScheduleOptions side="Tutor" requestId={selectedRequestId} type={actionType}
+            <ScheduleOptions side={side} requestId={selectedRequestId} type={actionType}
               onSent={onSent}>
               <FlatList
               data={availableSlots}

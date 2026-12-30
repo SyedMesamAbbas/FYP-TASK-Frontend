@@ -28,7 +28,10 @@ export const api = async (path, method = "GET", body) => {
   }
   if (!response.ok) {
     if (response.status === 401) throw new Error("Your session has expired. Please log in again.");
-    throw new Error(data?.message || `Request failed (${response.status}).`);
+    const error = new Error(data?.message || `Request failed (${response.status}).`);
+    // Times with a free LT room, when the chosen one has none.
+    error.suggestions = data?.suggestions || [];
+    throw error;
   }
   return data;
 };
