@@ -18,6 +18,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import NotificationBell from "../../components/NotificationBell";
 import ChatBadgeButton from "../../components/ChatBadgeButton";
+import { TutorLessonCard } from "../../components/LessonCards";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -407,6 +408,8 @@ const TutorHome = ({ navigation }) => {
             View and manage your teaching schedule, available timings, and sessions.
           </Text>
         </View>
+
+        <TutorLessonCard navigation={navigation} />
 
         {/* ================= TOGGLE ================= */}
         {/* <View style={styles.toggleContainer}>

@@ -24,6 +24,7 @@ import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
 import {LevelSelector} from "../../components/TeachingLevels";
+import {ExtraSkillsLink} from "../../components/ExtraSkills";
 import {AskStudentButton, RecommendedByLine} from "../../components/Recommendations";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 import TutorSlotChips, { groupByTutor } from "../../components/TutorSlotChips";
@@ -905,6 +906,7 @@ const sendRequest = async () => {
           my_rating: tutor?.my_rating,
           my_rated_course: tutor?.my_rated_course,
           recommended_by: tutor?.recommended_by || [],
+          extra_skills: tutor?.extra_skills || [],
           distance_km: tutor?.distance_km,
 
           // SLOT
@@ -1120,18 +1122,21 @@ const sendRequest = async () => {
           </View>
         </View>
 
-        <TouchableOpacity
-          onPress={() => toggleCompare(item)}
-          style={{alignSelf: "flex-start", paddingVertical: 7, paddingHorizontal: 2}}
-          accessibilityRole="button"
-          accessibilityLabel={compareSelectionStore.contains(item?.tutor_id) ? "Remove tutor from comparison" : "Add tutor to comparison"}
-        >
-          <Text style={{color: PRIMARY_COLOR, fontWeight: "700", fontSize: 13}}>
-            {compareSelectionStore.contains(item?.tutor_id)
-              ? `✓ Added to compare (${compareSelectionStore.positionOf(item?.tutor_id)})`
-              : `＋ Compare (${compareState.tutorIds.length}/3)`}
-          </Text>
-        </TouchableOpacity>
+        <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
+          <TouchableOpacity
+            onPress={() => toggleCompare(item)}
+            style={{alignSelf: "flex-start", paddingVertical: 7, paddingHorizontal: 2}}
+            accessibilityRole="button"
+            accessibilityLabel={compareSelectionStore.contains(item?.tutor_id) ? "Remove tutor from comparison" : "Add tutor to comparison"}
+          >
+            <Text style={{color: PRIMARY_COLOR, fontWeight: "700", fontSize: 13}}>
+              {compareSelectionStore.contains(item?.tutor_id)
+                ? `✓ Added to compare (${compareSelectionStore.positionOf(item?.tutor_id)})`
+                : `＋ Compare (${compareState.tutorIds.length}/3)`}
+            </Text>
+          </TouchableOpacity>
+          <ExtraSkillsLink skills={item?.extra_skills} tutorName={item?.tutor_name} />
+        </View>
 
         {/* INSTITUTE / GRADE */}
         <View style={styles.tutorInfoRow}>

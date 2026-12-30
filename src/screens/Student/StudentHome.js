@@ -25,6 +25,7 @@ import {readApiJson, apiErrorMessage} from "../utils/apiResponse";
 import NotificationBell from "../../components/NotificationBell";
 import ChatBadgeButton from "../../components/ChatBadgeButton";
 import StudyPlanCard from "../../components/StudyPlanCard";
+import { StudentLessonCard } from "../../components/LessonCards";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -703,6 +704,7 @@ const StudentHome = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       >
         <StudyPlanCard navigation={navigation} />
+        <StudentLessonCard navigation={navigation} />
 
         {/* TITLE */}
         <View style={styles.sectionHeader}>

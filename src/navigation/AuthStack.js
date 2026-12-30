@@ -5,6 +5,7 @@ import RoleScreen from "../screens/Auth/RoleScreen";
 import StudentSignUpScreen from "../screens/Auth/StudentSignUpScreen";
 import TeacherSignUpScreen from "../screens/Auth/TeacherSignUpScreen";
 import MapScreen from "../screens/Auth/MapScreen";
+import VerifyStudent from "../screens/Verification/VerifyStudent";
 
 const Stack = createNativeStackNavigator();
 
@@ -16,6 +17,7 @@ const AuthStack = () => {
       <Stack.Screen name="StudentSignup" component={StudentSignUpScreen} />
       <Stack.Screen name="TeacherSignup" component={TeacherSignUpScreen} />
       <Stack.Screen name="Map" component={MapScreen} />
+      <Stack.Screen name="VerifyStudent" component={VerifyStudent} />
     </Stack.Navigator>
   );
 };

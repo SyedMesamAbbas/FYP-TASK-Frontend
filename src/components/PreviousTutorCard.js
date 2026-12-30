@@ -8,6 +8,7 @@ import { compareSelectionStore } from "../services/compareSelectionStore";
 import FavouriteHeartButton from "./FavouriteHeartButton";
 import ExtendedRadiusBadge from "./ExtendedRadiusBadge";
 import { RecommendedByLine } from "./Recommendations";
+import { ExtraSkillsLink } from "./ExtraSkills";
 
 const PRIMARY_COLOR = colors?.primary || "#249688";
 
@@ -120,11 +121,14 @@ const PreviousTutorCard = ({
       </Text>
       <ExtendedRadiusBadge tutor={tutor} />
 
-      <TouchableOpacity onPress={() => onToggleCompare(tutor)} style={styles.compare}>
-        <Text style={styles.compareText}>
-          {comparing ? "✓ Added to compare" : "＋ Compare"}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.row}>
+        <TouchableOpacity onPress={() => onToggleCompare(tutor)} style={styles.compare}>
+          <Text style={styles.compareText}>
+            {comparing ? "✓ Added to compare" : "＋ Compare"}
+          </Text>
+        </TouchableOpacity>
+        <ExtraSkillsLink skills={tutor.extra_skills} tutorName={tutor.tutor_name} />
+      </View>
 
       {renderSlots(
         "Matches your schedule",
@@ -157,7 +161,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: 16, fontWeight: "800", color: "#0F172A" },
   rated: { marginLeft: 5, fontSize: 12.5, fontWeight: "700", color: "#B45309" },
   info: { marginTop: 6, marginBottom: 4, fontSize: 12.5, color: "#475569" },
-  compare: { paddingVertical: 8 },
+  compare: { flex: 1, paddingVertical: 8 },
   compareText: { color: PRIMARY_COLOR, fontWeight: "700" },
   groupTitle: { marginTop: 8, fontSize: 12.5, fontWeight: "800", color: "#334155" },
   chips: { flexDirection: "row", flexWrap: "wrap" },

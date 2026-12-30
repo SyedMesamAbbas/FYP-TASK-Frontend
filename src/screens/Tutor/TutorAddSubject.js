@@ -35,6 +35,12 @@ import {
   readLevels,
 } from "../../components/TeachingLevels";
 import {
+  EditExtraSkillsModal,
+  ExtraSkillsFields,
+  checkExtraSkills,
+  extraSkillParts,
+} from "../../components/ExtraSkills";
+import {
   normalizeTeachingMode,
   resolveApplicableFeeRange,
   teachingModeLabel,
@@ -124,6 +130,11 @@ const TutorAddSubject = ({ navigation }) => {
   const [levelRanges, setLevelRanges] = useState([]);
   const [courseLevels, setCourseLevels] = useState([]);
   const [editingCourse, setEditingCourse] = useState(null);
+
+  // Optional extra skills: of the form, saved ones, and the subject being edited.
+  const [extraSkills, setExtraSkills] = useState([]);
+  const [savedExtraSkills, setSavedExtraSkills] = useState([]);
+  const [editingSkillsCourse, setEditingSkillsCourse] = useState(null);
   const [previousTeacher, setPreviousTeacher] = useState("");
   const [studyYear, setStudyYear] = useState("");
 
@@ -293,6 +304,7 @@ const TutorAddSubject = ({ navigation }) => {
     setLabCompleted(false);
     setLabAnswered(false);
     setTranscriptFile(null);
+    setExtraSkills([]);
 
     setMinRate(null);
     setMaxRate(null);
@@ -342,6 +354,7 @@ const TutorAddSubject = ({ navigation }) => {
 
         setMyCourses(courses);
         setCourseLevels(data.course_levels ?? []);
+        setSavedExtraSkills(data.extra_skills ?? []);
 
         setTotalCourses(
           data.total_courses ?? courses.length
@@ -1030,6 +1043,15 @@ const TutorAddSubject = ({ navigation }) => {
     const enteredLabCompleted =
       courseHasLab ? labCompleted : null;
 
+    // EXTRA SKILLS (OPTIONAL)
+
+    const extraSkillsError = checkExtraSkills(extraSkills);
+
+    if (extraSkillsError) {
+      Alert.alert("Check Extra Skills", extraSkillsError);
+      return;
+    }
+
     // =====================================================
     // API REQUEST
     // POST: /Tutor/add-courses
@@ -1127,6 +1149,10 @@ const TutorAddSubject = ({ navigation }) => {
         type: transcriptFile.type || "application/pdf",
         data: ReactNativeBlobUtil.wrap(transcriptPath),
       });
+
+      formParts.push(
+        ...extraSkillParts(extraSkills, "Courses[0].ExtraSkills"),
+      );
 
       console.log(
         "Add Course Request (multipart):",
@@ -1260,6 +1286,9 @@ const TutorAddSubject = ({ navigation }) => {
   const levelsOf = course =>
     courseLevels.find(x => x.course_id === course?.course_id)?.levels;
 
+  const extraSkillsOf = course =>
+    savedExtraSkills.filter(x => x.course_id === course?.course_id);
+
   const renderMyCourseCard = (course, index) => {
     const programming =
       course.is_programming_subject ??
@@ -1362,6 +1391,26 @@ const TutorAddSubject = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
         )}
+
+        {/* EXTRA SKILLS */}
+
+        {extraSkillsOf(course).length > 0 &&
+          renderDetailRow(
+            "workspace-premium",
+            "Extra Skills",
+            extraSkillsOf(course).map(s => s.skill_name).join(", ")
+          )}
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => setEditingSkillsCourse(course)}
+        >
+          <Text style={{color: PRIMARY, fontWeight: "700", paddingVertical: 6}}>
+            {extraSkillsOf(course).length > 0
+              ? "Edit extra skills"
+              : "Add extra skills"}
+          </Text>
+        </TouchableOpacity>
 
         {/* PREVIOUS TEACHER */}
 
@@ -2114,6 +2163,14 @@ const TutorAddSubject = ({ navigation }) => {
                 </View>
               )}
 
+              {/* EXTRA SKILLS (OPTIONAL) */}
+
+              <ExtraSkillsFields
+                skills={extraSkills}
+                onChange={setExtraSkills}
+                disabled={saving}
+              />
+
               {/* BUTTONS */}
 
               <View style={styles.modalButtons}>
@@ -2172,6 +2229,16 @@ const TutorAddSubject = ({ navigation }) => {
         onClose={() => setEditingCourse(null)}
         onSaved={() => {
           setEditingCourse(null);
+          fetchMyCourses();
+        }}
+      />
+
+      <EditExtraSkillsModal
+        course={editingSkillsCourse}
+        skills={extraSkillsOf(editingSkillsCourse)}
+        onClose={() => setEditingSkillsCourse(null)}
+        onSaved={() => {
+          setEditingSkillsCourse(null);
           fetchMyCourses();
         }}
       />

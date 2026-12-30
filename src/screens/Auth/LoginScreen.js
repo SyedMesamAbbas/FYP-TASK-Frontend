@@ -256,6 +256,14 @@ const LoginScreen = ({ navigation }) => {
               <Text style={styles.signupBtnText}>Create new account</Text>
               <Ionicons name="arrow-forward" size={16} color={PRIMARY_COLOR} />
             </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("VerifyStudent")}
+              style={styles.signupBtnWrapper}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="shield-checkmark-outline" size={16} color={PRIMARY_COLOR} />
+              <Text style={styles.signupBtnText}>Verify a student</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

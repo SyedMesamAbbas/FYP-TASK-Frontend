@@ -44,10 +44,17 @@ import TutorLeave from "../screens/Tutor/TutorLeave";
 import TutorAssessmentForm from "../screens/Assessment/TutorAssessmentForm";
 import TutorAssessmentDetail from "../screens/Assessment/TutorAssessmentDetail";
 import FilePreview from "../screens/Assessment/FilePreview";
+import TutorFinalQuizzes from "../screens/FinalQuiz/TutorFinalQuizzes";
+import FinalQuizForm from "../screens/FinalQuiz/FinalQuizForm";
+import FinalQuizPerformance from "../screens/FinalQuiz/FinalQuizPerformance";
 import TutorProgress from "../screens/Assessment/TutorProgress";
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
 import EarlyWarnings from "../screens/Tutor/EarlyWarnings";
 import TutorStudyPlans, { TutorStudyPlanDetail } from "../screens/StudyPlan/TutorStudyPlans";
+import TutorLessons from "../screens/Lessons/TutorLessons";
+import LessonPlanForm from "../screens/Lessons/LessonPlanForm";
+import LessonProgressForm from "../screens/Lessons/LessonProgressForm";
+import LessonDetail from "../screens/Lessons/LessonDetail";
 
 const Stack = createNativeStackNavigator();
 
@@ -111,7 +118,14 @@ const TutorStack = () => {
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
       <Stack.Screen name="EarlyWarnings" component={EarlyWarnings} />
       <Stack.Screen name="TutorStudyPlans" component={TutorStudyPlans} />
+      <Stack.Screen name="TutorLessons" component={TutorLessons} />
+      <Stack.Screen name="LessonPlanForm" component={LessonPlanForm} />
+      <Stack.Screen name="LessonProgressForm" component={LessonProgressForm} />
+      <Stack.Screen name="LessonDetail" component={LessonDetail} />
       <Stack.Screen name="TutorStudyPlanDetail" component={TutorStudyPlanDetail} />
+      <Stack.Screen name="TutorFinalQuizzes" component={TutorFinalQuizzes} />
+      <Stack.Screen name="FinalQuizForm" component={FinalQuizForm} />
+      <Stack.Screen name="FinalQuizPerformance" component={FinalQuizPerformance} />
     </Stack.Navigator>
   );
 };

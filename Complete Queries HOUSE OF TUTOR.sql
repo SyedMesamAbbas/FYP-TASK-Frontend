@@ -1,7 +1,7 @@
 ﻿/* =====================================================================
    HOUSE OF TUTOR - complete database script (Microsoft SQL Server)
 
-   Creates the database HouseofTutorDb with all 64 tables, their
+   Creates the database HouseofTutorDb with all 78 tables, their
    primary keys, foreign keys, unique and check constraints, default
    values and indexes. Structure only: no data rows.
    A new database therefore has no accounts; add an Admin user before
@@ -668,7 +668,7 @@ CREATE TABLE dbo.[Assessment] (
     [published_at] datetime2(0) NULL,
     [closed_at] datetime2(0) NULL,
     CONSTRAINT [PK_Assessment] PRIMARY KEY CLUSTERED ([assessment_id]),
-    CONSTRAINT [CK_Assessment_Type] CHECK ([assessment_type]='Final' OR [assessment_type]='MidTerm' OR [assessment_type]='MonthlyTest' OR [assessment_type]='Assignment' OR [assessment_type]='Quiz'),
+    CONSTRAINT [CK_Assessment_Type] CHECK ([assessment_type]='CompletionQuiz' OR [assessment_type]='Final' OR [assessment_type]='MidTerm' OR [assessment_type]='MonthlyTest' OR [assessment_type]='Assignment' OR [assessment_type]='Quiz'),
     CONSTRAINT [CK_Assessment_Status] CHECK ([status]='Closed' OR [status]='Published' OR [status]='Draft'),
     CONSTRAINT [CK_Assessment_Marks] CHECK ([total_marks]>(0) AND [passing_marks]>=(0) AND [passing_marks]<=[total_marks]),
     CONSTRAINT [FK_Assessment_Course] FOREIGN KEY ([course_id]) REFERENCES dbo.[Course] ([course_id]),
@@ -1323,7 +1323,7 @@ CREATE TABLE dbo.[Notification] (
     [action_id] int NULL,
     CONSTRAINT [PK_Notification] PRIMARY KEY CLUSTERED ([notification_id]),
     CONSTRAINT [CK_Notification_ReadAt] CHECK ([is_read]=(0) AND [read_at] IS NULL OR [is_read]=(1) AND [read_at] IS NOT NULL),
-    CONSTRAINT [CK_Notification_Type] CHECK ([notification_type]='TutorRecommendation' OR [notification_type]='GroupFee' OR [notification_type]='TutorReplacement' OR [notification_type]='AttendanceRejected' OR [notification_type]='AttendanceAccepted' OR [notification_type]='AttendanceSubmitted' OR [notification_type]='MonthlyReportAvailable' OR [notification_type]='PerformanceBelowThreshold' OR [notification_type]='MarksCorrected' OR [notification_type]='ResultPublished' OR [notification_type]='AssignmentReviewed' OR [notification_type]='AssignmentSubmitted' OR [notification_type]='AssignmentDeadline' OR [notification_type]='AssignmentPublished' OR [notification_type]='AssessmentFailed' OR [notification_type]='AssessmentCreated' OR [notification_type]='ClassCancellationRejected' OR [notification_type]='ClassCancellationApproved' OR [notification_type]='ClassCancellationRequested' OR [notification_type]='MakeupCancelled' OR [notification_type]='MakeupScheduled' OR [notification_type]='PaymentRejected' OR [notification_type]='PaymentConfirmed' OR [notification_type]='PaymentRecorded' OR [notification_type]='ClassRescheduled' OR [notification_type]='UpcomingClassReminder' OR [notification_type]='RequestRejected' OR [notification_type]='RequestAccepted' OR [notification_type]='NewTutorRequest' OR [notification_type]='TutorLeave' OR [notification_type]='TutorMonitoring' OR [notification_type]='StudyReminder' OR [notification_type]='StudyRecommendation' OR [notification_type]='Announcement'),
+    CONSTRAINT [CK_Notification_Type] CHECK ([notification_type]='TutorRecommendation' OR [notification_type]='GroupFee' OR [notification_type]='TutorReplacement' OR [notification_type]='AttendanceRejected' OR [notification_type]='AttendanceAccepted' OR [notification_type]='AttendanceSubmitted' OR [notification_type]='MonthlyReportAvailable' OR [notification_type]='PerformanceBelowThreshold' OR [notification_type]='MarksCorrected' OR [notification_type]='ResultPublished' OR [notification_type]='AssignmentReviewed' OR [notification_type]='AssignmentSubmitted' OR [notification_type]='AssignmentDeadline' OR [notification_type]='AssignmentPublished' OR [notification_type]='AssessmentFailed' OR [notification_type]='AssessmentCreated' OR [notification_type]='ClassCancellationRejected' OR [notification_type]='ClassCancellationApproved' OR [notification_type]='ClassCancellationRequested' OR [notification_type]='MakeupCancelled' OR [notification_type]='MakeupScheduled' OR [notification_type]='PaymentRejected' OR [notification_type]='PaymentConfirmed' OR [notification_type]='PaymentRecorded' OR [notification_type]='ClassRescheduled' OR [notification_type]='UpcomingClassReminder' OR [notification_type]='RequestRejected' OR [notification_type]='RequestAccepted' OR [notification_type]='NewTutorRequest' OR [notification_type]='TutorLeave' OR [notification_type]='TutorMonitoring' OR [notification_type]='StudyReminder' OR [notification_type]='StudyRecommendation' OR [notification_type]='Announcement' OR [notification_type]='LessonPlan'),
     CONSTRAINT [FK_Notification_ClassRequest] FOREIGN KEY ([related_class_id]) REFERENCES dbo.[Request] ([request_id]),
     CONSTRAINT [FK_Notification_Payment] FOREIGN KEY ([related_payment_id]) REFERENCES dbo.[Payment] ([payment_id]),
     CONSTRAINT [FK_Notification_Request] FOREIGN KEY ([related_request_id]) REFERENCES dbo.[Request] ([request_id]),
@@ -1584,6 +1584,140 @@ CREATE INDEX IX_Study_Task_student ON dbo.Study_Task(student_id, task_date);
 -- The same topic cannot be planned twice on one day.
 CREATE UNIQUE INDEX UX_Study_Task_live ON dbo.Study_Task(student_id, topic_id, task_date)
     WHERE status IN ('Pending','Completed');
+GO
+-- Course completion quiz and certificates (see CourseCompletionQuiz.sql)
+CREATE TABLE dbo.Quiz_Question
+(
+    question_id     int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Quiz_Question PRIMARY KEY,
+    assessment_id   int NOT NULL CONSTRAINT FK_Quiz_Question_Assessment
+                        REFERENCES dbo.Assessment(assessment_id) ON DELETE CASCADE,
+    topic_id        int NOT NULL CONSTRAINT FK_Quiz_Question_Topic REFERENCES dbo.Course_Topic(topic_id),
+    question_order  int NOT NULL,
+    question_text   nvarchar(1000) NOT NULL,
+    option_a        nvarchar(300) NOT NULL,
+    option_b        nvarchar(300) NOT NULL,
+    option_c        nvarchar(300) NOT NULL,
+    option_d        nvarchar(300) NOT NULL,
+    correct_option  char(1) NOT NULL,
+    CONSTRAINT CK_Quiz_Question_correct CHECK (correct_option IN ('A','B','C','D'))
+);
+CREATE INDEX IX_Quiz_Question_assessment ON dbo.Quiz_Question(assessment_id, question_order);
+
+CREATE TABLE dbo.Quiz_Answer
+(
+    answer_id              int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Quiz_Answer PRIMARY KEY,
+    assessment_student_id  int NOT NULL CONSTRAINT FK_Quiz_Answer_Attempt
+                               REFERENCES dbo.Assessment_Student(assessment_student_id),
+    question_id            int NOT NULL CONSTRAINT FK_Quiz_Answer_Question REFERENCES dbo.Quiz_Question(question_id),
+    selected_option        char(1) NOT NULL,
+    is_correct             bit NOT NULL,
+    CONSTRAINT UQ_Quiz_Answer UNIQUE (assessment_student_id, question_id),
+    CONSTRAINT CK_Quiz_Answer_option CHECK (selected_option IN ('A','B','C','D'))
+);
+
+-- Names are kept as they were on the issue date.
+CREATE TABLE dbo.Course_Certificate
+(
+    certificate_id         int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Course_Certificate PRIMARY KEY,
+    certificate_number     varchar(20) NOT NULL CONSTRAINT UQ_Course_Certificate_number UNIQUE,
+    student_id             int NOT NULL CONSTRAINT FK_Course_Certificate_Student REFERENCES dbo.Student(student_id),
+    course_id              int NOT NULL CONSTRAINT FK_Course_Certificate_Course REFERENCES dbo.Course(course_id),
+    tutor_id               int NOT NULL CONSTRAINT FK_Course_Certificate_Tutor REFERENCES dbo.Tutor(tutor_id),
+    assessment_student_id  int NOT NULL CONSTRAINT UQ_Course_Certificate_attempt UNIQUE
+                               CONSTRAINT FK_Course_Certificate_Attempt
+                               REFERENCES dbo.Assessment_Student(assessment_student_id),
+    student_name           nvarchar(200) NOT NULL,
+    course_name            nvarchar(200) NOT NULL,
+    tutor_name             nvarchar(200) NOT NULL,
+    obtained_marks         decimal(7,2) NOT NULL,
+    total_marks            decimal(7,2) NOT NULL,
+    percentage             decimal(5,2) NOT NULL,
+    issued_at              datetime2(0) NOT NULL,   -- Pakistan time
+    CONSTRAINT UQ_Course_Certificate_student_course UNIQUE (student_id, course_id),
+    CONSTRAINT CK_Course_Certificate_marks CHECK
+        (total_marks > 0 AND obtained_marks BETWEEN 0 AND total_marks AND percentage BETWEEN 0 AND 100)
+);
+GO
+-- Extra skills, certificates and diplomas a tutor adds to a subject.
+CREATE TABLE dbo.Tutor_Extra_Skill
+(
+    skill_id               int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Tutor_Extra_Skill PRIMARY KEY,
+    tutor_id               int NOT NULL,
+    course_id              int NOT NULL,
+    skill_name             nvarchar(150) NOT NULL,
+    certificate_done       bit NOT NULL CONSTRAINT DF_Tutor_Extra_Skill_certificate DEFAULT 0,
+    certificate_file_name  nvarchar(255) NULL,
+    certificate_file_path  varchar(500) NULL,
+    diploma_done           bit NOT NULL CONSTRAINT DF_Tutor_Extra_Skill_diploma DEFAULT 0,
+    diploma_file_name      nvarchar(255) NULL,
+    diploma_file_path      varchar(500) NULL,
+    created_date           datetime2(0) NOT NULL,   -- Pakistan time
+    CONSTRAINT FK_Tutor_Extra_Skill_Tutor_Course FOREIGN KEY (tutor_id, course_id)
+        REFERENCES dbo.Tutor_Course(tutor_id, course_id) ON DELETE CASCADE,
+    CONSTRAINT CK_Tutor_Extra_Skill_certificate CHECK (certificate_done = 0 OR certificate_file_path IS NOT NULL),
+    CONSTRAINT CK_Tutor_Extra_Skill_diploma CHECK (diploma_done = 0 OR diploma_file_path IS NOT NULL)
+);
+CREATE INDEX IX_Tutor_Extra_Skill_subject ON dbo.Tutor_Extra_Skill(tutor_id, course_id);
+GO
+-- Lesson planning, learning objectives and topic progress.
+-- One plan for one scheduled class. study_group_id is empty for a one-to-one class.
+CREATE TABLE dbo.Lesson_Plan
+(
+    lesson_plan_id       int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Lesson_Plan PRIMARY KEY,
+    request_id           int NOT NULL CONSTRAINT FK_Lesson_Plan_Request REFERENCES dbo.Request(request_id),
+    study_group_id       int NULL CONSTRAINT FK_Lesson_Plan_Group REFERENCES dbo.Study_Group(study_group_id),
+    topic_id             int NOT NULL CONSTRAINT FK_Lesson_Plan_Topic REFERENCES dbo.Course_Topic(topic_id),
+    title                nvarchar(200) NOT NULL,
+    description          nvarchar(1000) NULL,
+    planned_minutes      int NOT NULL,
+    actual_minutes       int NULL,
+    fully_covered        bit NULL,
+    remarks              nvarchar(1000) NULL,
+    created_at           datetime2(0) NOT NULL,   -- all times are Pakistan time
+    updated_at           datetime2(0) NOT NULL,
+    progress_updated_at  datetime2(0) NULL,       -- empty until the tutor saves the progress
+    CONSTRAINT UQ_Lesson_Plan_class UNIQUE (request_id, study_group_id),
+    CONSTRAINT CK_Lesson_Plan_planned CHECK (planned_minutes BETWEEN 1 AND 600),
+    CONSTRAINT CK_Lesson_Plan_progress CHECK
+        ((progress_updated_at IS NULL AND actual_minutes IS NULL AND fully_covered IS NULL AND remarks IS NULL)
+         OR (progress_updated_at IS NOT NULL AND actual_minutes BETWEEN 0 AND 600 AND fully_covered IS NOT NULL))
+);
+GO
+-- Each objective is stored once, with the lesson it was first planned for.
+CREATE TABLE dbo.Lesson_Objective
+(
+    objective_id        int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Lesson_Objective PRIMARY KEY,
+    original_lesson_id  int NOT NULL CONSTRAINT FK_Lesson_Objective_Lesson REFERENCES dbo.Lesson_Plan(lesson_plan_id),
+    objective_text      nvarchar(300) NOT NULL
+);
+CREATE INDEX IX_Lesson_Objective_lesson ON dbo.Lesson_Objective(original_lesson_id);
+GO
+-- The objective in every lesson it was part of. The key makes a duplicate impossible.
+CREATE TABLE dbo.Lesson_Plan_Objective
+(
+    lesson_plan_id     int NOT NULL CONSTRAINT FK_Lesson_Plan_Objective_Lesson REFERENCES dbo.Lesson_Plan(lesson_plan_id),
+    objective_id       int NOT NULL CONSTRAINT FK_Lesson_Plan_Objective_Objective REFERENCES dbo.Lesson_Objective(objective_id),
+    objective_order    int NOT NULL,
+    status             varchar(20) NOT NULL CONSTRAINT DF_Lesson_Plan_Objective_status DEFAULT ('Pending'),
+    status_updated_at  datetime2(0) NULL,
+    CONSTRAINT PK_Lesson_Plan_Objective PRIMARY KEY (lesson_plan_id, objective_id),
+    CONSTRAINT CK_Lesson_Plan_Objective_status CHECK (status IN ('Pending','Partially Completed','Completed'))
+);
+CREATE INDEX IX_Lesson_Plan_Objective_objective ON dbo.Lesson_Plan_Objective(objective_id);
+GO
+-- Every progress change. objective_id is empty for a change of duration, coverage or remarks.
+CREATE TABLE dbo.Lesson_Progress_Log
+(
+    log_id          int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Lesson_Progress_Log PRIMARY KEY,
+    lesson_plan_id  int NOT NULL CONSTRAINT FK_Lesson_Progress_Log_Lesson REFERENCES dbo.Lesson_Plan(lesson_plan_id),
+    objective_id    int NULL CONSTRAINT FK_Lesson_Progress_Log_Objective REFERENCES dbo.Lesson_Objective(objective_id),
+    tutor_id        int NOT NULL CONSTRAINT FK_Lesson_Progress_Log_Tutor REFERENCES dbo.Tutor(tutor_id),
+    old_status      varchar(20) NULL,
+    new_status      varchar(20) NULL,
+    note            nvarchar(300) NULL,
+    changed_at      datetime2(0) NOT NULL
+);
+CREATE INDEX IX_Lesson_Progress_Log_lesson ON dbo.Lesson_Progress_Log(lesson_plan_id);
 GO
 PRINT N'House of Tutor database structure created.';
 GO

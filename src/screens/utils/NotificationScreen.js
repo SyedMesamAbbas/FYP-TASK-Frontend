@@ -50,6 +50,7 @@ const typeInfo = {
   Announcement: ["Announcement", "campaign"],
   TutorLeave: ["Schedule", "beach-access"],
   TutorMonitoring: ["Account", "admin-panel-settings"],
+  LessonPlan: ["Lesson plan", "menu-book"],
   StudyReminder: ["Study plan", "event-available"],
   StudyRecommendation: ["Study advice", "school"],
   TutorRecommendation: ["Recommendation", "thumb-up"],
@@ -85,6 +86,14 @@ const academicTarget = (route, id) => {
       return ["StudentAssessmentDetail", { assessmentId: id }];
     case "TutorAssessment":
       return ["TutorAssessmentDetail", { assessmentId: id }];
+    case "LessonDetail":
+      return ["LessonDetail", { lessonId: id }];
+    case "StudentFinalQuiz":
+      return ["StudentFinalQuiz", { quizId: id }];
+    case "StudentFinalQuizPerformance":
+      return ["FinalQuizPerformance", { quizId: id }];
+    case "TutorFinalQuizPerformance":
+      return ["FinalQuizPerformance", { attemptId: id }];
     case "ParentAcademic":
       return [
         "AcademicDashboard",

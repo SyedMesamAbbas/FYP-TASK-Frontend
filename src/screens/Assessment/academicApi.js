@@ -47,7 +47,7 @@ export const runAction = async (action) => {
 export const isAllowedFile = name => /\.(pdf|jpe?g|png)$/i.test(String(name));
 export const isPdf = name => /\.pdf$/i.test(String(name));
 
-const localPath = uri => decodeURIComponent(uri.replace("file://", ""));
+export const localPath = uri => decodeURIComponent(uri.replace("file://", ""));
 
 // Lets the user choose files. Returns [] when the picker is cancelled.
 export const pickFiles = async (multiple = true) => {

@@ -14,10 +14,14 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { classReminderApi } from "../../services/classReminderApi";
+import { api } from "../Attendance/api";
 import colors from "./colors";
 
 const POLL_MS = 30_000;
 const PRIMARY = colors?.primary || "#1E8E7E";
+
+// Class reminders and lesson plan reminders of one class are counted separately.
+const shownKey = item => `${item.lesson ? "lesson" : "class"}:${Number(item.requestId)}`;
 
 const rootRouteName = navigationRef => {
   try {
@@ -61,6 +65,14 @@ const ClassReminderWatcher = ({ navigationRef }) => {
   const polling = useRef(false);
   const pollRef = useRef(null);
 
+  // A lesson plan reminder ends when the class starts.
+  useEffect(() => {
+    if (current?.lesson && parseStart(current.classStart) <= now) {
+      currentRef.current = null;
+      setCurrent(null);
+    }
+  }, [current, now]);
+
   useEffect(() => {
     if (!current) return undefined;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -99,23 +111,28 @@ const ClassReminderWatcher = ({ navigationRef }) => {
       setCurrent(null);
     }
 
-    if (currentRef.current) return;
+    // A class reminder may replace an open lesson plan reminder, never the other way round.
+    if (currentRef.current && !currentRef.current.lesson) return;
     polling.current = true;
     try {
       const reminders = await classReminderApi.pending();
       if (activeRoute !== rootRouteName(navigationRef) || !navigationRef.isReady()) return;
 
-      const next = reminders.find(item => {
-        const requestId = Number(item?.requestId);
-        if (!requestId) return false;
+      const isNew = item => {
+        if (!Number(item?.requestId)) return false;
         const sentCount = Number(item?.sentCount) || 0;
-        const lastShown = shownSentCount.current.get(requestId);
+        const lastShown = shownSentCount.current.get(shownKey(item));
         return lastShown === undefined || sentCount > lastShown;
-      });
+      };
+      let next = reminders.find(isNew);
+      if (!next && !currentRef.current && normalizedRole === "Tutor") {
+        const lessons = await api("lesson-plans/tutor/reminders");
+        if (activeRoute !== rootRouteName(navigationRef) || !navigationRef.isReady()) return;
+        next = lessons.map(item => ({ ...item, lesson: true, recipientRole: "Tutor" })).find(isNew);
+      }
 
       if (next) {
-        const requestId = Number(next.requestId);
-        shownSentCount.current.set(requestId, Number(next.sentCount) || 0);
+        shownSentCount.current.set(shownKey(next), Number(next.sentCount) || 0);
         currentRef.current = next;
         setError("");
         setNow(Date.now());
@@ -160,6 +177,12 @@ const ClassReminderWatcher = ({ navigationRef }) => {
     setAccepting(true);
     setError("");
     try {
+      if (current.lesson) {
+        await api(`lesson-plans/tutor/reminders/${current.requestId}/accept`, "POST");
+        dismiss();
+        Alert.alert("Reminder accepted", "You will not be reminded again about the plan of this class.");
+        return;
+      }
       const result = await classReminderApi.accept(current.requestId);
       const confirmation = result?.alreadyAccepted
         ? "This reminder was already acknowledged."
@@ -196,8 +219,8 @@ const ClassReminderWatcher = ({ navigationRef }) => {
         <StatusBar barStyle="dark-content" backgroundColor="rgba(15, 23, 42, 0.58)" />
         <View style={styles.dialog}>
           <View style={styles.iconCircle}><Icon name="alarm" size={30} color={PRIMARY} /></View>
-          <Text style={styles.eyebrow}>CLASS REMINDER</Text>
-          <Text style={styles.title}>Your class is starting soon</Text>
+          <Text style={styles.eyebrow}>{current.lesson ? "LESSON PLAN REMINDER" : "CLASS REMINDER"}</Text>
+          <Text style={styles.title}>{current.lesson ? "This class has no lesson plan" : "Your class is starting soon"}</Text>
           <Text style={styles.countdown}>{formatRemaining(current, now)}</Text>
 
           <View style={styles.details}>
@@ -208,7 +231,9 @@ const ClassReminderWatcher = ({ navigationRef }) => {
           </View>
 
           <Text style={styles.repeatNote}>
-            This reminder may repeat every 2 minutes until you acknowledge it.
+            {current.lesson
+              ? "This reminder repeats until you accept it, make the plan, or the class starts."
+              : "This reminder may repeat every 2 minutes until you acknowledge it."}
           </Text>
           {!!error && <Text style={styles.errorText}>{error}</Text>}
 
@@ -216,6 +241,19 @@ const ClassReminderWatcher = ({ navigationRef }) => {
             {accepting ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="check-circle" size={20} color="#FFFFFF" />}
             <Text style={styles.acceptText}>{accepting ? "Saving acknowledgement…" : "Acknowledge reminder"}</Text>
           </TouchableOpacity>
+          {current.lesson ? (
+            <TouchableOpacity
+              style={styles.laterButton}
+              disabled={accepting}
+              onPress={() => {
+                const { requestId, studyGroupId } = current;
+                dismiss();
+                navigationRef.navigate("TutorStack", { screen: "LessonPlanForm", params: { requestId, studyGroupId } });
+              }}
+            >
+              <Text style={styles.acceptLink}>Create lesson plan</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity style={styles.laterButton} onPress={dismiss} disabled={accepting}>
             <Text style={styles.laterText}>Remind me later</Text>
           </TouchableOpacity>
@@ -250,6 +288,7 @@ const styles = StyleSheet.create({
   acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   disabled: { opacity: 0.6 },
   laterButton: { minHeight: 42, alignItems: "center", justifyContent: "center", width: "100%", marginTop: 4 },
+  acceptLink: { color: PRIMARY, fontWeight: "800", fontSize: 13 },
   laterText: { color: "#64748B", fontWeight: "700", fontSize: 12 },
 });
 

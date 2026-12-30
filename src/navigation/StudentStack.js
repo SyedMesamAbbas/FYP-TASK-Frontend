@@ -41,7 +41,12 @@ import StudentAssessmentDetail from "../screens/Assessment/StudentAssessmentDeta
 import AcademicDashboard from "../screens/Assessment/AcademicDashboard";
 import StudyPlan, { StudyHistory } from "../screens/StudyPlan/StudyPlan";
 import StudyPreferences from "../screens/StudyPlan/StudyPreferences";
+import StudentLessons from "../screens/Lessons/StudentLessons";
+import LessonDetail from "../screens/Lessons/LessonDetail";
 import FilePreview from "../screens/Assessment/FilePreview";
+import StudentFinalQuizzes, { StudentFinalQuiz } from "../screens/FinalQuiz/StudentFinalQuiz";
+import FinalQuizPerformance from "../screens/FinalQuiz/FinalQuizPerformance";
+import MyCertificates from "../screens/FinalQuiz/MyCertificates";
 import StudentTutorReplacement from "../screens/Student/StudentTutorReplacement";
 import RequestTutorReplacement from "../screens/Student/RequestTutorReplacement";
 import StudentFavouriteTutors from "../screens/Student/StudentFavouriteTutors";
@@ -104,8 +109,14 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
       <Stack.Screen name="AcademicDashboard" component={AcademicDashboard} />
       <Stack.Screen name="StudyPlan" component={StudyPlan} />
+      <Stack.Screen name="StudentLessons" component={StudentLessons} />
+      <Stack.Screen name="LessonDetail" component={LessonDetail} />
       <Stack.Screen name="StudyHistory" component={StudyHistory} />
       <Stack.Screen name="StudyPreferences" component={StudyPreferences} />
+      <Stack.Screen name="StudentFinalQuizzes" component={StudentFinalQuizzes} />
+      <Stack.Screen name="StudentFinalQuiz" component={StudentFinalQuiz} />
+      <Stack.Screen name="FinalQuizPerformance" component={FinalQuizPerformance} />
+      <Stack.Screen name="MyCertificates" component={MyCertificates} />
       
     </Stack.Navigator>
   );

@@ -64,6 +64,11 @@ const MENU_ITEMS = [
     screen: "EarlyWarnings",
   },
   {
+    label: "Lesson Planning",
+    icon: "menu-book",
+    screen: "TutorLessons",
+  },
+  {
     label: "Study Plans",
     icon: "event-available",
     screen: "TutorStudyPlans",
@@ -82,6 +87,11 @@ const MENU_ITEMS = [
     label: "Mid-Term & Final Exams",
     icon: "assignment",
     screen: "TutorExams",
+  },
+  {
+    label: "Final Quizzes",
+    icon: "workspace-premium",
+    screen: "TutorFinalQuizzes",
   },
   {
     label: "Attendance",

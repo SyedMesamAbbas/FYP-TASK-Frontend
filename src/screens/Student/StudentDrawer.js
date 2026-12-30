@@ -76,6 +76,24 @@ const MENU_ITEMS = [
     description: "Quizzes, assignments, exams and results",
   },
   {
+    label: "Final Quizzes",
+    icon: "quiz",
+    route: "StudentFinalQuizzes",
+    description: "Course completion quizzes and results",
+  },
+  {
+    label: "My Certificates",
+    icon: "workspace-premium",
+    route: "MyCertificates",
+    description: "View and download your certificates",
+  },
+  {
+    label: "My Lessons",
+    icon: "menu-book",
+    route: "StudentLessons",
+    description: "Lesson plans, objectives and topic progress",
+  },
+  {
     label: "Smart Study Plan",
     icon: "event-available",
     route: "StudyPlan",
