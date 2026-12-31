@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Avatar from "../../components/Avatar";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
@@ -148,9 +149,13 @@ export default function StudentFavouriteTutors() {
       >
         {/* HEADER: avatar, name, rating, heart */}
         <View style={styles.cardHeader}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initialsOf(name)}</Text>
-          </View>
+          {item.profile_picture_url ? (
+            <Avatar url={item.profile_picture_url} name={name} size={48} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initialsOf(name)}</Text>
+            </View>
+          )}
 
           <View style={styles.headerInfo}>
             <Text style={styles.name} numberOfLines={1}>

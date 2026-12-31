@@ -16,6 +16,8 @@ import {
   Platform,
   Switch,
 } from "react-native";
+import { planLabel } from "../utils/planLabels";
+import Avatar from "../../components/Avatar";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -133,18 +135,6 @@ const StudentFindTutor = ({ navigation, route }) => {
       : 1
   );
 
-  const [planTypeState, setPlanTypeState] = useState(
-    params.planType || "Normal"
-  );
-
-  // =====================================================
-  // FETCH VISITING TUTORS
-  // =====================================================
-
-  useEffect(() => {
-    fetchTutors(sortBy);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortBy, courseId, userLat, userLng, urgentSearch, level]);
 
   const fetchTutors = async (selectedSort = "feedback") => {
     try {
@@ -258,9 +248,6 @@ const StudentFindTutor = ({ navigation, route }) => {
         );
       }
 
-      if (data?.plan_type) {
-        setPlanTypeState(data.plan_type);
-      }
     } catch (error) {
       console.log("FETCH TUTORS ERROR:", error);
       setTutorsData([]);
@@ -1382,11 +1369,15 @@ const sendRequest = async () => {
 
         <View style={styles.cardHeader}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {item?.tutor_name
-                ? item.tutor_name.charAt(0).toUpperCase()
-                : "T"}
-            </Text>
+            {item?.profile_picture_url ? (
+              <Avatar url={item.profile_picture_url} name={item.tutor_name} size={48} />
+            ) : (
+              <Text style={styles.avatarText}>
+                {item?.tutor_name
+                  ? item.tutor_name.charAt(0).toUpperCase()
+                  : "T"}
+              </Text>
+            )}
           </View>
 
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -1570,9 +1561,7 @@ const sendRequest = async () => {
 
           <View style={{ flex: 1, marginLeft: 8 }}>
             <Text style={styles.planBannerTitle}>
-              {planTypeState === "Accelerated"
-                ? "Fast Track Plan"
-                : "Normal Plan"}{" "}
+              {planLabel(requiredSlots)}{" "}
               · select {requiredSlots} slot
               {requiredSlots > 1 ? "s" : ""} per tutor
             </Text>
@@ -1608,8 +1597,8 @@ const sendRequest = async () => {
             </Text>
             <Text style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
               {urgentSearch
-                ? `${tutorsData.filter(isUrgentTutor).length} tutor(s) teach you through their extended radius — Urgent Tutor / Double Fee applies outside their normal radius.`
-                : "Also show tutors who teach outside their normal radius (double fee)."}
+                ? `${tutorsData.filter(isUrgentTutor).length} tutor(s) teach you through their extended radius — the extended radius fee applies outside their normal radius.`
+                : "Also show tutors who teach outside their normal radius (higher fee)."}
             </Text>
           </View>
           <Switch
@@ -1727,7 +1716,7 @@ const sendRequest = async () => {
 
             {selectedTutors.some((t) => isUrgentTutor(t)) && (
               <Text style={{ fontSize: 11.5, color: "#C2410C", fontWeight: "700", marginTop: 4 }}>
-                Includes an Urgent Tutor / Double Fee tutor — double fee applies for your location.
+                Includes an urgent tutor — the extended radius fee applies for your location.
               </Text>
             )}
           </View>
@@ -2013,7 +2002,7 @@ const sendRequest = async () => {
 
               <Text style={styles.fieldLabel}>Enrolled course plan</Text>
               <Text style={styles.helperText}>
-                {planType === "Accelerated" ? "Fast track" : "Normal"}: {params.planWeeks} weeks · {params.planClassesPerWeek} class(es) per week · 16 classes total.
+                {planLabel(params.planClassesPerWeek)} (weeks x classes per week) · 16 classes total.
                 The saved plan will be used for this request. Matching weekly availability is required.
               </Text>
 

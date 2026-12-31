@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   Modal,
 } from "react-native";
+import { PLAN_LABELS, planLabel } from "../utils/planLabels";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -64,17 +65,17 @@ const StudentAddCourses = ({ navigation }) => {
   const coursePlans = [
     {
       key: "normal",
-      title: "Normal",
+      title: PLAN_LABELS[1],
       description: "16 weeks · 1 class per week",
     },
     {
       key: "fast8",
-      title: "Fast track",
+      title: PLAN_LABELS[2],
       description: "8 weeks · 2 classes per week",
     },
     {
       key: "fast4",
-      title: "Fast track",
+      title: PLAN_LABELS[4],
       description: "4 weeks · 4 classes per week",
     },
   ];
@@ -1472,11 +1473,7 @@ const StudentAddCourses = ({ navigation }) => {
                         </View>
 
                         <Text style={styles.tapContentText}>
-                          {course.selected_plan_type === "Accelerated"
-                            ? "Fast track"
-                            : "Normal"}
-                          : {course.selected_duration_weeks} weeks ·{" "}
-                          {course.selected_classes_per_week} class(es)/week
+                          {planLabel(course.selected_classes_per_week)} (weeks x classes per week)
                         </Text>
 
                         <Text style={styles.tapContentText}>

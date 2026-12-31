@@ -6,13 +6,15 @@ import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs, Badge } from ".
 import { api, useLoad, niceDate, toDate } from "../Attendance/api";
 import FeedbackReplyBox from "../../components/FeedbackReplyBox";
 import colors from "./colors";
+import PeriodGroups from "./PeriodGroups";
 
 const TABS = ["Received", "Given", "To Rate", "Topics"];
 const LABELS = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 const STAR = "#F5B82E";
 
 // Feedback times come in UTC; show the date on this phone.
-const day = value => (value ? niceDate(toDate(new Date(value))) : "");
+const localDay = value => (value ? toDate(new Date(value)) : "");
+const day = value => (value ? niceDate(localDay(value)) : "");
 
 const Stars = ({ rating, size = 18 }) => (
   <View style={styles.row} accessibilityLabel={`${rating} out of 5 stars`}>
@@ -131,7 +133,7 @@ const TopicList = ({ topics, onGive, onRetry }) => {
   if (!topics.list.length) {
     return <Empty>No covered topics yet. A topic appears here after your tutor records it for a class you both attended.</Empty>;
   }
-  return topics.list.map(t => (
+  const card = t => (
     <Card key={`${t.classKind}-${t.classId}-${t.topicId}-${t.studentId}`}>
       <Title>{t.topicName}</Title>
       <Sub>{t.courseName} · class of {niceDate(t.classDate)}{t.classKind === "Individual" ? "" : ` · ${t.classKind === "Makeup" ? "Make-up" : "Group"}`}</Sub>
@@ -141,7 +143,11 @@ const TopicList = ({ topics, onGive, onRetry }) => {
       {t.theirs ? <TopicFeedbackText label={`From ${t.counterpartName}`} feedback={t.theirs} /> : null}
       {t.canGive ? <Button title="Give Feedback" onPress={() => onGive(t)} /> : null}
     </Card>
-  ));
+  );
+  return (
+    <PeriodGroups items={topics.list} noun="topics" averageLabel="average received" render={card}
+      dateOf={t => t.classDate} ratingOf={t => t.theirs?.rating} />
+  );
 };
 
 export default function MyFeedbackScreen({ navigation, route }) {
@@ -180,9 +186,15 @@ export default function MyFeedbackScreen({ navigation, route }) {
           {tab !== "Topics" ? <Summary data={data} /> : null}
           <Tabs options={TABS} value={tab} onChange={setTab} />
           {tab === "Received" ? (
-            data.items.length ? data.items.map(f => entry(f, false)) : <Empty>No feedback received yet.</Empty>
+            data.items.length ? (
+              <PeriodGroups key="received" items={data.items} render={f => entry(f, false)}
+                dateOf={f => localDay(f.date)} ratingOf={f => f.rating} />
+            ) : <Empty>No feedback received yet.</Empty>
           ) : tab === "Given" ? (
-            data.given.length ? data.given.map(f => entry(f, true)) : <Empty>You have not given any feedback yet.</Empty>
+            data.given.length ? (
+              <PeriodGroups key="given" items={data.given} render={f => entry(f, true)}
+                dateOf={f => localDay(f.date)} ratingOf={f => f.rating} />
+            ) : <Empty>You have not given any feedback yet.</Empty>
           ) : tab === "Topics" ? (
             <TopicList topics={data.topics} onGive={setTarget} onRetry={state.reload} />
           ) : data.pending.length ? (

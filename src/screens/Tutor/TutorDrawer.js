@@ -69,6 +69,11 @@ const MENU_ITEMS = [
     screen: "TutorWorkload",
   },
   {
+    label: "Punctuality & Warnings",
+    icon: "timer",
+    screen: "TutorRecord",
+  },
+  {
     label: "My Courses",
     icon: "menu-book",
     screen: "TutorCourses",

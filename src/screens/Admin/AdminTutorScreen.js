@@ -13,6 +13,7 @@ import {
   RefreshControl,
   Platform,
 } from "react-native";
+import { LocationView } from "../../components/LocationMap";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import axios from "axios";
@@ -491,26 +492,8 @@ const AdminTutorScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Coordinates Section */}
-        <View style={styles.coordinateContainer}>
-          <View style={styles.coordinateBox}>
-            <Text style={styles.coordinateLabel}>LATITUDE</Text>
-            <Text style={styles.coordinateValue}>
-              {item.latitude !== null && item.latitude !== undefined
-                ? item.latitude
-                : "N/A"}
-            </Text>
-          </View>
-          <View style={styles.coordinateSeparator} />
-          <View style={styles.coordinateBox}>
-            <Text style={styles.coordinateLabel}>LONGITUDE</Text>
-            <Text style={styles.coordinateValue}>
-              {item.longitude !== null && item.longitude !== undefined
-                ? item.longitude
-                : "N/A"}
-            </Text>
-          </View>
-        </View>
+        {/* Location on the map */}
+        <LocationView latitude={item.latitude} longitude={item.longitude} height={120} />
 
         {/* Actions Grid */}
         <View style={styles.buttonRow}>

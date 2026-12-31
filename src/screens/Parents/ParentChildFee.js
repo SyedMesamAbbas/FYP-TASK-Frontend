@@ -34,6 +34,7 @@ import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
 import ReceiptButton from "../../components/ReceiptButton";
 import { GroupFeesSoFar, isGroupFee, groupFeeLine } from "../Attendance/GroupFeesSoFar";
+import { FeeChoices } from "../Attendance/Punctuality";
 import { FeeClasses } from "../../components/FeeClasses";
 import {
   getChildrenFee,
@@ -445,6 +446,7 @@ const ParentChildFee = () => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        <FeeChoices showSettled onChanged={load} />
         {children.length === 0 ? (
           <View style={styles.empty}>
             <Icon name="checkmark-done-circle-outline" size={56} color={SUCCESS} />

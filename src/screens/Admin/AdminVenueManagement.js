@@ -86,7 +86,6 @@ const AdminVenueManagement = ({navigation}) => {
 
   const [addRoomModalVisible, setAddRoomModalVisible] = useState(false);
   const [roomName, setRoomName] = useState('');
-  const [capacity, setCapacity] = useState('');
 
   // ============================================================
   // SCHEDULE DATA & GRID STATE
@@ -236,7 +235,6 @@ const AdminVenueManagement = ({navigation}) => {
   const resetRoomForm = () => {
     setEditingRoomId(null);
     setRoomName('');
-    setCapacity('');
     setSchedules([]);
     setSelectedSlots({});
     setStartDate('');
@@ -263,7 +261,6 @@ const AdminVenueManagement = ({navigation}) => {
 
     setEditingRoomId(room.ltRoomId);
     setRoomName(room.roomName || '');
-    setCapacity(String(room.capacity || ''));
     setSchedules(
       roomSchedules.map(item => ({
         ltScheduleId: item.ltScheduleId,
@@ -341,22 +338,6 @@ const AdminVenueManagement = ({navigation}) => {
   const openSchedulePopup = () => {
     if (!roomName.trim()) {
       Alert.alert('Required', 'Please enter venue name first.');
-      return;
-    }
-
-    if (!capacity.trim()) {
-      Alert.alert('Required', 'Please enter venue capacity first.');
-      return;
-    }
-
-    if (
-      isNaN(parseInt(capacity, 10)) ||
-      parseInt(capacity, 10) <= 0
-    ) {
-      Alert.alert(
-        'Invalid Capacity',
-        'Capacity must be greater than 0.',
-      );
       return;
     }
 
@@ -489,17 +470,6 @@ const AdminVenueManagement = ({navigation}) => {
       return;
     }
 
-    if (!capacity.trim()) {
-      Alert.alert('Required', 'Please enter venue capacity.');
-      return;
-    }
-
-    const numericCapacity = Number(capacity.trim());
-    if (!Number.isInteger(numericCapacity) || numericCapacity <= 0) {
-      Alert.alert('Invalid Capacity', 'Please enter a valid capacity greater than 0.');
-      return;
-    }
-
     if (schedules.length === 0) {
       Alert.alert('Schedule Required', 'Please add at least one available schedule slot.');
       return;
@@ -524,7 +494,6 @@ const AdminVenueManagement = ({navigation}) => {
 
       const body = {
         roomName: roomName.trim(),
-        capacity: numericCapacity,
         schedules: schedules.map(item => ({
           ...(editingRoomId && item.ltScheduleId
             ? {ltScheduleId: item.ltScheduleId}
@@ -672,9 +641,9 @@ const AdminVenueManagement = ({navigation}) => {
             </Text>
 
             <Text style={styles.roomCapacityText}>
-              Capacity:{' '}
+              Tutors at a time:{' '}
               <Text style={styles.roomCapacityVal}>
-                {room.capacity || 0} Students
+                {room.capacity || 0}
               </Text>
             </Text>
           </View>
@@ -1018,26 +987,6 @@ const AdminVenueManagement = ({navigation}) => {
                     />
                   </View>
 
-                  <Text style={styles.label}>
-                    Capacity
-                  </Text>
-
-                  <View style={styles.inputContainer}>
-                    <MaterialIcons
-                      name="groups"
-                      size={20}
-                      color="#777"
-                    />
-
-                    <TextInput
-                      style={styles.input}
-                      placeholder="e.g. 10"
-                      placeholderTextColor="#999"
-                      keyboardType="numeric"
-                      value={capacity}
-                      onChangeText={setCapacity}
-                    />
-                  </View>
                 </View>
 
                 {/* AVAILABLE SCHEDULE */}

@@ -8,6 +8,7 @@ import {
   Screen, Card, Title, Sub, Section, Empty, Badge, VerifyBadge, Button, Tabs, TopicLine, styles,
 } from "./ui";
 import { RejectReasonModal } from "./StudentVerification";
+import { FeeChoices, ReportTutor, SatisfiedQuestion, TimingLine, needsSatisfaction } from "./Punctuality";
 
 const VERIFICATION_TABS = ["All", ...VERIFICATION_STATUSES];
 
@@ -47,6 +48,7 @@ export const AttendanceHistoryScreen = ({ navigation, route }) => {
                 <Sub>Tap to review the attendance your tutor submitted.</Sub>
               </Card>
             ) : null}
+            {role === "student" ? <ReportTutor /> : null}
             <Tabs options={VERIFICATION_TABS} value={tab} onChange={setTab} />
             {shown.length === 0 ? (
               <Empty>
@@ -72,6 +74,7 @@ export const AttendanceHistoryScreen = ({ navigation, route }) => {
                     <Badge status={item.tutorStatus} label={`Tutor: ${item.tutorStatus}`} />
                   </View>
                   <TopicLine topics={item.topics} />
+                  <TimingLine record={item} />
                   {item.verificationStatus === "Rejected" && item.rejectionReason ? (
                     <Sub>Rejected: {item.rejectionReason}</Sub>
                   ) : null}
@@ -95,12 +98,19 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
   const state = useLoad(() => loadAttendanceRecord(kind, attendanceId), [kind, attendanceId]);
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [satisfied, setSatisfied] = useState(undefined);
+  const [decided, setDecided] = useState(0);
 
   const decide = async (decision, reason) => {
+    if (decision === "Accepted" && needsSatisfaction(state.data) && satisfied === undefined) {
+      Alert.alert("One question first", "Your tutor was late. Say whether you were satisfied with the class.");
+      return;
+    }
     setBusy(true);
     try {
-      const result = await verifyAttendance(kind, attendanceId, decision, reason);
+      const result = await verifyAttendance(kind, attendanceId, decision, reason, satisfied);
       await state.reload();
+      setDecided(n => n + 1);
       Alert.alert(decision === "Accepted" ? "Attendance accepted" : "Attendance rejected", result.message);
     } catch (e) {
       Alert.alert("Could not save your decision", e.message);
@@ -152,6 +162,7 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
             <Sub>Verification: {record.verificationStatus}</Sub>
             {record.submittedDate ? <Sub>Submitted: {String(record.submittedDate).slice(0, 16).replace("T", " ")}</Sub> : null}
             {record.verifiedDate ? <Sub>Verified: {String(record.verifiedDate).slice(0, 16).replace("T", " ")}</Sub> : null}
+            <TimingLine record={record} />
             {record.remarks ? <Sub>Tutor remarks: {record.remarks}</Sub> : null}
             {record.rejectionReason ? <Sub>Rejection reason: {record.rejectionReason}</Sub> : null}
           </Card>
@@ -159,6 +170,7 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
           {role === "student" && record.canVerify ? (
             <>
               <Section>This submission is waiting for you</Section>
+              {needsSatisfaction(record) ? <SatisfiedQuestion value={satisfied} onChange={setSatisfied} /> : null}
               <Button title="Accept attendance" onPress={() => decide("Accepted", null)} busy={busy} />
               <Button title="Reject attendance" outline danger onPress={() => setRejectOpen(true)} disabled={busy} />
               <RejectReasonModal
@@ -169,6 +181,8 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
               />
             </>
           ) : null}
+
+          {role === "student" ? <FeeChoices refreshKey={decided} /> : null}
 
           {record.verificationStatus === "Pending" && role !== "student" ? (
             <Sub>Waiting for the student to confirm this attendance.</Sub>

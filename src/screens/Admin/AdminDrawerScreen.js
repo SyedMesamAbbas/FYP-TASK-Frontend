@@ -56,6 +56,7 @@ const primaryMenuItems = [
   { id: "14", title: "Attendance", icon: "event-available", screen: "AdminAttendance", badge: null },
   { id: "16", title: "Password Resets", icon: "lock-reset", screen: "AdminPasswordResets", badge: null },
   { id: "17", title: "Help Center", icon: "support-agent", screen: "AdminSupport", badge: null },
+  { id: "18", title: "Settings", icon: "settings", screen: "AdminSettings", badge: null },
   { id: "13", title: "Change Password", icon: "lock-outline", screen: "ChangePassword", badge: null },
   // { id: "6", title: "Tutor Courses Verification", icon: "book", screen: "AdminTutorCourses" },
 ];

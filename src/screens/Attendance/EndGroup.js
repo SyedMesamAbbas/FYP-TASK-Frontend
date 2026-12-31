@@ -63,7 +63,7 @@ export const EndGroup = ({ navigation, route }) => {
               <Card key={`${d.kind}-${d.attendanceId}`}>
                 <Title>{d.studentName} · {rupees(d.amount)}</Title>
                 <Sub>{niceDateTime(d.classDate, d.startTime, d.endTime)}{d.kind === "makeup" ? " · Make-up class" : ""}</Sub>
-                <Sub>{d.rejected ? "Rejected: correct the record, or wait for Admin." : "Waiting for the student (accepted after 3 days)."}</Sub>
+                <Sub>{d.rejected ? "Rejected: correct the record, or wait for Admin." : "Waiting for the student (accepted automatically if not answered)."}</Sub>
               </Card>
             ))}
 

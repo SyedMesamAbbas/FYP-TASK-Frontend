@@ -135,11 +135,16 @@ export const loadAttendanceRecord = (kind, attendanceId) =>
   api(`Attendance/records/${kindPath(kind)}/${attendanceId}`);
 
 // Student decision. reason is required when rejecting.
-export const verifyAttendance = (kind, attendanceId, decision, reason) =>
+// satisfied is asked only when the tutor was late.
+export const verifyAttendance = (kind, attendanceId, decision, reason, satisfied) =>
   api(
     `Attendance/student/attendance/${kindPath(kind)}/${attendanceId}/verify`,
     "PUT",
-    { decision, reason: decision === "Rejected" ? (reason || "").trim() : null },
+    {
+      decision,
+      reason: decision === "Rejected" ? (reason || "").trim() : null,
+      ...(typeof satisfied === "boolean" ? { satisfied } : {}),
+    },
   );
 
 // --------------------------------------------------------------- Formatting

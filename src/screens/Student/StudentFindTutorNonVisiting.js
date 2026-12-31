@@ -15,6 +15,8 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
+import { planLabel } from "../utils/planLabels";
+import Avatar from "../../components/Avatar";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -69,7 +71,7 @@ const parseBoolean = (value) => {
 };
 
 const StudentFindTutorNonVisiting = ({ navigation, route }) => {
-  const { courseId, courseName, planType, planWeeks, planClassesPerWeek } = route.params || {};
+  const { courseId, courseName, planType, planClassesPerWeek } = route.params || {};
   const compareState = useCompareSelection();
   const recommendedTutorId = Number(route.params?.recommendedTutorId) || null;
   const recommendedTutorName =
@@ -107,7 +109,6 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
     Number(planClassesPerWeek) > 0 ? Number(planClassesPerWeek) : 1
   );
 
-  const [planTypeState, setPlanTypeState] = useState(planType || "Normal");
 
   // =====================================
   // ACCELERATED COURSE PLAN
@@ -216,10 +217,6 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
 
         if (Number(data?.required_slots_per_week) > 0) {
           setRequiredSlots(Number(data.required_slots_per_week));
-        }
-
-        if (data?.plan_type) {
-          setPlanTypeState(data.plan_type);
         }
 
         setEmptyMessage("");
@@ -1094,9 +1091,13 @@ const sendRequest = async () => {
         {/* HEADER */}
         <View style={styles.cardHeader}>
           <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>
-              {item?.tutor_name ? item.tutor_name.charAt(0).toUpperCase() : "T"}
-            </Text>
+            {item?.profile_picture_url ? (
+              <Avatar url={item.profile_picture_url} name={item.tutor_name} size={48} />
+            ) : (
+              <Text style={styles.avatarText}>
+                {item?.tutor_name ? item.tutor_name.charAt(0).toUpperCase() : "T"}
+              </Text>
+            )}
           </View>
 
           <View style={styles.headerInfo}>
@@ -1316,9 +1317,7 @@ const sendRequest = async () => {
 
           <View style={styles.planBannerTextContainer}>
             <Text style={styles.planBannerTitle}>
-              {planTypeState === "Accelerated"
-                ? "Fast Track Plan"
-                : "Normal Plan"}{" "}
+              {planLabel(requiredSlots)}{" "}
               · select {requiredSlots} slot{requiredSlots > 1 ? "s" : ""} per
               tutor
             </Text>
@@ -1813,7 +1812,7 @@ const sendRequest = async () => {
 
               <Text style={styles.fieldLabel}>Enrolled course plan</Text>
               <Text style={{ color: "#64748B", fontSize: 13, marginBottom: 12 }}>
-                {planType === "Accelerated" ? "Fast track" : "Normal"}: {planWeeks} weeks · {planClassesPerWeek} class(es) per week · 16 classes total. The saved plan will be used. Matching weekly availability is required.
+                {planLabel(planClassesPerWeek)} (weeks x classes per week) · 16 classes total. The saved plan will be used. Matching weekly availability is required.
               </Text>
 
               {/* MODAL ACTIONS */}

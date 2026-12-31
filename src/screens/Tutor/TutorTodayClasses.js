@@ -18,6 +18,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
 import {BASE_URL, apiFetch} from "../../config/api";
 import RescheduleDialog from "../../components/RescheduleDialog";
+import { ClassTiming } from "../Attendance/Punctuality";
 
 const TutorTodayClasses = ({ navigation }) => {
   const [classData, setClassData] = useState([]);
@@ -764,26 +765,31 @@ const TutorTodayClasses = ({ navigation }) => {
           refreshing={loading}
           onRefresh={() => fetchTodayClasses()}
           ListHeaderComponent={
-            <View style={styles.listHeaderContainer}>
-              <View style={styles.headerTitleContainer}>
-                <Text style={styles.screenTitle}>
-                  Today's Classes
-                </Text>
+            <>
+              <View style={styles.listHeaderContainer}>
+                <View style={styles.headerTitleContainer}>
+                  <Text style={styles.screenTitle}>
+                    Today's Classes
+                  </Text>
 
-                <Text style={styles.screenSubtitle}>
-                  Manage your active teaching schedule for today.
-                </Text>
-              </View>
-
-              {classData.length > 0 && (
-                <View style={styles.countBadge}>
-                  <Text style={styles.countText}>
-                    {classData.length} Session
-                    {classData.length > 1 ? "s" : ""}
+                  <Text style={styles.screenSubtitle}>
+                    Manage your active teaching schedule for today.
                   </Text>
                 </View>
-              )}
-            </View>
+
+                {classData.length > 0 && (
+                  <View style={styles.countBadge}>
+                    <Text style={styles.countText}>
+                      {classData.length} Session
+                      {classData.length > 1 ? "s" : ""}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <View style={styles.timingSection}>
+                <ClassTiming />
+              </View>
+            </>
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -995,6 +1001,10 @@ const styles = StyleSheet.create({
 
   listContent: {
     paddingBottom: 110,
+  },
+
+  timingSection: {
+    paddingHorizontal: 16,
   },
 
   flexGrow: {

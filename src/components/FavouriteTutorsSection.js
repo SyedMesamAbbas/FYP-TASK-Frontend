@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Avatar from "./Avatar";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import {
@@ -110,9 +111,13 @@ export default function FavouriteTutorsSection({ navigation: navigationProp }) {
         accessibilityLabel={`${name} profile`}
       >
         <View style={styles.cardTopRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initialsOf(name)}</Text>
-          </View>
+          {favourite.profile_picture_url ? (
+            <Avatar url={favourite.profile_picture_url} name={name} size={34} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initialsOf(name)}</Text>
+            </View>
+          )}
           <View style={{ flex: 1 }} />
           <Icon name="favorite" size={15} color={HEART} />
         </View>

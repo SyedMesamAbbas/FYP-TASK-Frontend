@@ -14,6 +14,8 @@ import {
   Platform,
   TextInput,
 } from "react-native";
+import { MyPhoto } from "../../components/ProfilePhoto";
+import { LocationPicker } from "../../components/LocationMap";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
@@ -269,6 +271,10 @@ const StudentProfile = ({ navigation }) => {
         };
 
         setStudentData(updatedProfile);
+        if (parsedLatitude !== null && parsedLongitude !== null) {
+          await AsyncStorage.setItem("latitude", String(parsedLatitude));
+          await AsyncStorage.setItem("longitude", String(parsedLongitude));
+        }
 
         // Update fields with saved values
         setFullName(updatedProfile.full_name || "");
@@ -366,9 +372,7 @@ const StudentProfile = ({ navigation }) => {
         {/* PROFILE HERO */}
         <View style={styles.profileHero}>
           <View style={styles.avatarRing}>
-            <View style={styles.avatar}>
-              <Icon name="person" size={48} color="#FFFFFF" />
-            </View>
+            <MyPhoto />
           </View>
 
           <Text style={styles.name}>
@@ -448,25 +452,14 @@ const StudentProfile = ({ navigation }) => {
                 placeholder="Enter your location"
               />
 
-              {/* LATITUDE */}
-              <EditProfileInput
-                icon="my-location"
-                label="Latitude"
-                value={latitude}
-                onChangeText={setLatitude}
-                placeholder="Enter latitude (optional)"
-                keyboardType="numeric"
-              />
-
-              {/* LONGITUDE */}
-              <EditProfileInput
-                icon="explore"
-                label="Longitude"
-                value={longitude}
-                onChangeText={setLongitude}
-                placeholder="Enter longitude (optional)"
-                keyboardType="numeric"
-                isLast
+              {/* LOCATION ON THE MAP */}
+              <LocationPicker
+                latitude={latitude}
+                longitude={longitude}
+                onChange={(point) => {
+                  setLatitude(String(point.latitude));
+                  setLongitude(String(point.longitude));
+                }}
               />
 
               {/* SAVE AND CANCEL BUTTONS */}

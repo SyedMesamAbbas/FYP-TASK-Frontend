@@ -20,6 +20,7 @@ import axios from "axios";
 import colors from "../utils/colors";
 import { BASE_URL } from "../../config/api";
 import { Button, Dropdown, Tabs } from "../Attendance/ui";
+import { PERIODS, groupByPeriod, periodSummary } from "../utils/periods";
 
 // Theme Fallbacks
 const PRIMARY_COLOR = colors?.primary || "#4F46E5";
@@ -58,6 +59,7 @@ const choices = (list = []) => [
 const AdminFeedbackScreen = ({ navigation }) => {
   const [data, setData] = useState([]);
   const [kind, setKind] = useState("General");
+  const [period, setPeriod] = useState("All");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,6 +204,13 @@ const AdminFeedbackScreen = ({ navigation }) => {
   }, [data, searchQuery, selectedRatingFilter]);
 
   // Helper for rendering initials avatar
+  // A week or month heading row goes before the records of that period.
+  const rows = useMemo(
+    () => (period === "All" ? filteredData
+      : groupByPeriod(filteredData, period, (item) => item.date, (item) => item.rating)
+        .flatMap((group) => [{ heading: periodSummary(group), id: `h${group.key}` }, ...group.items])),
+    [filteredData, period]);
+
   const getInitials = (name) => {
     if (!name) return "U";
     const parts = name.trim().split(" ");
@@ -292,6 +301,8 @@ const AdminFeedbackScreen = ({ navigation }) => {
         </View>
       ) : null}
 
+      <Tabs options={PERIODS} value={period} onChange={setPeriod} />
+
       {/* Search Input Bar */}
       <View style={styles.searchBarContainer}>
         <Icon name="search" size={20} color={TEXT_MUTED} style={styles.searchIcon} />
@@ -335,7 +346,9 @@ const AdminFeedbackScreen = ({ navigation }) => {
   );
 
   // Render Feedback Card Item
-  const renderItem = ({ item }) => (
+  const renderItem = ({ item }) => (item.heading ? (
+    <Text style={styles.periodHeading}>{item.heading}</Text>
+  ) : (
     <View style={styles.card}>
       {/* Top Header Row: User Info & Delete Action */}
       <View style={styles.topRow}>
@@ -397,7 +410,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
         </View>
       </View>
     </View>
-  );
+  ));
 
   return (
     <SafeAreaView style={styles.container}>
@@ -446,7 +459,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
         </View>
       ) : (
         <FlatList
-          data={filteredData}
+          data={rows}
           keyExtractor={(item, index) =>
             (item.id ?? index).toString()
           }
@@ -496,6 +509,7 @@ export default AdminFeedbackScreen;
 // ================= STYLES =================
 
 const styles = StyleSheet.create({
+  periodHeading: { fontSize: 14, fontWeight: "700", color: TEXT_DARK, marginVertical: 8 },
   container: {
     flex: 1,
     backgroundColor: BG_COLOR,

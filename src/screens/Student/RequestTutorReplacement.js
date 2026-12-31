@@ -331,7 +331,7 @@ const RequestTutorReplacement = ({ navigation, route }) => {
                         Tap a tutor to set them as your preferred replacement.
                         Leave all unselected for an automatic recommendation by
                         Admin. Urgent tutors (outside the normal radius) are
-                        charged a double fee — shown on the card.
+                        charged a higher fee — shown on the card.
                       </Text>
                       {recommendations.map((tutor) => {
                         const tid = tutor.tutor_id ?? tutor.tutorId;

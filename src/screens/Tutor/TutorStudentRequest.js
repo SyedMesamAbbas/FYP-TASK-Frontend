@@ -13,6 +13,7 @@ import {
   StatusBar,
   RefreshControl,
 } from "react-native";
+import { planLabel } from "../utils/planLabels";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
@@ -362,7 +363,7 @@ const TutorStudentRequest = ({ navigation }) => {
                   : styles.normalBadgeText,
               ]}
             >
-              {isAccelerated ? "ACCELERATED" : "NORMAL"}
+              {planLabel(item.requested_classes_per_week)}
             </Text>
           </View>
         </View>

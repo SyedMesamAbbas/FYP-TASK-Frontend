@@ -14,7 +14,6 @@ import {
   isExtendedRadiusEnabled,
   maximumExtendedRadiusOf,
   updateOutsideRadiusSetting,
-  MAX_EXTENDED_RADIUS_KM,
 } from "../services/extendedRadiusApi";
 import { showToast } from "../screens/utils/toast";
 import colors from "../screens/utils/colors";
@@ -37,6 +36,8 @@ import colors from "../screens/utils/colors";
  * Rules (also enforced by the backend): Visiting tutors only; extended
  * must be > normal radius and <= 500 KM; double fee applies between them.
  */
+import { useLimits } from "../services/limits";
+
 const ExtendedRadiusSetting = ({ profile, onSaved, normalRadius }) => {
   const mode = String(profile?.teaching_mode ?? profile?.TeachingMode ?? "");
   const isVisiting = mode.toLowerCase() === "visiting";
@@ -48,6 +49,8 @@ const ExtendedRadiusSetting = ({ profile, onSaved, normalRadius }) => {
 
   const serverEnabled = isExtendedRadiusEnabled(profile);
   const serverMax = maximumExtendedRadiusOf(profile);
+  const { maxRadiusKm, extendedFeeMultiplier } = useLimits();
+  const feeWords = extendedFeeMultiplier === 2 ? "DOUBLE" : `${extendedFeeMultiplier} times`;
 
   const [enabled, setEnabled] = useState(serverEnabled);
   const [maxText, setMaxText] = useState(
@@ -88,10 +91,10 @@ const ExtendedRadiusSetting = ({ profile, onSaved, normalRadius }) => {
         );
         return;
       }
-      if (extendedValue > MAX_EXTENDED_RADIUS_KM) {
+      if (extendedValue > maxRadiusKm) {
         Alert.alert(
           "Validation Error",
-          `Maximum Extended Radius cannot exceed ${MAX_EXTENDED_RADIUS_KM} KM.`
+          `Maximum Extended Radius cannot exceed ${maxRadiusKm} KM.`
         );
         return;
       }
@@ -124,7 +127,7 @@ const ExtendedRadiusSetting = ({ profile, onSaved, normalRadius }) => {
         <>
           <Text style={styles.hint}>
             {enabled
-              ? `Up to ${maxText || (serverMax ?? "-")} km — DOUBLE fee applies outside your normal radius.`
+              ? `Up to ${maxText || (serverMax ?? "-")} km — ${feeWords} fee applies outside your normal radius.`
               : "Normal fee applies — students must be inside your normal radius."}
           </Text>
 
@@ -160,8 +163,8 @@ const ExtendedRadiusSetting = ({ profile, onSaved, normalRadius }) => {
               <Text style={styles.hint}>
                 Must be greater than your normal radius
                 {storedRadius ? ` (${storedRadius} KM)` : ""} and up to{" "}
-                {MAX_EXTENDED_RADIUS_KM} KM. Students beyond your normal
-                radius but within this radius are charged DOUBLE your normal
+                {maxRadiusKm} KM. Students beyond your normal
+                radius but within this radius are charged {feeWords} your normal
                 fee; inside your normal radius the normal fee applies.
               </Text>
             </>

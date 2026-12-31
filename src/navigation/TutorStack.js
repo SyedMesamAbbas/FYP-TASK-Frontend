@@ -60,6 +60,7 @@ import ClassFeedbackDetail from "../screens/ClassFeedback/ClassFeedbackDetail";
 import TutorClassFeedback from "../screens/ClassFeedback/TutorClassFeedback";
 import ClassFeedbackForm from "../screens/ClassFeedback/ClassFeedbackForm";
 import TutorWorkload from "../screens/Tutor/TutorWorkload";
+import TutorRecord from "../screens/Tutor/TutorRecord";
 
 import HelpCenter from "../screens/Support/HelpCenter";
 import TicketDetail from "../screens/Support/TicketDetail";
@@ -87,6 +88,7 @@ const TutorStack = () => {
         <Stack.Screen name="History" component={History} />
         <Stack.Screen name="TutorDashboard" component={TutorDashboard} />
         <Stack.Screen name="TutorWorkload" component={TutorWorkload} />
+        <Stack.Screen name="TutorRecord" component={TutorRecord} />
         <Stack.Screen name="TutorCourses" component={TutorCourses} />
         <Stack.Screen name="MyStudent" component={MyStudent} />
         <Stack.Screen name="TutorStudentPerformance">

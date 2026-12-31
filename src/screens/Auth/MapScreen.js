@@ -320,14 +320,8 @@ const MapScreen = ({ navigation, route }) => {
             flipY={false}
           />
 
-          <Marker coordinate={marker}>
-            <View style={styles.customMarkerContainer}>
-              <View style={styles.markerBadge}>
-                <Icon name="location-on" size={28} color="#EF4444" />
-              </View>
-              <View style={styles.markerPinPulse} />
-            </View>
-          </Marker>
+          {/* The standard pin: a custom marker view does not show on some phones. */}
+          <Marker coordinate={marker} pinColor="red" />
         </MapView>
 
         <View style={styles.mapCredit} pointerEvents="none">

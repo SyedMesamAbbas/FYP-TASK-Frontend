@@ -214,6 +214,7 @@ export const MakeupCreate = ({ navigation }) => {
 
   const save = async () => {
     if (!classDate || !startTime) return Alert.alert("Required", "Select the date and time slot.");
+    if (!roomId) return Alert.alert("Required", "Select an LT room.");
     setSaving(true);
     try {
       const result = await api("MakeupClass/tutor", "POST", {
@@ -272,9 +273,8 @@ export const MakeupCreate = ({ navigation }) => {
               <Section>4. Schedule</Section>
               <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={new Date()} />
               <SlotClock value={startTime} onChange={setStartTime} />
-              <Dropdown label="LT room (optional)" placeholder="No room" selected={[roomId]}
-                options={[{ value: null, label: "No room" },
-                  ...rooms.map(r => ({ value: r.ltRoomId, label: r.roomName }))]}
+              <Dropdown label="LT room" placeholder="Select a room" selected={[roomId]}
+                options={rooms.map(r => ({ value: r.ltRoomId, label: r.roomName }))}
                 onChange={([id]) => setRoomId(id)} />
               <Input label="Note for students (optional)" value={remarks} onChangeText={setRemarks} maxLength={500} />
               <Button title="Create & Notify Students" onPress={save} busy={saving} />

@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import Avatar from "./Avatar";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import ExtendedRadiusBadge from "./ExtendedRadiusBadge";
 import {
@@ -50,11 +51,15 @@ const RecommendedTutorCard = ({ tutor, selected = false, onSelect = null }) => {
   const content = (
     <>
       <View style={styles.headerRow}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {name ? name.charAt(0).toUpperCase() : "T"}
-          </Text>
-        </View>
+        {tutor.profile_picture_url ? (
+          <Avatar url={tutor.profile_picture_url} name={name} size={44} />
+        ) : (
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {name ? name.charAt(0).toUpperCase() : "T"}
+            </Text>
+          </View>
+        )}
         <View style={{ flex: 1, marginHorizontal: 10 }}>
           <Text style={styles.name} numberOfLines={1}>
             {name}

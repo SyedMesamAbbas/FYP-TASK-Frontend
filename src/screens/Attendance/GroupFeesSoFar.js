@@ -27,7 +27,7 @@ export const GroupFeesSoFar = ({ parent = false, refreshing = false }) => {
           <Title>{fee.groupName} · {rupees(fee.amount)}</Title>
           {parent ? <Sub>Child: {fee.studentName}</Sub> : null}
           <Sub>{fee.course} · {fee.sessions} {fee.sessions === 1 ? "session" : "sessions"} waiting</Sub>
-          <Sub>Payable once accepted (automatically after 3 days).</Sub>
+          <Sub>Payable once accepted (automatically if not answered).</Sub>
         </Card>
       ))}
     </>

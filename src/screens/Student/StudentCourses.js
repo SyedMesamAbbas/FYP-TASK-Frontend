@@ -12,6 +12,7 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
+import { planLabel } from "../utils/planLabels";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import colors from "../utils/colors";
@@ -279,7 +280,7 @@ const StudentCourses = ({ navigation }) => {
                     </Text>
 
                     <Text style={styles.courseMeta}>
-                      {item.planType === "Accelerated" ? "Fast track" : "Normal"}: {item.planWeeks} weeks · {item.planClassesPerWeek} class(es)/week
+                      {planLabel(item.planClassesPerWeek)} (weeks x classes per week)
                     </Text>
                   </View>
                 </View>

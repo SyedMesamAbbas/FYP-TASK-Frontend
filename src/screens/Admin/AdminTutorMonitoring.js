@@ -5,9 +5,10 @@ import {
   Screen, Card, Title, Sub, Section, Empty, Button, Input, Tabs, Dropdown, DateField, styles,
 } from "../Attendance/ui";
 import { RestrictionList, RestrictionRules } from "./CourseRestrictions";
+import { AdminReports, PerformanceRules } from "./AdminPerformance";
 import colors from "../utils/colors";
 
-const VIEWS = ["Monitored", "All tutors", "Restrictions", "Rules"];
+const VIEWS = ["Monitored", "All tutors", "Reports", "Restrictions", "Rules"];
 export const PRIORITIES = ["Low", "Medium", "High"].map(value => ({ value, label: value }));
 export const MONITORING_STATUSES = [
   { value: "Active", label: "Active" },
@@ -125,7 +126,8 @@ export default function AdminTutorMonitoring({ navigation, route }) {
           accessibilityLabel="Search by tutor name or ID" />
       ) : null}
       {view === "Restrictions" ? <RestrictionList /> : null}
-      {view === "Rules" ? <RestrictionRules /> : null}
+      {view === "Reports" ? <AdminReports /> : null}
+      {view === "Rules" ? <><RestrictionRules /><PerformanceRules /></> : null}
       {view === "Monitored" ? (
         <Dropdown label="Status" selected={[status]} options={FILTERS} onChange={([value]) => setStatus(value)} />
       ) : null}
@@ -162,6 +164,8 @@ export default function AdminTutorMonitoring({ navigation, route }) {
             <Chip value={t.accountStatus} label={`Account ${t.accountStatus}`} />
             {t.openCase ? <Chip value={t.openCase.status} label={`Monitoring: ${statusLabel(t.openCase.status)}`} /> : null}
           </View>
+          <Button title="Performance" outline
+            onPress={() => navigation.navigate("AdminTutorPerformance", { tutorId: t.tutorId })} />
           {t.openCase ? (
             <Button title="Open case" outline onPress={() => open(t.openCase.monitoringId)} />
           ) : startFor === t.tutorId ? (

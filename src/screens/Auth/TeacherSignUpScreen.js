@@ -21,6 +21,11 @@ import colors from "../utils/colors";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
 
+import { currentLimits, useLimits } from "../../services/limits";
+
+import { SignupPhoto } from "../../components/ProfilePhoto";
+import { uploadPhoto } from "../../services/profilePhoto";
+
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
 
@@ -75,6 +80,7 @@ const FIELD_CONFIG = [
 // ============================================================
 
 const TeacherSignUpScreen = ({ navigation }) => {
+  useLimits(); // read now, so the radius check below is current
   // ==========================================================
   // FORM
   // ==========================================================
@@ -113,6 +119,7 @@ const TeacherSignUpScreen = ({ navigation }) => {
     useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [photo, setPhoto] = useState(null);
 
   // ============================================================
   // HANDLE INPUT
@@ -212,6 +219,11 @@ const TeacherSignUpScreen = ({ navigation }) => {
           "Error",
           "Please enter a valid radius greater than 0."
         );
+        return;
+      }
+
+      if (radiusValue > currentLimits().maxRadiusKm) {
+        Alert.alert("Error", `Radius cannot exceed ${currentLimits().maxRadiusKm} KM.`);
         return;
       }
     }
@@ -381,6 +393,15 @@ const TeacherSignUpScreen = ({ navigation }) => {
         );
 
         return;
+      }
+
+      // The photo is optional, so a failed upload never stops registration.
+      if (photo) {
+        try {
+          await uploadPhoto(photo, response.data.locationToken);
+        } catch (e) {
+          Alert.alert("Photo not saved", `${e.message} You can add it later on your profile.`);
+        }
       }
 
       // ========================================================
@@ -822,6 +843,8 @@ const TeacherSignUpScreen = ({ navigation }) => {
           ================================================== */}
 
           <View style={styles.card}>
+
+            <SignupPhoto value={photo} onChange={setPhoto} />
 
             {/* =================================================
                 PERSONAL DETAILS

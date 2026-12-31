@@ -22,6 +22,9 @@ import { BASE_URL } from "../../config/api";
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
 
+import { SignupPhoto } from "../../components/ProfilePhoto";
+import { uploadPhoto } from "../../services/profilePhoto";
+
 const StudentSignUpScreen = ({ navigation }) => {
   // ============================================================
   // FORM
@@ -45,6 +48,7 @@ const StudentSignUpScreen = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [photo, setPhoto] = useState(null);
 
   // ============================================================
   // HANDLE INPUT CHANGE
@@ -149,6 +153,16 @@ const StudentSignUpScreen = ({ navigation }) => {
       console.log("REGISTER RESPONSE:", response.data);
 
       const userId = response.data.userId;
+
+      // The photo is optional, so a failed upload never stops registration.
+      if (photo) {
+        try {
+          await uploadPhoto(photo, response.data.locationToken);
+        } catch (e) {
+          Alert.alert("Photo not saved", `${e.message} You can add it later on your profile.`);
+        }
+      }
+
 
       // ========================================================
       // SUCCESS
@@ -303,6 +317,8 @@ const StudentSignUpScreen = ({ navigation }) => {
           ================================================== */}
 
           <View style={styles.card}>
+            <SignupPhoto value={photo} onChange={setPhoto} />
+
             <Text style={styles.sectionLabel}>
               Personal Details
             </Text>

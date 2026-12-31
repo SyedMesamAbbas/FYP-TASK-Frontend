@@ -37,6 +37,8 @@ const PALETTE = {
   soonBg: "#FEF3C7",
 };
 
+import { useLimits } from "../../services/limits";
+
 const getRemainingMeta = (item, now) => {
   const start = item?.classStart ? new Date(item.classStart) : null;
   let totalSeconds = null;
@@ -108,6 +110,7 @@ const getRemainingMeta = (item, now) => {
 };
 
 const ClassRemindersScreen = ({ navigation, role }) => {
+  const { reminderLeadMinutes } = useLimits();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
 
@@ -242,7 +245,7 @@ const ClassRemindersScreen = ({ navigation, role }) => {
             <Icon name="notifications-active" size={18} color={PALETTE.teal} />
           </View>
           <Text style={styles.infoText}>
-            Reminders start 15 minutes before an accepted class and repeat every
+            Reminders start {reminderLeadMinutes} minutes before an accepted class and repeat every
             2 minutes until acknowledged.
           </Text>
         </View>
@@ -391,7 +394,7 @@ const ClassRemindersScreen = ({ navigation, role }) => {
             </View>
             <Text style={styles.emptyTitle}>No class reminders right now</Text>
             <Text style={styles.emptyText}>
-              When an accepted class is within 15 minutes, its reminder will
+              When an accepted class is within {reminderLeadMinutes} minutes, its reminder will
               appear here. Pull down to refresh.
             </Text>
           </View>

@@ -33,6 +33,7 @@ import ProtectedImage from "../../components/ProtectedImage";
 import AppButton from "../../components/AppButton";
 import ReceiptButton from "../../components/ReceiptButton";
 import { GroupFeesSoFar, isGroupFee, groupFeeLine } from "../Attendance/GroupFeesSoFar";
+import { FeeChoices } from "../Attendance/Punctuality";
 import { FeeClasses } from "../../components/FeeClasses";
 import {
   getStudentFee,
@@ -338,6 +339,7 @@ const StudentMyFee = () => {
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />
         }
       >
+        <FeeChoices showSettled onChanged={load} />
         <Text style={styles.sectionHead}>Course Fees</Text>
         {courseFees.length === 0 ? (
           <Text style={styles.emptyText}>No fee records found.</Text>

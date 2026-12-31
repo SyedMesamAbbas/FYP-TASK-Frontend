@@ -12,6 +12,7 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
+import { LocationView } from "../../components/LocationMap";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -260,28 +261,7 @@ const StudentProfile = ({ navigation, route }) => {
 
             <View style={styles.divider} />
 
-            {/* Latitude & Longitude Side-by-Side */}
-            <View style={styles.coordsContainer}>
-              <View style={styles.coordBox}>
-                <View style={styles.coordHeader}>
-                  <Icon name="my-location" size={16} color="#64748B" />
-                  <Text style={styles.coordLabel}>Latitude</Text>
-                </View>
-                <Text style={styles.coordValue} numberOfLines={1}>
-                  {student?.latitude ? String(student.latitude) : "N/A"}
-                </Text>
-              </View>
-
-              <View style={styles.coordBox}>
-                <View style={styles.coordHeader}>
-                  <Icon name="explore" size={16} color="#64748B" />
-                  <Text style={styles.coordLabel}>Longitude</Text>
-                </View>
-                <Text style={styles.coordValue} numberOfLines={1}>
-                  {student?.longitude ? String(student.longitude) : "N/A"}
-                </Text>
-              </View>
-            </View>
+            <LocationView latitude={student?.latitude} longitude={student?.longitude} />
           </View>
         </View>
       </ScrollView>

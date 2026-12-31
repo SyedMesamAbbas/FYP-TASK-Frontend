@@ -3,6 +3,10 @@ import React from "react";
 import { Card, Empty, Screen, Section, Sub, Title } from "../Attendance/ui";
 import { api, useLoad } from "../Attendance/api";
 import { FeedbackCard } from "./feedbackParts";
+import PeriodGroups from "../utils/PeriodGroups";
+
+// Understanding levels on a 5 point scale, for the weekly and monthly averages.
+const SCORES = { Excellent: 5, Good: 4, Average: 3, "Needs Improvement": 2, Poor: 1 };
 
 export const historyPath = (role, studentId) =>
   role === "tutor" ? `class-feedback/tutor/students/${studentId}`
@@ -42,10 +46,12 @@ export default function ClassFeedbackHistory({ navigation, route }) {
               </Card>
             ))}
             <Section>All feedback</Section>
-            {items.map(item => (
-              <FeedbackCard key={item.feedbackId} item={item}
-                onPress={() => navigation.navigate("ClassFeedbackDetail", { feedbackId: item.feedbackId })} />
-            ))}
+            <PeriodGroups items={items} averageLabel="average understanding"
+              dateOf={item => item.classDate} ratingOf={item => SCORES[item.understanding]}
+              render={item => (
+                <FeedbackCard key={item.feedbackId} item={item}
+                  onPress={() => navigation.navigate("ClassFeedbackDetail", { feedbackId: item.feedbackId })} />
+              )} />
           </>
         )}
     </Screen>

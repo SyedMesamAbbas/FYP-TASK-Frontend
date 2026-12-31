@@ -12,6 +12,7 @@ import {
   RefreshControl,
   Platform,
 } from "react-native";
+import { LocationView } from "../../components/LocationMap";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
@@ -197,24 +198,14 @@ const ParentChildProfile = ({ navigation, route }) => {
 
         {/* Location Details Section */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionHeaderTitle}>Location & Coordinates</Text>
+          <Text style={styles.sectionHeaderTitle}>Location</Text>
 
           <InfoRow
             icon="location-outline"
             label="Primary Address"
             value={child.location || "Location not available"}
           />
-          <InfoRow
-            icon="navigate-outline"
-            label="Latitude"
-            value={child.latitude !== undefined && child.latitude !== null ? String(child.latitude) : "-"}
-          />
-          <InfoRow
-            icon="compass-outline"
-            label="Longitude"
-            value={child.longitude !== undefined && child.longitude !== null ? String(child.longitude) : "-"}
-            isLast
-          />
+          <LocationView latitude={child.latitude} longitude={child.longitude} />
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -7,6 +7,7 @@ import {
   useLoad, niceDateTime, loadPendingVerifications, verifyAttendance, kindLabel, topicNames,
 } from "./api";
 import { Screen, Card, Title, Sub, Empty, Button, Badge, VerifyBadge, Section, styles } from "./ui";
+import { FeeChoices, SatisfiedQuestion, TimingLine, needsSatisfaction } from "./Punctuality";
 
 // ---------------------------------------------------------------------------
 // Reject dialog shared by the verification screen and the record detail screen.
@@ -70,13 +71,20 @@ export const StudentAttendanceVerify = ({ navigation, route }) => {
   const [busyKey, setBusyKey] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejecting, setRejecting] = useState(false);
+  const [satisfied, setSatisfied] = useState({});
+  const [decided, setDecided] = useState(0);
 
   const decide = async (item, decision, reason) => {
     const key = `${item.kind}-${item.attendanceId}`;
+    if (decision === "Accepted" && needsSatisfaction(item) && satisfied[key] === undefined) {
+      Alert.alert("One question first", "Your tutor was late. Say whether you were satisfied with the class.");
+      return;
+    }
     setBusyKey(key);
     try {
-      const result = await verifyAttendance(item.kind, item.attendanceId, decision, reason);
+      const result = await verifyAttendance(item.kind, item.attendanceId, decision, reason, satisfied[key]);
       await state.reload();
+      setDecided(n => n + 1);
       Alert.alert(decision === "Accepted" ? "Attendance accepted" : "Attendance rejected", result.message);
     } catch (e) {
       Alert.alert("Could not save your decision", e.message);
@@ -128,6 +136,11 @@ export const StudentAttendanceVerify = ({ navigation, route }) => {
                         : "No topics were recorded for this class."}
                     </Sub>
                     {item.remarks ? <Sub>Remarks: {item.remarks}</Sub> : null}
+                    <TimingLine record={item} />
+                    {needsSatisfaction(item) ? (
+                      <SatisfiedQuestion value={satisfied[key]}
+                        onChange={value => setSatisfied(s => ({ ...s, [key]: value }))} />
+                    ) : null}
                     {busy ? <ActivityIndicator color={colors.primary} /> : null}
                     <Button
                       title="Accept attendance"
@@ -157,6 +170,7 @@ export const StudentAttendanceVerify = ({ navigation, route }) => {
               })}
             </>
           )}
+          <FeeChoices refreshKey={decided} />
           <RejectReasonModal
             visible={!!rejectTarget}
             submitting={rejecting}

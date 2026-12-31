@@ -7,8 +7,9 @@ import {
 import { localDateTime } from "../utils/complaintFormat";
 import colors from "../utils/colors";
 import { Chip, MONITORING_STATUSES, NotifySwitch, PRIORITIES, statusLabel } from "./AdminTutorMonitoring";
+import { PerformanceView } from "./AdminPerformance";
 
-const VIEWS = ["Case", "Activity", "Feedback", "History"];
+const VIEWS = ["Case", "Performance", "Activity", "Feedback", "History"];
 const ENTRY_TITLES = {
   Started: "Monitoring started", Note: "Admin note", Edited: "Case edited", ProfileChange: "Tutor changed the profile",
 };
@@ -260,6 +261,7 @@ export default function AdminMonitoringDetail({ navigation, route }) {
         <>
           <Tabs options={VIEWS} value={view} onChange={setView} />
           {view === "Case" ? <CaseView item={item} onSaved={state.reload} navigation={navigation} />
+            : view === "Performance" ? <PerformanceView tutorId={item.tutorId} navigation={navigation} />
             : view === "Activity" ? <ActivityView monitoringId={monitoringId} />
               : view === "Feedback" ? <FeedbackView monitoringId={monitoringId} />
                 : <HistoryView item={item} onSaved={state.reload} />}

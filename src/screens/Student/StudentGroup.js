@@ -19,13 +19,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import {BASE_URL, apiFetch} from '../../config/api';
+import {useLimits} from '../../services/limits';
 import colors from '../utils/colors';
 import { formatSlot } from '../utils/formatSlot';
 
-const MAX_STUDENTS = 10;
 const APP_LOGO = require('../../../assets/images/logo.png');
 
 const StudentGroup = () => {
+  const maxPerGroup = useLimits().studentsPerGroup;
   const navigation = useNavigation();
 
   // --------------------------------------------------
@@ -61,8 +62,8 @@ const StudentGroup = () => {
 
   const [groupInfo, setGroupInfo] = useState({
     totalMembers: 0,
-    maxStudents: MAX_STUDENTS,
-    remainingSlots: MAX_STUDENTS - 1,
+    maxStudents: maxPerGroup,
+    remainingSlots: maxPerGroup - 1,
   });
 
   const [loading, setLoading] = useState(false);
@@ -149,8 +150,8 @@ const StudentGroup = () => {
 
   const getMaxStudents = item =>
     Math.min(
-      Number(item?.maxStudents ?? item?.MaxStudents ?? MAX_STUDENTS),
-      MAX_STUDENTS
+      Number(item?.maxStudents ?? item?.MaxStudents ?? maxPerGroup),
+      maxPerGroup
     );
 
   const getStatus = item =>
@@ -439,7 +440,7 @@ const StudentGroup = () => {
           data.MaxStudents ??
           getMaxStudents(group)
         ),
-        MAX_STUDENTS
+        maxPerGroup
       );
 
       const remaining = Math.max(
@@ -496,7 +497,8 @@ const StudentGroup = () => {
     } finally {
       setLoadingStudents(false);
     }
-  }, [apiRequest]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiRequest, maxPerGroup]);
 
   // --------------------------------------------------
   // CREATE STUDY GROUP
@@ -585,13 +587,13 @@ const StudentGroup = () => {
           data.totalMembers ?? data.TotalMembers ?? 1
         ),
         maxStudents: Math.min(
-          Number(data.maxStudents ?? data.MaxStudents ?? MAX_STUDENTS),
-          MAX_STUDENTS
+          Number(data.maxStudents ?? data.MaxStudents ?? maxPerGroup),
+          maxPerGroup
         ),
         remainingSlots: Number(
           data.remainingSlots ??
           data.RemainingSlots ??
-          MAX_STUDENTS - 1
+          maxPerGroup - 1
         ),
         status: data.status ?? data.Status ?? 'Open',
         isCreator: true,

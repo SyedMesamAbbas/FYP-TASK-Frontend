@@ -25,30 +25,16 @@ import ExtendedRadiusSetting from "../../components/ExtendedRadiusSetting";
 // SUB COMPONENTS
 // =============================================
 
-const ProfileAvatar = ({ name, email }) => {
-  const initials = name
-    ? name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()
-    : "T";
+import { MyPhoto } from "../../components/ProfilePhoto";
+import { LocationPicker, LocationView } from "../../components/LocationMap";
 
+const ProfileAvatar = ({ name, email }) => {
   return (
     <View style={styles.avatarCard}>
       <View style={styles.avatarHeaderBg} />
 
       <View style={styles.avatarContent}>
-        <View style={styles.avatarWrapper}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitials}>{initials}</Text>
-          </View>
-
-          <View style={styles.verifiedBadge}>
-            <Icon name="check" size={12} color="#FFFFFF" />
-          </View>
-        </View>
+        <MyPhoto />
 
         <Text style={styles.avatarName}>
           {name || "Tutor Profile"}
@@ -178,6 +164,7 @@ const TutorProfile = ({ navigation }) => {
   const [experience, setExperience] = useState("");
   const [qualification, setQualification] = useState("");
   const [radius, setRadius] = useState("");
+  const [point, setPoint] = useState(null); // a new pin, not yet saved
 
   // =============================================
   // FETCH PROFILE
@@ -280,6 +267,7 @@ const TutorProfile = ({ navigation }) => {
         : ""
     );
 
+    setPoint(null);
     setIsEditing(true);
   };
 
@@ -301,6 +289,7 @@ const TutorProfile = ({ navigation }) => {
           style: "destructive",
           onPress: () => {
             setIsEditing(false);
+            setPoint(null);
             handleEditReset();
           },
         },
@@ -400,6 +389,7 @@ const TutorProfile = ({ navigation }) => {
           radius.trim() === ""
             ? null
             : Number(radius),
+        ...(point ? { Latitude: point.latitude, Longitude: point.longitude } : {}),
       };
 
       const response = await apiFetch(
@@ -455,6 +445,14 @@ const TutorProfile = ({ navigation }) => {
             : Number(radius)
         ),
       };
+
+      if (point) {
+        updatedProfile.latitude = point.latitude;
+        updatedProfile.longitude = point.longitude;
+        await AsyncStorage.setItem("latitude", String(point.latitude));
+        await AsyncStorage.setItem("longitude", String(point.longitude));
+        setPoint(null);
+      }
 
       setProfile(updatedProfile);
 
@@ -798,6 +796,16 @@ const TutorProfile = ({ navigation }) => {
             )}
 
           </InfoCard>
+
+          {isEditing ? (
+            <LocationPicker
+              latitude={point?.latitude ?? profile?.latitude}
+              longitude={point?.longitude ?? profile?.longitude}
+              onChange={setPoint}
+            />
+          ) : (
+            <LocationView latitude={profile?.latitude} longitude={profile?.longitude} />
+          )}
 
           {/* Extended Teaching Radius (Visiting tutors): quick setting */}
           <ExtendedRadiusSetting

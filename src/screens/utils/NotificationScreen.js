@@ -83,6 +83,9 @@ const typeInfo = {
   AttendanceSubmitted: ["Attendance", "fact-check"],
   AttendanceAccepted: ["Attendance", "task-alt"],
   AttendanceRejected: ["Attendance", "report-problem"],
+  TutorWarning: ["Tutor record", "report-problem"],
+  ClassArrival: ["Class", "where-to-vote"],
+  FeeChoice: ["Fee", "request-quote"],
 };
 
 // Assessment notifications open the matching screen with the parameters it expects.
@@ -268,6 +271,8 @@ export default function NotificationScreen({ navigation }) {
         const params =
           item.actionRoute === "TutorEarnings"
             ? { tab: "earnings" }
+            : target === "AdminTutorMonitoring" && item.title === "Disputed class report"
+            ? { tab: "Reports" }
             : target === "ParentChildReplacement" && item.actionId
             ? { studentId: item.actionId }
             : target === "ParentChildFee" && item.actionId

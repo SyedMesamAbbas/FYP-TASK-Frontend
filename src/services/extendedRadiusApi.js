@@ -23,7 +23,6 @@ import { BASE_URL, apiFetch } from "../config/api";
 
 export const EXTENDED_RADIUS_FEE_MULTIPLIER = 2;
 export const URGENT_TUTOR_LABEL = "Urgent Tutor / Double Fee";
-export const MAX_EXTENDED_RADIUS_KM = 500;
 
 /** Is this tutor an extended-radius ("urgent") match for the student? */
 export function isUrgentTutor(tutor) {
