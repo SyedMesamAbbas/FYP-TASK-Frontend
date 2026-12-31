@@ -20,6 +20,8 @@ import axios from "axios";
 import colors from "../utils/colors";
 import { BASE_URL } from "../../config/api";
 
+import SubjectRecords from "../../components/SubjectRecord";
+
 const AdminTutorDetailScreen = ({ navigation, route }) => {
   const { tutorId } = route.params;
 
@@ -360,6 +362,8 @@ const AdminTutorDetailScreen = ({ navigation, route }) => {
             <Text style={styles.performanceLabel}>Total Reviews</Text>
           </View>
         </View>
+
+        <SubjectRecords tutorId={tutor.id} admin />
 
         <View style={styles.bottomSpace} />
       </ScrollView>

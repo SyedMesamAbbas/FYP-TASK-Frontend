@@ -32,6 +32,7 @@ function TopicRequest({ request: r, reload }) {
     <Card>
       <Sub>TOPIC STUDY REQUEST{r.status === "Suggested" ? " · waiting for the student" : ""}</Sub>
       <Title>{r.topicName}</Title>
+      {r.isSpecial ? <Sub>Special topic added by the student</Sub> : null}
       <Sub>{r.courseName} · {r.level}</Sub>
       {r.problem ? <Sub>Problem: {r.problem}</Sub> : null}
       <Sub>Student: {r.studentName}</Sub>

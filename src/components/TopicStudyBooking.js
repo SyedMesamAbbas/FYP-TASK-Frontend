@@ -105,6 +105,7 @@ export default function TopicStudyBooking({ tutorId, tutorName }) {
         tutorId,
         courseId: topic.courseId,
         topicId: topic.topicId,
+        topicName: topic.topicName,
         level: topic.level,
         problem: topic.problem || null,
         slots,

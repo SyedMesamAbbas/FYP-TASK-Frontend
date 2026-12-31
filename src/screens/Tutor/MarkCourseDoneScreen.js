@@ -644,6 +644,14 @@ const MarkCourseDoneScreen = () => {
           </View>
         )}
 
+        <TouchableOpacity
+          style={styles.topicsLink}
+          onPress={() => navigation.navigate("SubjectTopics", { courseId, studentId })}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.topicsLinkText, { color: primaryColor }]}>Topics and tasks</Text>
+        </TouchableOpacity>
+
         {/* Finalize Button */}
         {!isCompleted ? (
           <TouchableOpacity
@@ -845,6 +853,8 @@ export default MarkCourseDoneScreen;
 // --------------------------------------------------
 
 const styles = StyleSheet.create({
+  topicsLink: { alignSelf: "center", paddingVertical: 8 },
+  topicsLinkText: { fontWeight: "700" },
   container: {
     flex: 1,
     backgroundColor: "#F9FAFB",

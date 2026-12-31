@@ -1,3 +1,4 @@
+import SubjectTopics from "../screens/SubjectTopics";
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -151,6 +152,7 @@ const TutorStack = () => {
       <Stack.Screen name="ParentChatList" component={ParentChatList} />
       <Stack.Screen name="ParentChatThread" component={ParentChatThread} />
       <Stack.Screen name="TutorMaterials" component={TutorMaterials} />
+      <Stack.Screen name="SubjectTopics" component={SubjectTopics} />
     </Stack.Navigator>
   );
 };

@@ -1,12 +1,23 @@
 // Wording and dates shared by the complaint screens.
-import { niceDate, niceTime, toTime } from "../Attendance/api";
+import { niceDate, niceTime, toDate, toTime } from "../Attendance/api";
 import { formatSlot } from "./formatSlot";
 
 // The server stores complaint times in UTC without saying so.
+const fromUtc = value => {
+  const text = String(value);
+  return new Date(/(Z|[+-]\d\d:\d\d)$/.test(text) ? text : `${text}Z`);
+};
+
+// The day localDateTime shows, as "2027-01-31", for weekly and monthly groups.
+export const localDay = value => {
+  const date = value ? fromUtc(value) : new Date(NaN);
+  return isNaN(date.getTime()) ? "" : toDate(date);
+};
+
 export const localDateTime = value => {
   if (!value) return "—";
   const text = String(value);
-  const date = new Date(/(Z|[+-]\d\d:\d\d)$/.test(text) ? text : `${text}Z`);
+  const date = fromUtc(value);
   if (isNaN(date.getTime())) return text;
   const day = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   return `${niceDate(day)}, ${niceTime(toTime(date))}`;

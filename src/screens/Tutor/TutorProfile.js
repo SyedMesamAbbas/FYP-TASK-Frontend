@@ -26,6 +26,7 @@ import ExtendedRadiusSetting from "../../components/ExtendedRadiusSetting";
 // =============================================
 
 import { MyPhoto } from "../../components/ProfilePhoto";
+import SubjectRecords from "../../components/SubjectRecord";
 import { LocationPicker, LocationView } from "../../components/LocationMap";
 
 const ProfileAvatar = ({ name, email }) => {
@@ -820,6 +821,8 @@ const TutorProfile = ({ navigation }) => {
               }))
             }
           />
+
+          <SubjectRecords />
 
           {/* BOTTOM SAVE BUTTON */}
 

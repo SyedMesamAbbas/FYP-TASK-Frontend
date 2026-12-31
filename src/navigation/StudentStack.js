@@ -1,3 +1,4 @@
+import SubjectTopics from "../screens/SubjectTopics";
 import React from "react";
 import NotificationScreen from "../screens/utils/NotificationScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -82,6 +83,7 @@ const StudentDrawerNavigator = () => {
       {/* <Stack.Screen name="ClassCancellationRequests" component={ClassCancellationRequestsScreen} /> */}
       <Stack.Screen name="StudentFindTutorNonVisting" component={FindNonVisitingScreen} />
       <Stack.Screen name="TopicStudy" component={TopicStudy} />
+      <Stack.Screen name="SubjectTopics" component={SubjectTopics} />
       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
       <Stack.Screen name="TodayClasses" component={TodayClasses} />
       <Stack.Screen name="Notification" component={ScheduleRequests} initialParams={{ role: "Student" }} />

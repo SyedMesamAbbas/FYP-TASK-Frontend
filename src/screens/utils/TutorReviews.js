@@ -3,7 +3,8 @@ import { Text, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { api, useLoad } from "../Attendance/api";
 import { Screen, Card, Title, Sub, Empty, styles } from "../Attendance/ui";
-import { localDateTime } from "./complaintFormat";
+import { localDateTime, localDay } from "./complaintFormat";
+import PeriodGroups from "./PeriodGroups";
 import colors from "./colors";
 
 const Stars = ({ rating }) => (
@@ -31,7 +32,8 @@ export default function TutorReviews({ navigation, route }) {
                 : `${data.averageRating} of 5 from ${data.reviews.length} review(s)`}
             </Sub>
           </Card>
-          {data.reviews.length === 0 ? <Empty>Nothing to show.</Empty> : data.reviews.map(r => (
+          {data.reviews.length === 0 ? <Empty>Nothing to show.</Empty> : (
+            <PeriodGroups items={data.reviews} noun="reviews" dateOf={r => localDay(r.feedbackDate)} ratingOf={r => r.rating} render={r => (
             <Card key={r.feedbackId}>
               <Stars rating={r.rating} />
               <Sub>{r.courseName} · {localDateTime(r.feedbackDate)}</Sub>
@@ -43,7 +45,8 @@ export default function TutorReviews({ navigation, route }) {
                 </View>
               ) : null}
             </Card>
-          ))}
+            )} />
+          )}
         </>
       )}
     </Screen>

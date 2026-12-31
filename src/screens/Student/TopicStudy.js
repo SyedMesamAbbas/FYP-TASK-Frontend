@@ -20,11 +20,16 @@ export default function TopicStudy({ navigation }) {
   const [level, setLevel] = useState("Beginner");
   const [sessions, setSessions] = useState(1);
   const [problem, setProblem] = useState("");
+  const [ownName, setOwnName] = useState("");
   const [busy, setBusy] = useState(false);
 
   const courses = state.data?.courses || [];
   const course = courses.find(c => c.courseId === courseId);
-  const topic = course?.topics.find(t => t.topicId === topicId);
+  // Topic 0 is the student's own: they type its name.
+  const own = topicId === 0 ? ownName.trim() : "";
+  const topic = topicId === 0
+    ? own && { topicId: 0, topicName: own }
+    : course?.topics.find(t => t.topicId === topicId);
 
   // The ordinary tutor search, told which topic it is for.
   const search = async screen => {
@@ -79,16 +84,20 @@ export default function TopicStudy({ navigation }) {
             onChange={ids => { setCourseId(ids[0]); setTopicId(null); }}
           />
           {course ? (
-            course.topics.length === 0 ? <Sub>This course has no topics yet.</Sub> : (
-              <Dropdown
-                label="Topic"
-                placeholder="Choose the topic"
-                selected={topicId ? [topicId] : []}
-                options={course.topics.map(t => ({ value: t.topicId, label: t.topicName }))}
-                onChange={ids => setTopicId(ids[0])}
-                searchable
-              />
-            )
+            <Dropdown
+              label="Topic"
+              placeholder="Choose the topic"
+              selected={topicId === null ? [] : [topicId]}
+              options={[
+                { value: 0, label: "My own topic (special)" },
+                ...course.topics.map(t => ({ value: t.topicId, label: t.isSpecial ? `${t.topicName} (my topic)` : t.topicName })),
+              ]}
+              onChange={ids => setTopicId(ids[0])}
+              searchable
+            />
+          ) : null}
+          {course && topicId === 0 ? (
+            <Input label="Name of your topic" value={ownName} onChangeText={setOwnName} maxLength={200} />
           ) : null}
           <Input label="Your learning problem (optional)" value={problem} onChangeText={setProblem} multiline maxLength={1000} />
           <Sub>Level</Sub>
@@ -110,6 +119,7 @@ export default function TopicStudy({ navigation }) {
       {(state.data?.requests || []).map(r => (
         <Card key={r.topicRequestId}>
           <Title>{r.topicName}</Title>
+          {r.isSpecial ? <Sub>Special topic</Sub> : null}
           <Badge status={r.status} />
           <Sub>{r.courseName} · {r.tutorName} · {r.teachingMode} · {r.level}</Sub>
           {r.status === "Suggested" ? <Sub>Your tutor suggests these times instead:</Sub> : null}

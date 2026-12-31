@@ -204,7 +204,6 @@ const MapScreen = ({ navigation, route }) => {
       const userIdSafe = route?.params?.userId;
 
       console.log("UserId:", userIdSafe);
-      console.log("Marker:", marker);
 
       if (!isInPakistan(marker.latitude, marker.longitude)) {
         Alert.alert("Outside Pakistan", "Please select a location within Pakistan.");
@@ -213,8 +212,6 @@ const MapScreen = ({ navigation, route }) => {
 
       await AsyncStorage.setItem("latitude", marker.latitude.toString());
       await AsyncStorage.setItem("longitude", marker.longitude.toString());
-
-      console.log("Saved Lat/Lng:", marker.latitude, marker.longitude);
 
       if (!userIdSafe) {
         Alert.alert("Error", "UserId not received from signup");
@@ -384,17 +381,6 @@ const MapScreen = ({ navigation, route }) => {
 
       {/* Bottom Card */}
       <View style={styles.bottomCard}>
-        <View style={styles.coordsRow}>
-          <View style={styles.coordChip}>
-            <Text style={styles.coordLabel}>LAT</Text>
-            <Text style={styles.coordValue}>{marker.latitude.toFixed(4)}</Text>
-          </View>
-          <View style={styles.coordChip}>
-            <Text style={styles.coordLabel}>LNG</Text>
-            <Text style={styles.coordValue}>{marker.longitude.toFixed(4)}</Text>
-          </View>
-        </View>
-
         <TouchableOpacity
           style={[styles.confirmBtn, loading && styles.confirmBtnDisabled]}
           onPress={handleSubmit}
@@ -622,33 +608,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 10,
     elevation: 8,
-  },
-  coordsRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 14,
-  },
-  coordChip: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  coordLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#64748B",
-  },
-  coordValue: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: PRIMARY_COLOR,
   },
   confirmBtn: {
     backgroundColor: PRIMARY_COLOR,

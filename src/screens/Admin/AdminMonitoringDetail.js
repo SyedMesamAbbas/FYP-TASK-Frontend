@@ -4,7 +4,8 @@ import { api, niceDate, useLoad } from "../Attendance/api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Button, Input, Tabs, Dropdown, DateField, styles,
 } from "../Attendance/ui";
-import { localDateTime } from "../utils/complaintFormat";
+import { localDateTime, localDay } from "../utils/complaintFormat";
+import PeriodGroups from "../utils/PeriodGroups";
 import colors from "../utils/colors";
 import { Chip, MONITORING_STATUSES, NotifySwitch, PRIORITIES, statusLabel } from "./AdminTutorMonitoring";
 import { PerformanceView } from "./AdminPerformance";
@@ -212,13 +213,15 @@ const FeedbackView = ({ monitoringId }) => {
         </Card>
       ))}
       <Section>Student feedback ({feedback.length}){averageRating === null ? "" : ` · average ${averageRating} of 5`}</Section>
-      {feedback.length === 0 ? <Empty>No feedback for this tutor.</Empty> : feedback.map(f => (
+      {feedback.length === 0 ? <Empty>No feedback for this tutor.</Empty> : (
+        <PeriodGroups items={feedback} dateOf={f => localDay(f.feedbackDate)} ratingOf={f => f.rating} render={f => (
         <Card key={f.feedbackId}>
           <Title>{f.rating} of 5 · {f.studentName}</Title>
           <Sub>{f.courseName} · {localDateTime(f.feedbackDate)}</Sub>
           <Text style={[styles.checkLabel, { marginTop: 6 }]}>{f.comment}</Text>
         </Card>
-      ))}
+        )} />
+      )}
     </>
   );
 };

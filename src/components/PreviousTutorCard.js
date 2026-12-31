@@ -9,6 +9,7 @@ import FavouriteHeartButton from "./FavouriteHeartButton";
 import ExtendedRadiusBadge from "./ExtendedRadiusBadge";
 import { RecommendedByLine } from "./Recommendations";
 import { ExtraSkillsLink } from "./ExtraSkills";
+import { SubjectRecordLine } from "./SubjectRecord";
 import TopicStudyBooking, { TopicContext } from "./TopicStudyBooking";
 
 const PRIMARY_COLOR = colors?.primary || "#249688";
@@ -68,6 +69,7 @@ const PreviousTutorCard = ({
   onToggleSlot,
   onToggleCompare,
   courseName,
+  courseId,
 }) => {
   const tutor = rows[0];
   const topic = useContext(TopicContext);
@@ -131,6 +133,7 @@ const PreviousTutorCard = ({
         </TouchableOpacity>
         <ExtraSkillsLink skills={tutor.extra_skills} tutorName={tutor.tutor_name} />
       </View>
+      <SubjectRecordLine tutorId={tutor.tutor_id} courseId={courseId} />
 
       {topic ? <TopicStudyBooking tutorId={tutor.tutor_id} tutorName={tutor.tutor_name} /> : <>
       {renderSlots(

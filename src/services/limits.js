@@ -9,7 +9,10 @@ export const DEFAULT_LIMITS = {
   maxRadiusKm: 50,
   extendedFeeMultiplier: 2,
   reminderLeadMinutes: 15,
+  tutorReplyMinutes: 2,
 };
+
+export const minutesText = (n) => (n === 1 ? "1 minute" : `${n} minutes`);
 
 let latest = DEFAULT_LIMITS;
 

@@ -16,6 +16,7 @@ import {
   Platform,
 } from "react-native";
 import { planLabel } from "../utils/planLabels";
+import { minutesText, useLimits } from "../../services/limits";
 import Avatar from "../../components/Avatar";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -27,6 +28,7 @@ import {BASE_URL, apiFetch} from "../../config/api";
 import {compareSelectionStore, CompareToggleResult, useCompareSelection} from "../../services/compareSelectionStore";
 import {LevelSelector} from "../../components/TeachingLevels";
 import {ExtraSkillsLink} from "../../components/ExtraSkills";
+import {SubjectRecordLine} from "../../components/SubjectRecord";
 import {AskStudentButton, RecommendedByLine} from "../../components/Recommendations";
 import FavouriteHeartButton from "../../components/FavouriteHeartButton";
 import TutorSlotChips, { groupByTutor } from "../../components/TutorSlotChips";
@@ -73,6 +75,7 @@ const parseBoolean = (value) => {
 const StudentFindTutorNonVisiting = ({ navigation, route }) => {
   const { courseId, courseName, planType, planClassesPerWeek } = route.params || {};
   const compareState = useCompareSelection();
+  const replyTime = minutesText(useLimits().tutorReplyMinutes);
   const recommendedTutorId = Number(route.params?.recommendedTutorId) || null;
   const recommendedTutorName =
     route.params?.recommendedTutorName || "Recommended tutor";
@@ -736,7 +739,7 @@ const sendRequest = async () => {
       successMessage += `\n\nTotal Tutors: ${totalTutors}`;
 
       successMessage += `\n\nCourse Plan: ${
-        data?.plan_type || planType
+        planLabel(data?.requested_classes_per_week ?? planClassesPerWeek)
       }`;
 
       successMessage += `\nOriginal Duration: ${
@@ -768,7 +771,7 @@ const sendRequest = async () => {
       }
 
       if (data?.response_deadline) {
-        successMessage += "\nFirst tutor has 2 minutes to accept.";
+        successMessage += `\nFirst tutor has ${replyTime} to accept.`;
       }
 
       Alert.alert(
@@ -1139,6 +1142,7 @@ const sendRequest = async () => {
           </TouchableOpacity>
           <ExtraSkillsLink skills={item?.extra_skills} tutorName={item?.tutor_name} />
         </View>
+        <SubjectRecordLine tutorId={item?.tutor_id} courseId={courseId} />
 
         {/* INSTITUTE / GRADE */}
         <View style={styles.tutorInfoRow}>
@@ -1399,6 +1403,7 @@ const sendRequest = async () => {
                   </Text>
                   {previousTutors.map((rows) => (
                     <PreviousTutorCard
+                      courseId={courseId}
                       courseName={courseName}
                       key={rows[0].tutor_id}
                       rows={rows}
@@ -1702,7 +1707,7 @@ const sendRequest = async () => {
                 <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
                 <Text style={styles.infoNoticeText}>
                   The first selected tutor will receive your request first. If
-                  the tutor does not accept within 2 minutes, the request can
+                  the tutor does not accept within {replyTime}, the request can
                   move to the next selected tutor.
                 </Text>
               </View>

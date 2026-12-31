@@ -126,6 +126,7 @@ const TutorAddSubject = ({ navigation }) => {
 
   const [grade, setGrade] = useState("");
   const [institute, setInstitute] = useState("");
+  const [experienceYears, setExperienceYears] = useState("");
   const [levelValues, setLevelValues] = useState({});
   const [levelRanges, setLevelRanges] = useState([]);
   const [courseLevels, setCourseLevels] = useState([]);
@@ -291,6 +292,7 @@ const TutorAddSubject = ({ navigation }) => {
 
     setGrade("");
     setInstitute("");
+    setExperienceYears("");
     setLevelValues({});
     setLevelRanges([]);
 
@@ -1114,6 +1116,10 @@ const TutorAddSubject = ({ navigation }) => {
         );
       });
 
+      if (experienceYears !== "") {
+        formParts.push({ name: "Courses[0].ExperienceYears", data: experienceYears });
+      }
+
       if (enteredStudyYear !== null) {
         formParts.push({
           name: "Courses[0].StudyYear",
@@ -1370,6 +1376,9 @@ const TutorAddSubject = ({ navigation }) => {
           "Institute",
           course.institute
         )}
+
+        {course.experience_years != null &&
+          renderDetailRow("work-outline", "Experience in this subject", `${course.experience_years} year(s)`)}
 
         {renderDetailRow(
           "payments",
@@ -1870,6 +1879,31 @@ const TutorAddSubject = ({ navigation }) => {
                     maxLength={150}
                     onChangeText={setInstitute}
                     autoCapitalize="words"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>
+                  Years of experience in this subject (optional)
+                </Text>
+
+                <View style={styles.inputWrapper}>
+                  <Icon
+                    name="work-outline"
+                    size={20}
+                    color="#64748B"
+                    style={styles.inputIcon}
+                  />
+
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. 2"
+                    placeholderTextColor="#94A3B8"
+                    value={experienceYears}
+                    maxLength={2}
+                    keyboardType="number-pad"
+                    onChangeText={value => setExperienceYears(value.replace(/[^0-9]/g, ""))}
                   />
                 </View>
               </View>

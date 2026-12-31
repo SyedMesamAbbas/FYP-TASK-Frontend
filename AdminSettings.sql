@@ -16,7 +16,9 @@ IF OBJECT_ID('dbo.App_Setting') IS NULL
     );
 GO
 IF NOT EXISTS (SELECT 1 FROM dbo.App_Setting)
-    INSERT INTO dbo.App_Setting VALUES (1, 3, 10, 3, 50, 2, 50, 15);
+    INSERT INTO dbo.App_Setting (setting_id, tutors_per_lt_room, students_per_group, attendance_auto_accept_days,
+        max_radius_km, extended_fee_multiplier, quiz_pass_percentage, reminder_lead_minutes)
+    VALUES (1, 3, 10, 3, 50, 2, 50, 15);
 GO
 IF COL_LENGTH('dbo.Users', 'profile_image') IS NULL
     ALTER TABLE dbo.Users ADD profile_image NVARCHAR(260) NULL;

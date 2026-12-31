@@ -8,6 +8,9 @@ export const FIELDS = [
     ["tutorsPerLtRoom", "Maximum tutors in one LT room", "Used by every room, for Non-Visiting classes."],
     ["studentsPerGroup", "Maximum students in one tutor's study group", "New and open groups use it. Nobody is removed."],
   ]],
+  ["Tutor requests", [
+    ["tutorReplyMinutes", "Tutor reply time (minutes)", "After this, the request goes to the next tutor. Requests already waiting keep their time."],
+  ]],
   ["Attendance", [
     ["attendanceAutoAcceptDays", "Days before attendance is accepted automatically", "When the student does not answer."],
   ]],
@@ -18,6 +21,13 @@ export const FIELDS = [
   ["Quiz and reminders", [
     ["quizPassPercentage", "Final quiz pass percentage", "Published quizzes keep their own pass mark."],
     ["reminderLeadMinutes", "Class reminder (minutes before class)"],
+  ]],
+  ["Class feedback", [
+    ["feedbackEditDays", "Days a tutor can change class feedback", "Counted from the day it was saved."],
+  ]],
+  ["Password reset", [
+    ["resetRequestsPerDay", "Reset requests allowed per day", "For each user."],
+    ["resetApprovedHours", "Hours to use an approved reset"],
   ]],
 ];
 

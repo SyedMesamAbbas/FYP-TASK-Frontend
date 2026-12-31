@@ -329,6 +329,22 @@ const StudentCourses = ({ navigation }) => {
 
                 <TouchableOpacity
                   style={styles.topTutorsButton}
+                  onPress={() => navigation.navigate("SubjectTopics", { courseId: item.id })}
+                  activeOpacity={0.85}
+                >
+                  <Icon
+                    name="list-alt"
+                    size={18}
+                    color={colors.primary || "#4F46E5"}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={styles.topTutorsButtonText}>
+                    Topics and Tasks
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.topTutorsButton}
                   onPress={() => handleTopTutors(item)}
                   activeOpacity={0.85}
                 >
