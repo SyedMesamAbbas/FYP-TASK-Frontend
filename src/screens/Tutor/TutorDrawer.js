@@ -14,6 +14,11 @@ import { logout } from "../../services/session";
 
 const MENU_ITEMS = [
   {
+    label: "Topics and Tasks",
+    icon: "list-alt",
+    screen: "SubjectTopics",
+  },
+  {
     label: "Study Material",
     icon: "folder-open",
     screen: "TutorMaterials",

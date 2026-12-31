@@ -7,12 +7,12 @@ import { useLoad } from "../Attendance/api";
 import { api, ASSESSMENT_TYPES, attachQuestion, pickFiles, runAction } from "./academicApi";
 
 export default function TutorAssessmentForm({ navigation, route }) {
-  const { existing, initialType = "Quiz" } = route.params || {};
+  const { existing, initialType = "Quiz", courseId, topicIds } = route.params || {};
   const [form, setForm] = useState({
     assessmentType: existing?.assessmentType || initialType,
-    courseId: existing?.courseId ?? null,
+    courseId: existing?.courseId ?? courseId ?? null,
     studyGroupId: existing?.studyGroupId ?? null,
-    topicIds: existing?.topicIds || [],
+    topicIds: existing?.topicIds || topicIds || [],
     title: existing?.title || "",
     description: existing?.description || "",
     instructions: existing?.instructions || "",
@@ -74,6 +74,8 @@ export default function TutorAssessmentForm({ navigation, route }) {
     <Screen navigation={navigation} title={published ? "Update Assignment" : existing ? "Edit Draft" : "New Assessment"} state={state}>
       {courses => {
         const course = courses.find(c => c.courseId === form.courseId);
+        // A special topic belongs to one student, so the assessment goes to that student only.
+        const owner = course?.topics.find(t => t.studentId && form.topicIds.includes(t.topicId));
         return (
           <>
             {!published ? (
@@ -85,7 +87,7 @@ export default function TutorAssessmentForm({ navigation, route }) {
               <Dropdown label="Subject" placeholder="Choose subject" selected={[form.courseId]}
                 onChange={v => setForm(f => ({ ...f, courseId: v[0], studyGroupId: null, topicIds: [] }))}
                 options={courses.map(c => ({ value: c.courseId, label: c.courseTitle, note: `${c.studentCount} student(s)` }))} />
-              {course?.groups.length ? (
+              {course?.groups.length && !owner ? (
                 <Dropdown label="Students" selected={[form.studyGroupId ?? 0]}
                   onChange={v => set("studyGroupId")(v[0] || null)}
                   options={[{ value: 0, label: "All my students in this subject" },
@@ -93,9 +95,17 @@ export default function TutorAssessmentForm({ navigation, route }) {
               ) : null}
               {course ? (
                 <Dropdown label="Topics covered" placeholder="Choose topics" multi selected={form.topicIds}
-                  onChange={set("topicIds")}
-                  options={course.topics.map(t => ({ value: t.topicId, label: t.topicName }))} />
+                  onChange={ids => setForm(f => ({
+                    ...f, topicIds: ids,
+                    studyGroupId: course.topics.some(t => t.studentId && ids.includes(t.topicId)) ? null : f.studyGroupId,
+                  }))}
+                  options={course.topics
+                    .filter(t => !t.studentId || !owner || t.studentId === owner.studentId)
+                    .map(t => ({
+                      value: t.topicId, label: t.topicName, note: t.studentId ? `Special topic of ${t.studentName}` : undefined,
+                    }))} />
               ) : null}
+              {owner ? <Sub>Only {owner.studentName} will get this, because it covers their special topic.</Sub> : null}
               </>
             ) : null}
             <Input label="Title" value={form.title} onChangeText={set("title")} maxLength={150} />

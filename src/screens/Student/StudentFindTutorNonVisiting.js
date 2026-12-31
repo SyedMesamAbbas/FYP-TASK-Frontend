@@ -16,6 +16,7 @@ import {
   Platform,
 } from "react-native";
 import { planLabel } from "../utils/planLabels";
+import { noTopicTutor, TopicBanner } from "../../components/TopicStudyBooking";
 import { minutesText, useLimits } from "../../services/limits";
 import Avatar from "../../components/Avatar";
 
@@ -74,6 +75,8 @@ const parseBoolean = (value) => {
 
 const StudentFindTutorNonVisiting = ({ navigation, route }) => {
   const { courseId, courseName, planType, planClassesPerWeek } = route.params || {};
+  // Set when the search was opened for one topic.
+  const topic = route.params?.topic;
   const compareState = useCompareSelection();
   const replyTime = minutesText(useLimits().tutorReplyMinutes);
   const recommendedTutorId = Number(route.params?.recommendedTutorId) || null;
@@ -167,7 +170,8 @@ const StudentFindTutorNonVisiting = ({ navigation, route }) => {
         `${BASE_URL}/Student/search-non-visiting-tutors` +
         `?courseId=${encodeURIComponent(courseId)}` +
         `&sortBy=${encodeURIComponent(selectedSort)}` +
-        `&level=${level}`;
+        `&level=${level}` +
+        (topic ? `&sessions=${topic.sessions}` : "");
 
       console.log("SEARCH NON-VISITING TUTORS:", url);
 
@@ -1316,6 +1320,7 @@ const sendRequest = async () => {
         ) : null}
 
         {/* PLAN REQUIREMENT BANNER */}
+        {topic ? <TopicBanner topic={topic} /> : (
         <View style={styles.planBanner}>
           <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
 
@@ -1334,6 +1339,7 @@ const sendRequest = async () => {
             </Text>
           </View>
         </View>
+        )}
 
         {/* SEARCH */}
         <View style={styles.searchSection}>
@@ -1487,7 +1493,7 @@ const sendRequest = async () => {
               <Text style={styles.emptySubtext}>
                 {search
                   ? "No tutor matches your search."
-                  : emptyMessage || DEFAULT_EMPTY_MESSAGE}
+                  : emptyMessage || (topic && tutorsData.length === 0 ? noTopicTutor(topic) : DEFAULT_EMPTY_MESSAGE)}
               </Text>
             </View>
           )

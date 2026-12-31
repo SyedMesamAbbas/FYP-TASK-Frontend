@@ -17,6 +17,22 @@ export const withTopic = Screen => props => (
   </TopicContext.Provider>
 );
 
+/** Shown on the tutor search screens in place of the course plan while a topic is being requested. */
+export const TopicBanner = ({ topic }) => (
+  <Card>
+    <Title>{topic.topicName}</Title>
+    <Sub>{topic.level} · {topic.sessions} session(s) of 1 hour</Sub>
+    <Sub>
+      Only tutors with at least {topic.sessions} free weekly slot(s) matching your schedule are shown.
+      Choose a tutor, then a date and hour for each session.
+    </Sub>
+  </Card>
+);
+
+export const noTopicTutor = topic =>
+  `No tutor has ${topic.sessions} matching free slot(s) for the ${topic.level} level. ` +
+  (topic.sessions > 1 ? "Try fewer sessions or another level." : "Try another level.");
+
 export const rupees = value => `Rs. ${Number(value || 0).toLocaleString("en-US")}`;
 
 /** One row per session: a date, then one of the hours that are really free on it. */

@@ -3074,8 +3074,14 @@ GO
 
 
 Select * from Feedback
-
-
+Select * from Request_Course_Plan
+Select * from Course_Plan_Session
+Select * from Request
+Select * from Tutor_Leave
+Delete from Tutor_Leave
+Select * from Student_Course_Fee
+Update Request set class_date='2027-01-01' where request_id=207
+Update Tutor set radius=10 where user_id=2
 Select * from Student_Favourite_Tutor
 Use HouseofTutorDb
 Select * from Student where Father_Cnic='3740541728388'
@@ -3550,6 +3556,152 @@ ORDER BY v.n;
 INSERT INTO Programming_Language (language_name)
 VALUES ('Ruby'), ('Go'), ('Rust'), ('TypeScript'), ('R'),
        ('MATLAB'), ('Scala'), ('Perl'), ('Assembly');
+
+INSERT INTO Programming_Language (language_name)
+VALUES
+-- Popular Programming Languages
+('C++'),
+('C#'),
+('Java'),
+('Python'),
+('JavaScript'),
+('TypeScript'),
+('PHP'),
+('Ruby'),
+('Go'),
+('Rust'),
+('Swift'),
+('Kotlin'),
+('Dart'),
+('R'),
+('MATLAB'),
+('Scala'),
+('Perl'),
+('Assembly'),
+
+-- Web Development
+('HTML'),
+('CSS'),
+('SQL'),
+('PL/SQL'),
+('T-SQL'),
+('ASP.NET'),
+('VB.NET'),
+('Visual Basic'),
+
+-- Functional Programming
+('Haskell'),
+('Elixir'),
+('Erlang'),
+('Clojure'),
+('F#'),
+('OCaml'),
+('Lisp'),
+('Scheme'),
+
+-- Scripting Languages
+('Bash'),
+('PowerShell'),
+('Shell Script'),
+('Lua'),
+('Groovy'),
+('Tcl'),
+('Awk'),
+(' sed'),
+
+-- Mobile and Application Development
+('Objective-C'),
+('React Native'),
+('Solidity'),
+('VBA'),
+
+-- Scientific and Statistical Computing
+('Julia'),
+('Fortran'),
+('COBOL'),
+('SAS'),
+('Wolfram Language'),
+
+-- Other Programming Languages
+('Crystal'),
+('Nim'),
+('Zig'),
+('D'),
+('Delphi'),
+('Pascal'),
+('Prolog'),
+('Smalltalk'),
+('ActionScript'),
+('COFFEE Script'),
+('Datalog');
+
+INSERT INTO Programming_Language (language_name)
+SELECT v.language_name
+FROM (VALUES
+('ABAP'),
+('ActionScript 3'),
+('APL'),
+('Awk'),
+('BASIC'),
+('BCPL'),
+('Boo'),
+('Brainfuck'),
+('Ballerina'),
+('Ceylon'),
+('Chapel'),
+('Curry'),
+('Dartmouth BASIC'),
+('Elm'),
+('Factor'),
+('Forth'),
+('Gleam'),
+('Hackett'),
+('Icon'),
+('Io'),
+('J'),
+('JScript'),
+('LabVIEW'),
+('Logo'),
+('Maple'),
+('Mercury'),
+('Modula-2'),
+('Modula-3'),
+('Oberon'),
+('PL/I'),
+('PostScript'),
+('Q#'),
+('QBasic'),
+('Racket'),
+('Reason'),
+('ReScript'),
+('Ring'),
+('SAS'),
+('Smalltalk'),
+('SPARK'),
+('Standard ML'),
+('Stata'),
+('Tcl'),
+('UnrealScript'),
+('Vala'),
+('Vimscript'),
+('X10'),
+('XQuery'),
+('XSLT'),
+('ZPL'),
+('G-code'),
+('Pony'),
+('Red'),
+('Rebol'),
+('RPG'),
+('Squirrel'),
+('Thrift'),
+('Wolfram Language')
+) AS v(language_name)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Programming_Language p
+    WHERE LOWER(p.language_name) = LOWER(v.language_name)
+);
 
 /* ---------- 3. Course ---------- */
 INSERT INTO Course (course_title, admin_set_min_hourly_rate, admin_set_max_hourly_rate, has_lab_component,

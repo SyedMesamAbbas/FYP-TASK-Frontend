@@ -112,6 +112,12 @@ const MENU_ITEMS = [
     description: "Lesson plans, objectives and topic progress",
   },
   {
+    label: "Topics and Tasks",
+    icon: "list-alt",
+    route: "SubjectTopics",
+    description: "Subject topics, your own topics and their tasks",
+  },
+  {
     label: "Smart Study Plan",
     icon: "event-available",
     route: "StudyPlan",

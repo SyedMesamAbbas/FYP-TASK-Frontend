@@ -103,7 +103,7 @@ test("the student picks every session, sees the fee and sends once", async () =>
 
   const posts = api.mock.calls.filter(c => c[1] === "POST");
   expect(posts).toEqual([["Student/topic-study", "POST", {
-    tutorId: 7, courseId: 1, topicId: 3, level: "Medium", problem: "Stuck",
+    tutorId: 7, courseId: 1, topicId: 3, topicName: "Limits", level: "Medium", problem: "Stuck",
     slots: [{ date: "2027-01-04", time: "9:00-10:00 am" }, { date: "2027-01-04", time: "10:00-11:00 am" }],
   }]]);
   await act(() => tree.unmount());

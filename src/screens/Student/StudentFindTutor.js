@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { isWeeklyDayOff } from "../../components/TutorLeaveInfo";
 import {
   View,
@@ -17,6 +17,7 @@ import {
   Switch,
 } from "react-native";
 import { planLabel } from "../utils/planLabels";
+import { noTopicTutor, TopicBanner } from "../../components/TopicStudyBooking";
 import { minutesText, useLimits } from "../../services/limits";
 import Avatar from "../../components/Avatar";
 
@@ -126,6 +127,8 @@ const StudentFindTutor = ({ navigation, route }) => {
   const [learningDurationUnit, setLearningDurationUnit] =
     useState("Weeks");
 
+  // Set when the search was opened for one topic.
+  const topic = params.topic;
   const planType = params.planType;
 
   // Number of weekly slots each tutor must be selected
@@ -139,7 +142,18 @@ const StudentFindTutor = ({ navigation, route }) => {
   );
 
 
+  // Only the newest search may fill the list or stop the spinner.
+  const fetchIdRef = useRef(0);
+
+  useEffect(() => {
+    fetchTutors(sortBy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortBy, level, urgentSearch, courseId, userLat, userLng]);
+
   const fetchTutors = async (selectedSort = "feedback") => {
+    const myFetchId = ++fetchIdRef.current;
+    const isLatest = () => myFetchId === fetchIdRef.current;
+
     try {
       setLoading(true);
 
@@ -189,7 +203,8 @@ const StudentFindTutor = ({ navigation, route }) => {
         `&courseId=${encodeURIComponent(courseId)}` +
         `&sortBy=${encodeURIComponent(selectedSort)}` +
         `&urgentSearch=${urgentSearch}` +
-        `&level=${level}`;
+        `&level=${level}` +
+        (topic ? `&sessions=${topic.sessions}` : "");
 
       console.log("SEARCH VISITING TUTORS:", url);
 
@@ -213,6 +228,8 @@ const StudentFindTutor = ({ navigation, route }) => {
 
       console.log("SEARCH STATUS:", response.status);
       console.log("SEARCH RESPONSE:", data);
+
+      if (!isLatest()) return;
 
       if (!response.ok) {
         setTutorsData([]);
@@ -253,6 +270,7 @@ const StudentFindTutor = ({ navigation, route }) => {
 
     } catch (error) {
       console.log("FETCH TUTORS ERROR:", error);
+      if (!isLatest()) return;
       setTutorsData([]);
 
       Alert.alert(
@@ -260,7 +278,7 @@ const StudentFindTutor = ({ navigation, route }) => {
         "Unable to connect to the server. Please try again."
       );
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   };
 
@@ -1561,6 +1579,7 @@ const sendRequest = async () => {
 
         {/* PLAN REQUIREMENT BANNER */}
 
+        {topic ? <TopicBanner topic={topic} /> : (
         <View style={styles.planBanner}>
           <Icon name="info-outline" size={18} color={PRIMARY_COLOR} />
 
@@ -1579,6 +1598,7 @@ const sendRequest = async () => {
             </Text>
           </View>
         </View>
+        )}
 
   {/* SEARCH URGENT TUTOR (Extended Teaching Radius) */}
         <View
@@ -1699,7 +1719,9 @@ const sendRequest = async () => {
                 No Tutors Available
               </Text>
               <Text style={styles.mutedText}>
-                Try changing your search or sort option.
+                {topic && tutorsData.length === 0
+                  ? noTopicTutor(topic)
+                  : "Try changing your search or sort option."}
               </Text>
             </View>
           )
