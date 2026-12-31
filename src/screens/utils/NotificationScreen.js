@@ -100,6 +100,18 @@ const academicTarget = (route, id) => {
       return ["StudentAssessmentDetail", { assessmentId: id }];
     case "TutorAssessment":
       return ["TutorAssessmentDetail", { assessmentId: id }];
+    case "TopicStudy":
+      return ["TopicStudy", undefined];
+    case "TutorTopicRequests":
+      return ["TutorStudentRequest", undefined];
+    case "TutorRestrictions":
+      return ["TutorHome", undefined];
+    case "StudentRestrictions":
+      return ["StudentHome", undefined];
+    case "AdminRestrictions":
+      return ["AdminTutorMonitoring", { tab: "Restrictions" }];
+    case "TopicFeedback":
+      return ["MyFeedback", { tab: "Topics" }];
     case "ClassFeedbackDetail":
       return ["ClassFeedbackDetail", { feedbackId: id }];
     case "ParentClassFeedback":

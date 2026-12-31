@@ -3073,7 +3073,7 @@ GO
 
 
 
-
+Select * from Feedback
 
 
 Select * from Student_Favourite_Tutor

@@ -140,6 +140,9 @@ export const AttendanceRecordDetail = ({ navigation, route }) => {
           ) : (
             <Empty>No topics were recorded for this class.</Empty>
           )}
+          {role !== "parent" && record.topics?.length > 0 ? (
+            <Button title="Topic feedback" outline onPress={() => navigation.navigate("MyFeedback", { tab: "Topics" })} />
+          ) : null}
 
           <Section>Details</Section>
           <Card>

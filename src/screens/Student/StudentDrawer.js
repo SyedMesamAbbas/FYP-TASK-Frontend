@@ -148,6 +148,12 @@ const MENU_ITEMS = [
     description: "Group and individual classes with the topics covered",
   },
   {
+    label: "Topic Help",
+    icon: "help-outline",
+    route: "TopicStudy",
+    description: "Ask a tutor to teach one topic of your course",
+  },
+  {
     label: "Make-Up Classes",
     icon: "event-repeat",
     route: "MakeupList",

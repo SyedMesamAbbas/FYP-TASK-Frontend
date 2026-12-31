@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
@@ -9,6 +9,7 @@ import FavouriteHeartButton from "./FavouriteHeartButton";
 import ExtendedRadiusBadge from "./ExtendedRadiusBadge";
 import { RecommendedByLine } from "./Recommendations";
 import { ExtraSkillsLink } from "./ExtraSkills";
+import TopicStudyBooking, { TopicContext } from "./TopicStudyBooking";
 
 const PRIMARY_COLOR = colors?.primary || "#249688";
 
@@ -69,6 +70,7 @@ const PreviousTutorCard = ({
   courseName,
 }) => {
   const tutor = rows[0];
+  const topic = useContext(TopicContext);
   const distance = Number(tutor.distance_km);
   const comparing = compareSelectionStore.contains(tutor.tutor_id);
 
@@ -130,6 +132,7 @@ const PreviousTutorCard = ({
         <ExtraSkillsLink skills={tutor.extra_skills} tutorName={tutor.tutor_name} />
       </View>
 
+      {topic ? <TopicStudyBooking tutorId={tutor.tutor_id} tutorName={tutor.tutor_name} /> : <>
       {renderSlots(
         "Matches your schedule",
         rows.filter((slot) => slot.in_my_schedule !== false)
@@ -141,7 +144,7 @@ const PreviousTutorCard = ({
 
       <Text style={styles.info}>
         Selected slots: {selectedCount} / {requiredSlots} per week
-      </Text>
+      </Text></>}
     </View>
   );
 };

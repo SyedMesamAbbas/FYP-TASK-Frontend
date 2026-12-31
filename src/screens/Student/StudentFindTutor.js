@@ -101,7 +101,8 @@ const StudentFindTutor = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("feedback");
-  const [level, setLevel] = useState("Beginner");
+  // Fixed by the topic request when the search was opened for one.
+  const [level, setLevel] = useState(route.params?.topic?.level || "Beginner");
   const [urgentSearch, setUrgentSearch] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const emptyFilters = {minRating: "", minFee: "", maxFee: "", minExperience: "", qualification: "", maxDistance: "", labOnly: false};

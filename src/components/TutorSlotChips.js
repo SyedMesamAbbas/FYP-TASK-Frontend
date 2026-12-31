@@ -1,9 +1,10 @@
 // All of one tutor's search result slots, shown as tappable chips inside the tutor's card.
-import React from "react";
+import React, { useContext } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 
 import { formatSlot } from "../screens/utils/formatSlot";
 import TutorLeaveInfo from "./TutorLeaveInfo";
+import TopicStudyBooking, { TopicContext } from "./TopicStudyBooking";
 
 /** One array of slot rows per tutor, keeping the order in which tutors and slots arrive. */
 export function groupByTutor(rows) {
@@ -16,6 +17,9 @@ export function groupByTutor(rows) {
 }
 
 const TutorSlotChips = ({ rows, requiredSlots, selectedCount, isSlotSelected, onToggleSlot, detail }) => {
+  // Opened for one topic: sessions are picked by date instead of weekly slots.
+  const topic = useContext(TopicContext);
+  if (topic) return <TopicStudyBooking tutorId={rows[0].tutor_id} tutorName={rows[0].tutor_name} />;
   const slots = rows.filter((row) => row.day && row.time);
   const unavailable = rows.filter((row) => row.is_available === false);
 

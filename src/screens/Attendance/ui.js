@@ -181,13 +181,19 @@ export const CheckRow = ({ label, note, checked, multi = true, onPress, disabled
 );
 
 // Dropdown with single or multiple selection. options: [{ value, label, note }]
-export const Dropdown = ({ label, placeholder, options, selected, onChange, multi }) => {
+// searchable adds a box that narrows the options by their label.
+export const Dropdown = ({ label, placeholder, options, selected, onChange, multi, searchable }) => {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const shown = searchable && search.trim()
+    ? options.filter(o => String(o.label).toLowerCase().includes(search.trim().toLowerCase()))
+    : options;
   const chosen = options.filter(o => selected.includes(o.value));
   const toggle = value => {
     if (!multi) {
       onChange([value]);
       setOpen(false);
+      setSearch("");
     } else {
       onChange(selected.includes(value) ? selected.filter(v => v !== value) : [...selected, value]);
     }
@@ -203,7 +209,12 @@ export const Dropdown = ({ label, placeholder, options, selected, onChange, mult
       </TouchableOpacity>
       {open ? (
         <View style={styles.options}>
-          {options.length === 0 ? <Empty>Nothing to select.</Empty> : options.map(o => (
+          {searchable ? (
+            <TextInput style={[styles.input, styles.textInput]} value={search} onChangeText={setSearch}
+              placeholder="Type to search" placeholderTextColor={colors.placeholder}
+              accessibilityLabel={`Search ${label}`} />
+          ) : null}
+          {shown.length === 0 ? <Empty>Nothing to select.</Empty> : shown.map(o => (
             <CheckRow key={o.value} label={o.label} note={o.note} multi={multi}
               checked={selected.includes(o.value)} onPress={() => toggle(o.value)} />
           ))}

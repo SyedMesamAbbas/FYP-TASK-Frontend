@@ -16,8 +16,10 @@ import {
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
+import TutorTopicRequests from "../../components/TutorTopicRequests";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
+
 
 const PRIMARY = colors.primary || "#1E8E7E";
 
@@ -808,6 +810,8 @@ const TutorStudentRequest = ({ navigation }) => {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.listHeaderContainer}>
+              {/* Reloads with the list when it is pulled down. */}
+              <TutorTopicRequests key={refreshing ? 'refreshing' : 'ready'} />
               <View style={styles.titleRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.screenTitle}>

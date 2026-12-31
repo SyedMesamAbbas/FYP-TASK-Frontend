@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import axios from "axios";
 
 import colors from "../utils/colors";
 import { BASE_URL } from "../../config/api";
+import { Button, Dropdown, Tabs } from "../Attendance/ui";
 
 // Theme Fallbacks
 const PRIMARY_COLOR = colors?.primary || "#4F46E5";
@@ -32,39 +33,85 @@ const DANGER_COLOR = "#EF4444";
 const DANGER_LIGHT = "#FEF2F2";
 const STAR_COLOR = "#F59E0B";
 
+// Each tab has its own list and delete endpoint; the filters are the same.
+const KINDS = {
+  General: { list: "all-feedback", remove: "delete-feedback" },
+  Topics: { list: "all-feedback/topics", remove: "delete-topic-feedback" },
+};
+
+const NO_FILTERS = { tutorId: null, studentId: null, courseId: null, givenBy: null };
+const GIVEN_BY = [
+  { value: null, label: "All" },
+  { value: "Student", label: "Students" },
+  { value: "Tutor", label: "Tutors" },
+];
+
+// "All" first; two people with the same name are told apart by their ID.
+const choices = (list = []) => [
+  { value: null, label: "All" },
+  ...list.map(x => ({
+    value: x.id,
+    label: list.filter(y => y.name === x.name).length > 1 ? `${x.name} (ID ${x.id})` : x.name,
+  })),
+];
+
 const AdminFeedbackScreen = ({ navigation }) => {
   const [data, setData] = useState([]);
+  const [kind, setKind] = useState("General");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRatingFilter, setSelectedRatingFilter] = useState(0); // 0 = All
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [options, setOptions] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const latest = useRef(0); // only the newest reply is shown
 
   // ================= FETCH FEEDBACK =================
 
-  const fetchFeedback = async (isRefresh = false) => {
+  const fetchFeedback = useCallback(async () => {
+    const id = ++latest.current;
+    setRefreshing(true);
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      const response = await axios.get(`${BASE_URL}/Admin/all-feedback`);
+      const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+      const response = await axios.get(`${BASE_URL}/Admin/${KINDS[kind].list}`, { params });
+      if (id !== latest.current) return;
       setData(response.data || []);
-    } catch (error) {
-      console.log(
-        "Feedback Error:",
-        error.response?.data || error.message
-      );
-
-      Alert.alert(
-        "Error",
-        error.response?.data?.message || "Failed to load feedback."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setLoadError(null);
+    } catch (e) {
+      if (id !== latest.current) return;
+      console.log("Feedback Error:", e.response?.data || e.message);
+      // Never leave the list of other filters on screen.
+      setData([]);
+      setLoadError(e.response?.data?.message || "Failed to load feedback.");
     }
+    setLoading(false);
+    setRefreshing(false);
+  }, [filters, kind]);
+
+  const fetchOptions = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/Admin/all-feedback/options`);
+      setOptions(response.data);
+    } catch (e) {
+      console.log("Feedback Filter Error:", e.response?.data || e.message);
+    }
+  };
+
+  const reload = () => {
+    fetchFeedback();
+    fetchOptions();
+  };
+
+  const setFilter = (key, value) => setFilters(f => ({ ...f, [key]: value }));
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+  const isNarrowed = activeFilters > 0 || searchQuery !== "" || selectedRatingFilter !== 0;
+
+  const resetAll = () => {
+    setFilters({ ...NO_FILTERS });
+    setSearchQuery("");
+    setSelectedRatingFilter(0);
   };
 
   // ================= DELETE FEEDBACK =================
@@ -84,7 +131,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
           onPress: async () => {
             try {
               await axios.delete(
-                `${BASE_URL}/Admin/delete-feedback/${id}`
+                `${BASE_URL}/Admin/${KINDS[kind].remove}/${id}`
               );
 
               Alert.alert(
@@ -92,7 +139,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
                 "Feedback deleted successfully."
               );
 
-              fetchFeedback();
+              reload();
             } catch (error) {
               console.log(
                 "Delete Error:",
@@ -113,6 +160,10 @@ const AdminFeedbackScreen = ({ navigation }) => {
 
   useEffect(() => {
     fetchFeedback();
+  }, [fetchFeedback]);
+
+  useEffect(() => {
+    fetchOptions();
   }, []);
 
   // ================= COMPUTED METRICS =================
@@ -140,9 +191,10 @@ const AdminFeedbackScreen = ({ navigation }) => {
       const tutorMatch = item.tutorName?.toLowerCase().includes(searchQuery.toLowerCase());
       const textMatch = item.feedbackText?.toLowerCase().includes(searchQuery.toLowerCase());
       const courseMatch = item.courseName?.toLowerCase().includes(searchQuery.toLowerCase());
+      const topicMatch = item.topicName?.toLowerCase().includes(searchQuery.toLowerCase());
       const feedbackByMatch = item.feedbackBy?.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesSearch = studentMatch || tutorMatch || textMatch || courseMatch || feedbackByMatch;
+      const matchesSearch = studentMatch || tutorMatch || textMatch || courseMatch || topicMatch || feedbackByMatch;
       const matchesRating = selectedRatingFilter === 0 || Number(item.rating) === selectedRatingFilter;
 
       return matchesSearch && matchesRating;
@@ -206,6 +258,40 @@ const AdminFeedbackScreen = ({ navigation }) => {
         </View>
       </View>
 
+      <Tabs options={Object.keys(KINDS)} value={kind} onChange={value => {
+        if (value === kind) return;
+        setData([]); // never show one tab's records under the other
+        setLoading(true);
+        setKind(value);
+      }} />
+
+      {/* Tutor, student, course and direction filters */}
+      <Button
+        title={showFilters ? "Hide filters" : `Filters${activeFilters ? ` (${activeFilters})` : ""}`}
+        outline
+        onPress={() => setShowFilters(!showFilters)}
+      />
+      {showFilters ? (
+        <View style={styles.filterPanel}>
+          {[["tutorId", "Tutor", options?.tutors], ["studentId", "Student", options?.students],
+            ["courseId", "Course", options?.courses]].map(([key, label, list]) => (
+            <Dropdown key={key} label={label} placeholder="All" searchable selected={[filters[key]]}
+              options={choices(list)} onChange={([value]) => setFilter(key, value)} />
+          ))}
+          <Dropdown label="Given by" placeholder="All" selected={[filters.givenBy]} options={GIVEN_BY}
+            onChange={([value]) => setFilter("givenBy", value)} />
+          <Button title="Clear filters" outline disabled={!activeFilters}
+            onPress={() => setFilters({ ...NO_FILTERS })} />
+        </View>
+      ) : null}
+
+      {loadError ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{loadError}</Text>
+          <Button title="Try again" outline onPress={reload} />
+        </View>
+      ) : null}
+
       {/* Search Input Bar */}
       <View style={styles.searchBarContainer}>
         <Icon name="search" size={20} color={TEXT_MUTED} style={styles.searchIcon} />
@@ -257,19 +343,19 @@ const AdminFeedbackScreen = ({ navigation }) => {
           {/* Avatar Circle */}
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {getInitials(item.studentName)}
+              {getInitials(item.receiverName)}
             </Text>
           </View>
 
           <View style={styles.userDetails}>
-            <Text style={styles.name} numberOfLines={1}>
-              {item.studentName || "Anonymous Student"}
+            <Text style={styles.name}>
+              Feedback for: {item.receiverRole} {item.receiverName || "N/A"}
             </Text>
             
             <View style={styles.metaRow}>
               <Icon name="person-outline" size={13} color={TEXT_MUTED} />
-              <Text style={styles.tutor} numberOfLines={1}>
-                Tutor: <Text style={styles.highlightText}>{item.tutorName || "N/A"}</Text>
+              <Text style={styles.tutor}>
+                Feedback by: <Text style={styles.highlightText}>{item.giverRole} {item.giverName || "N/A"}</Text>
               </Text>
             </View>
           </View>
@@ -291,17 +377,9 @@ const AdminFeedbackScreen = ({ navigation }) => {
         {item.date ? ` · ${item.date}${item.time ? ` ${item.time}` : ""}` : ""}
       </Text>
 
-      {/* Feedback Role / Origin Badge */}
-      {Boolean(item.feedbackBy) && (
-        <View style={styles.badgeRow}>
-          <View style={styles.feedbackByBadge}>
-            <Icon name="assignment-ind" size={12} color={PRIMARY_COLOR} />
-            <Text style={styles.feedbackByText}>
-              By: {item.feedbackBy}
-            </Text>
-          </View>
-        </View>
-      )}
+      {item.topicName ? (
+        <Text style={styles.topic}>Topic: {item.topicName} · class of {item.classDate}</Text>
+      ) : null}
 
       {/* Feedback Body Content */}
       <Text style={styles.feedback}>
@@ -345,7 +423,7 @@ const AdminFeedbackScreen = ({ navigation }) => {
 
         <TouchableOpacity
           style={styles.refreshIconButton}
-          onPress={() => fetchFeedback(true)}
+          onPress={reload}
           activeOpacity={0.7}
         >
           <Icon name="refresh" size={22} color={TEXT_MUTED} />
@@ -373,35 +451,34 @@ const AdminFeedbackScreen = ({ navigation }) => {
             (item.id ?? index).toString()
           }
           renderItem={renderItem}
-          ListHeaderComponent={renderListHeader}
+          // An element, so an open dropdown and the search box survive re-renders.
+          ListHeaderComponent={renderListHeader()}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => fetchFeedback(true)}
+              onRefresh={reload}
               colors={[PRIMARY_COLOR]}
               tintColor={PRIMARY_COLOR}
             />
           }
-          ListEmptyComponent={
+          ListEmptyComponent={loadError ? null :
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
                 <Icon name="rate-review" size={42} color={TEXT_MUTED} />
               </View>
               <Text style={styles.emptyTitle}>No Feedback Found</Text>
               <Text style={styles.emptySubtitle}>
-                {searchQuery || selectedRatingFilter !== 0
-                  ? "Try clearing your search query or changing filters."
+                {isNarrowed
+                  ? "No feedback matches. Try clearing your search or changing filters."
                   : "There are currently no feedback submissions recorded."}
               </Text>
-              {(searchQuery !== "" || selectedRatingFilter !== 0) && (
+              {isNarrowed && (
                 <TouchableOpacity
                   style={styles.resetFilterButton}
-                  onPress={() => {
-                    setSearchQuery("");
-                    setSelectedRatingFilter(0);
-                  }}
+                  onPress={resetAll}
                 >
                   <Text style={styles.resetFilterButtonText}>Reset Filters</Text>
                 </TouchableOpacity>
@@ -676,25 +753,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  badgeRow: {
-    flexDirection: "row",
-    marginTop: 10,
-  },
-
-  feedbackByBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: PRIMARY_LIGHT,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-
-  feedbackByText: {
-    fontSize: 11,
+  topic: {
+    marginTop: 8,
+    fontSize: 12,
     fontWeight: "600",
     color: PRIMARY_COLOR,
+  },
+
+  filterPanel: {
+    marginBottom: 12,
+  },
+
+  errorBox: {
+    backgroundColor: DANGER_LIGHT,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+
+  errorText: {
+    color: DANGER_COLOR,
+    fontSize: 13,
+    marginBottom: 8,
   },
 
   feedback: {

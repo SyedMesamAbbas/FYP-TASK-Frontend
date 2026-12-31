@@ -19,6 +19,7 @@ import {BASE_URL, apiFetch} from "../../config/api";
 import NotificationBell from "../../components/NotificationBell";
 import ChatBadgeButton from "../../components/ChatBadgeButton";
 import { TutorLessonCard } from "../../components/LessonCards";
+import { TutorRestrictionCards } from "../../components/CourseRestrictionCards";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -408,6 +409,8 @@ const TutorHome = ({ navigation }) => {
             View and manage your teaching schedule, available timings, and sessions.
           </Text>
         </View>
+
+        <TutorRestrictionCards />
 
         <TutorLessonCard navigation={navigation} />
 

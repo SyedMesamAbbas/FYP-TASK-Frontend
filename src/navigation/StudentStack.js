@@ -16,6 +16,8 @@ import StudentHistory from "../screens/Student/StudentHistory";
 import StudentProfile from "../screens/Student/StudentProfile";
 import StudentFee from "../screens/Student/StudentFee";
 import StudentFindTutorNonVisting from "../screens/Student/StudentFindTutorNonVisiting"
+import TopicStudy from "../screens/Student/TopicStudy";
+import { withTopic } from "../components/TopicStudyBooking";
 import StudentAddFriend from "../screens/Student/StudentAddFriend"
 import StudentFriendList from "../screens/Student/StudentFriendList"
 import StudentGroup from '../screens/Student/StudentGroup';
@@ -65,6 +67,8 @@ import TutorReviews from "../screens/utils/TutorReviews";
 import StudentMaterials from "../screens/StudyMaterial/StudentMaterials";
 
 const Stack = createNativeStackNavigator();
+const FindTutorScreen = withTopic(StudentFindTutor);
+const FindNonVisitingScreen = withTopic(StudentFindTutorNonVisting);
 
 const StudentDrawerNavigator = () => {
   return (
@@ -73,10 +77,11 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="StudentDrawer" component={StudentDrawer} options={{ headerShown: false, presentation: "modal" }}/>
       <Stack.Screen name="StudentCourses" component={StudentCourses} />
       <Stack.Screen name="StudentAddCourses" component={StudentAddCourses} />
-      <Stack.Screen name="StudentFindTutor" component={StudentFindTutor} />
+      <Stack.Screen name="StudentFindTutor" component={FindTutorScreen} />
       <Stack.Screen name="CompareTutors" component={CompareTutorsScreen} />
       {/* <Stack.Screen name="ClassCancellationRequests" component={ClassCancellationRequestsScreen} /> */}
-      <Stack.Screen name="StudentFindTutorNonVisting" component={StudentFindTutorNonVisting} />
+      <Stack.Screen name="StudentFindTutorNonVisting" component={FindNonVisitingScreen} />
+      <Stack.Screen name="TopicStudy" component={TopicStudy} />
       <Stack.Screen name="StudentAllClasses" component={StudentAllClasses} />
       <Stack.Screen name="TodayClasses" component={TodayClasses} />
       <Stack.Screen name="Notification" component={ScheduleRequests} initialParams={{ role: "Student" }} />

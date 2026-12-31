@@ -130,7 +130,8 @@ export const IndividualAttendanceForm = ({ navigation, route }) => {
         setStatus(data.existing?.attendanceStatus || "Present");
         setTutorStatus(data.existing?.tutorStatus || "Present");
         setRemarks(data.existing?.remarks || "");
-        setTopicIds(data.existing?.topicIds || []);
+        // A make-up starts with the topics it was offered for.
+        setTopicIds(data.existing?.topicIds || data.makeupTopicIds || []);
       })
       .catch(e => active && setError(e.message));
     return () => {

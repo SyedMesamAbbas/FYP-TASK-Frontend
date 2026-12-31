@@ -4,9 +4,10 @@ import { api, niceDate, toDate, useLoad } from "../Attendance/api";
 import {
   Screen, Card, Title, Sub, Section, Empty, Button, Input, Tabs, Dropdown, DateField, styles,
 } from "../Attendance/ui";
+import { RestrictionList, RestrictionRules } from "./CourseRestrictions";
 import colors from "../utils/colors";
 
-const VIEWS = ["Monitored", "All tutors"];
+const VIEWS = ["Monitored", "All tutors", "Restrictions", "Rules"];
 export const PRIORITIES = ["Low", "Medium", "High"].map(value => ({ value, label: value }));
 export const MONITORING_STATUSES = [
   { value: "Active", label: "Active" },
@@ -87,8 +88,14 @@ const StartForm = ({ tutor, reasons, onDone, onCancel }) => {
   );
 };
 
-export default function AdminTutorMonitoring({ navigation }) {
-  const [view, setView] = useState("Monitored");
+export default function AdminTutorMonitoring({ navigation, route }) {
+  const [view, setView] = useState(route?.params?.tab || "Monitored");
+  // A notification can reach a screen that is already open.
+  useEffect(() => {
+    if (route?.params?.tab) setView(route.params.tab);
+  }, [route?.params]);
+  // The last two tabs load their own data.
+  const cases = view === "Monitored" || view === "All tutors";
   const [status, setStatus] = useState("");
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
@@ -102,8 +109,10 @@ export default function AdminTutorMonitoring({ navigation }) {
 
   const q = encodeURIComponent(search);
   const state = useLoad(
-    () => api(view === "Monitored" ? `Admin/monitoring?status=${status}&search=${q}` : `Admin/monitoring/tutors?search=${q}`)
-      .then(data => ({ view, data })),
+    () => (cases
+      ? api(view === "Monitored" ? `Admin/monitoring?status=${status}&search=${q}` : `Admin/monitoring/tutors?search=${q}`)
+        .then(data => ({ view, data }))
+      : Promise.resolve(null)),
     [view, status, q],
   );
   const open = monitoringId => navigation.navigate("AdminMonitoringDetail", { monitoringId });
@@ -111,8 +120,12 @@ export default function AdminTutorMonitoring({ navigation }) {
   return (
     <Screen navigation={navigation} title="Tutor Monitoring">
       <Tabs options={VIEWS} value={view} onChange={setView} />
-      <Input value={text} onChangeText={setText} placeholder="Search by tutor name or ID" autoCorrect={false}
-        accessibilityLabel="Search by tutor name or ID" />
+      {cases ? (
+        <Input value={text} onChangeText={setText} placeholder="Search by tutor name or ID" autoCorrect={false}
+          accessibilityLabel="Search by tutor name or ID" />
+      ) : null}
+      {view === "Restrictions" ? <RestrictionList /> : null}
+      {view === "Rules" ? <RestrictionRules /> : null}
       {view === "Monitored" ? (
         <Dropdown label="Status" selected={[status]} options={FILTERS} onChange={([value]) => setStatus(value)} />
       ) : null}
@@ -124,7 +137,7 @@ export default function AdminTutorMonitoring({ navigation }) {
       ) : null}
 
       {/* The data of the previous tab has another shape while the new one loads. */}
-      {state.data?.view !== view ? (state.loading ? <Empty>Loading...</Empty> : null) : view === "Monitored" ? (
+      {!cases ? null : state.data?.view !== view ? (state.loading ? <Empty>Loading...</Empty> : null) : view === "Monitored" ? (
         state.data.data.length === 0 ? <Empty>No monitoring cases found.</Empty> : state.data.data.map(m => (
           <Card key={m.monitoringId} onPress={() => open(m.monitoringId)}>
             <Title>{m.tutorName}</Title>

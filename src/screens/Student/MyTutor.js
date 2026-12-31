@@ -20,6 +20,7 @@ import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {RecommendModal} from "../../components/Recommendations";
+import { StudentRestrictionCards } from "../../components/CourseRestrictionCards";
 
 const MyTutor = ({ navigation }) => {
   const [tutors, setTutors] = useState([]);
@@ -339,6 +340,7 @@ const MyTutor = ({ navigation }) => {
           data={tutors}
           keyExtractor={(item, index) => index.toString()}
           renderItem={renderTutor}
+          ListHeaderComponent={<StudentRestrictionCards navigation={navigation} />}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={() => (

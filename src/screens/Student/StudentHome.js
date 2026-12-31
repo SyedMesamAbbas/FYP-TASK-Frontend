@@ -27,6 +27,8 @@ import ChatBadgeButton from "../../components/ChatBadgeButton";
 import StudyPlanCard from "../../components/StudyPlanCard";
 import { StudentLessonCard } from "../../components/LessonCards";
 import GoalsCard from "../../components/GoalsCard";
+import { TopicHelpCard } from "../../components/TopicStudyBooking";
+import { StudentRestrictionCards } from "../../components/CourseRestrictionCards";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -704,9 +706,11 @@ const StudentHome = ({ navigation }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <StudentRestrictionCards navigation={navigation} />
         <StudyPlanCard navigation={navigation} />
         <StudentLessonCard navigation={navigation} />
         <GoalsCard navigation={navigation} />
+        <TopicHelpCard navigation={navigation} />
 
         {/* TITLE */}
         <View style={styles.sectionHeader}>

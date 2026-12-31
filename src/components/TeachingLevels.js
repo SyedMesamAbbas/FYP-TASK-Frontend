@@ -1,4 +1,5 @@
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useState, useContext} from 'react';
+import {TopicContext} from './TopicStudyBooking';
 import {
   ActivityIndicator,
   Alert,
@@ -239,7 +240,13 @@ export const EditLevelsModal = ({course, levels, onClose, onSaved}) => {
 };
 
 // Beginner / Medium / Advanced selector for the student search screens.
-export const LevelSelector = ({value, onChange}) => (
+export const LevelSelector = ({value, onChange}) => {
+  // A topic request already chose the level.
+  const topic = useContext(TopicContext);
+  if (topic) {
+    return <Text style={styles.chipText}>Topic: {topic.topicName} · {topic.level} level</Text>;
+  }
+  return (
   <View style={styles.selector}>
     {LEVELS.map(level => (
       <TouchableOpacity
@@ -252,7 +259,8 @@ export const LevelSelector = ({value, onChange}) => (
       </TouchableOpacity>
     ))}
   </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   levelBox: {marginBottom: 8},

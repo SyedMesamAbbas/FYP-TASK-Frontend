@@ -6,6 +6,7 @@ import {
   Screen, Card, Title, Sub, Section, Empty, Badge, Button, Input, Dropdown, CheckRow, DateField,
   STATUS_COLORS, TutorPresence, styles,
 } from "./ui";
+import SlotClock, { slotOf } from "../../components/SlotClock";
 
 const listPath = (role, studentId) => ({
   tutor: "MakeupClass/tutor",
@@ -168,7 +169,6 @@ export const MakeupCreate = ({ navigation }) => {
   const [studentIds, setStudentIds] = useState([]);
   const [classDate, setClassDate] = useState(null);
   const [startTime, setStartTime] = useState(null);
-  const [endTime, setEndTime] = useState(null);
   const [roomId, setRoomId] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
@@ -213,11 +213,11 @@ export const MakeupCreate = ({ navigation }) => {
   }, [groupId, topicIds]);
 
   const save = async () => {
-    if (!classDate || !startTime || !endTime) return Alert.alert("Required", "Select the date and time.");
+    if (!classDate || !startTime) return Alert.alert("Required", "Select the date and time slot.");
     setSaving(true);
     try {
       const result = await api("MakeupClass/tutor", "POST", {
-        studyGroupId: groupId, classDate, startTime, endTime, ltRoomId: roomId,
+        studyGroupId: groupId, classDate, startTime, endTime: slotOf(startTime).end, ltRoomId: roomId,
         remarks: remarks.trim() || null, topicIds, studentIds,
       });
       Alert.alert("Scheduled", result?.message || "Make-up class scheduled and students notified.");
@@ -271,10 +271,7 @@ export const MakeupCreate = ({ navigation }) => {
             <>
               <Section>4. Schedule</Section>
               <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={new Date()} />
-              <View style={styles.row}>
-                <DateField label="Start time" mode="time" value={startTime} onChange={setStartTime} />
-                <DateField label="End time" mode="time" value={endTime} onChange={setEndTime} />
-              </View>
+              <SlotClock value={startTime} onChange={setStartTime} />
               <Dropdown label="LT room (optional)" placeholder="No room" selected={[roomId]}
                 options={[{ value: null, label: "No room" },
                   ...rooms.map(r => ({ value: r.ltRoomId, label: r.roomName }))]}

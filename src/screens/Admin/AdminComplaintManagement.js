@@ -8,6 +8,7 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -41,6 +42,8 @@ const AdminComplaintManagement = ({ navigation }) => {
   const [history, setHistory] = useState([]);
   const [status, setStatus] = useState("UnderReview");
   const [response, setResponse] = useState("");
+  const [upheld, setUpheld] = useState(false);
+  const [serious, setSerious] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async (spinner = true) => {
@@ -69,6 +72,8 @@ const AdminComplaintManagement = ({ navigation }) => {
       setHistory(Array.isArray(result.history) ? result.history : []);
       setStatus(result.complaint?.status || "Pending");
       setResponse(result.complaint?.admin_response || "");
+      setUpheld(!!result.flags?.is_upheld);
+      setSerious(!!result.flags?.is_serious);
     } catch (error) {
       setDetailVisible(false);
       Alert.alert("Unable to open complaint", error?.message || "Please try again.");
@@ -91,7 +96,9 @@ const AdminComplaintManagement = ({ navigation }) => {
           if (saving) return;
           setSaving(true);
           try {
-            await complaintsApi.review(selected.complaint_id, { status, admin_response: response.trim() });
+            await complaintsApi.review(selected.complaint_id, {
+              status, admin_response: response.trim(), is_upheld: status === "Resolved" && upheld, is_serious: serious,
+            });
             setDetailVisible(false);
                   await load(false);
             Alert.alert("Review saved", "The complaint history has been updated. No automatic account penalty was applied.");
@@ -197,6 +204,17 @@ const AdminComplaintManagement = ({ navigation }) => {
                 <Text style={styles.label}>Admin response *</Text>
                 <TextInput value={response} onChangeText={setResponse} style={styles.responseInput} multiline textAlignVertical="top" maxLength={4000} placeholder="Record your response and review outcome." />
                 <Text style={styles.charCount}>{response.length}/4000</Text>
+                {/* Only upheld complaints count towards restricting the tutor's course. */}
+                {status === "Resolved" ? (
+                  <View style={styles.flagRow}>
+                    <Text style={styles.label}>Complaint upheld</Text>
+                    <Switch value={upheld} onValueChange={setUpheld} accessibilityLabel="Complaint upheld" />
+                  </View>
+                ) : null}
+                <View style={styles.flagRow}>
+                  <Text style={styles.label}>Serious</Text>
+                  <Switch value={serious} onValueChange={setSerious} accessibilityLabel="Serious complaint" />
+                </View>
                 <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={saveReview} disabled={saving}>
                   {saving ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="save" size={19} color="#FFFFFF" />}
                   <Text style={styles.saveText}>{saving ? "Saving…" : "Save review and history"}</Text>
@@ -228,6 +246,7 @@ const Party = ({ title, name, role, email, emailLabel, phone }) => (
 const Detail = ({ label, value }) => <View style={styles.detailRow}><Text style={styles.detailLabel}>{label}</Text><Text style={styles.detailValue}>{value || "—"}</Text></View>;
 
 const styles = StyleSheet.create({
+  flagRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   safe: { flex: 1, backgroundColor: "#F8FAFC" }, modalSafe: { flex: 1, backgroundColor: "#F8FAFC" },
   header: { minHeight: 67, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E2E8F0" },
   headerIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" }, headerTitle: { fontSize: 17, fontWeight: "800", color: "#0F172A" }, headerSubtitle: { fontSize: 11, color: "#64748B", marginTop: 3 },

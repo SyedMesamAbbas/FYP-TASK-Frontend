@@ -1,8 +1,9 @@
-// The two ways to move a class: pick a free slot, or enter a date and time by hand.
+// The two ways to move a class: pick a free slot, or choose any date and one of the class slots.
 import React, { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { Button, Card, DateField, Sub, Tabs, Title } from "../screens/Attendance/ui";
-import { api, niceDate, niceTime, toDate } from "../screens/Attendance/api";
+import { api, niceDate, toDate } from "../screens/Attendance/api";
+import SlotClock, { slotOf } from "./SlotClock";
 
 const FREE = "Free slot";
 const MANUAL = "Date & time";
@@ -22,7 +23,7 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
   if (type === "Reschedule") earliest.setDate(earliest.getDate() + 1);
 
   const send = async () => {
-    if (!date || !time) return Alert.alert("Required", "Choose both the date and the time.");
+    if (!date || !time) return Alert.alert("Required", "Choose both the date and the time slot.");
     if (date < toDate(earliest)) {
       return Alert.alert("Date", type === "Reschedule" ? "Choose a date after today." : "Choose a date that has not passed.");
     }
@@ -46,13 +47,11 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
       <View style={{ flexDirection: "row" }}>
         <DateField label="Date" value={date} minimumDate={earliest} onChange={setDate} />
       </View>
-      <View style={{ flexDirection: "row" }}>
-        <DateField label="Start time" mode="time" value={time} onChange={setTime} />
-      </View>
+      <SlotClock value={time} onChange={setTime} />
       {date ? (
         <Card>
           <Title>{weekday(date)}, {niceDate(date)}</Title>
-          <Sub>{time ? `Starts ${niceTime(time)}. Same length as the original class.` : "Choose a start time."}</Sub>
+          <Sub>{slotOf(time)?.label || "Choose a time slot."}</Sub>
         </Card>
       ) : null}
       {suggestions.length > 0 ? (

@@ -1,13 +1,13 @@
 // Feedback & Ratings for students and tutors: received, given and still to rate.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
-import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs } from "../Attendance/ui";
+import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs, Badge } from "../Attendance/ui";
 import { api, useLoad, niceDate, toDate } from "../Attendance/api";
 import FeedbackReplyBox from "../../components/FeedbackReplyBox";
 import colors from "./colors";
 
-const TABS = ["Received", "Given", "To Rate"];
+const TABS = ["Received", "Given", "To Rate", "Topics"];
 const LABELS = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 const STAR = "#F5B82E";
 
@@ -58,13 +58,23 @@ const RateDialog = ({ target, onClose, onSent }) => {
     if (!comment.trim()) return Alert.alert("Comment required", "Please write a comment.");
     setBusy(true);
     try {
-      const result = await api("Feedback", "POST", {
-        counterpartId: target.counterpartId,
-        courseId: target.courseId,
-        requestGroupId: target.requestGroupId,
-        rating,
-        comment: comment.trim(),
-      });
+      // A topic has its own endpoint; everything else rates the enrolment.
+      const result = target.topicId
+        ? await api("Feedback/topics", "POST", {
+          classKind: target.classKind,
+          classId: target.classId,
+          topicId: target.topicId,
+          studentId: target.studentId,
+          rating,
+          comment: comment.trim(),
+        })
+        : await api("Feedback", "POST", {
+          counterpartId: target.counterpartId,
+          courseId: target.courseId,
+          requestGroupId: target.requestGroupId,
+          rating,
+          comment: comment.trim(),
+        });
       Alert.alert("Feedback", result.message);
       onSent();
     } catch (e) {
@@ -79,6 +89,7 @@ const RateDialog = ({ target, onClose, onSent }) => {
         <ScrollView style={styles.dialog} keyboardShouldPersistTaps="handled">
           <Title>Give Feedback</Title>
           <Sub>{target.counterpartName} · {target.courseName}</Sub>
+          {target.topicName ? <Sub>Topic: {target.topicName}</Sub> : null}
           <View style={styles.pickRow}>
             {[1, 2, 3, 4, 5].map(star => (
               <TouchableOpacity key={star} disabled={busy} onPress={() => setRating(star)} accessibilityLabel={`${star} star`}>
@@ -99,14 +110,54 @@ const RateDialog = ({ target, onClose, onSent }) => {
   );
 };
 
-export default function MyFeedbackScreen({ navigation }) {
-  const [tab, setTab] = useState("Received");
+const TopicFeedbackText = ({ label, feedback }) => (
+  <View style={styles.topicFeedback}>
+    <Sub>{label} · {day(feedback.date)}</Sub>
+    <Stars rating={feedback.rating} />
+    <Text style={styles.comment}>{feedback.comment}</Text>
+  </View>
+);
+
+// Topics taught in class, each with this user's feedback and the other person's.
+const TopicList = ({ topics, onGive, onRetry }) => {
+  if (topics.error) {
+    return (
+      <Card>
+        <Text style={styles.comment}>{topics.error}</Text>
+        <Button title="Try again" outline onPress={onRetry} />
+      </Card>
+    );
+  }
+  if (!topics.list.length) {
+    return <Empty>No covered topics yet. A topic appears here after your tutor records it for a class you both attended.</Empty>;
+  }
+  return topics.list.map(t => (
+    <Card key={`${t.classKind}-${t.classId}-${t.topicId}-${t.studentId}`}>
+      <Title>{t.topicName}</Title>
+      <Sub>{t.courseName} · class of {niceDate(t.classDate)}{t.classKind === "Individual" ? "" : ` · ${t.classKind === "Makeup" ? "Make-up" : "Group"}`}</Sub>
+      <Sub>With {t.counterpartName}</Sub>
+      <Badge status={t.mine ? "Completed" : "Scheduled"} label={t.mine ? "Given" : t.canGive ? "Pending" : "Closed"} />
+      {t.mine ? <TopicFeedbackText label="Your feedback" feedback={t.mine} /> : null}
+      {t.theirs ? <TopicFeedbackText label={`From ${t.counterpartName}`} feedback={t.theirs} /> : null}
+      {t.canGive ? <Button title="Give Feedback" onPress={() => onGive(t)} /> : null}
+    </Card>
+  ));
+};
+
+export default function MyFeedbackScreen({ navigation, route }) {
+  const [tab, setTab] = useState(route?.params?.tab || "Received");
+  // A notification can reach a screen that is already open.
+  useEffect(() => {
+    if (route?.params?.tab) setTab(route.params.tab);
+  }, [route?.params]);
   const [target, setTarget] = useState(null);
   const state = useLoad(async () => {
-    const [received, given, pending] = await Promise.all([
+    const [received, given, pending, topics] = await Promise.all([
       api("Feedback/received"), api("Feedback/given"), api("Feedback/pending"),
+      // A problem here must not hide the other tabs.
+      api("Feedback/topics").then(list => ({ list }), e => ({ error: e.message })),
     ]);
-    return { ...received, given, pending };
+    return { ...received, given, pending, topics };
   }, []);
 
   const entry = (f, given) => (
@@ -125,12 +176,15 @@ export default function MyFeedbackScreen({ navigation }) {
     <Screen navigation={navigation} title="Feedback & Ratings" state={state}>
       {data => (
         <>
-          <Summary data={data} />
+          {/* The summary counts overall ratings only, not topic feedback. */}
+          {tab !== "Topics" ? <Summary data={data} /> : null}
           <Tabs options={TABS} value={tab} onChange={setTab} />
           {tab === "Received" ? (
             data.items.length ? data.items.map(f => entry(f, false)) : <Empty>No feedback received yet.</Empty>
           ) : tab === "Given" ? (
             data.given.length ? data.given.map(f => entry(f, true)) : <Empty>You have not given any feedback yet.</Empty>
+          ) : tab === "Topics" ? (
+            <TopicList topics={data.topics} onGive={setTarget} onRetry={state.reload} />
           ) : data.pending.length ? (
             data.pending.map((p, i) => (
               <Card key={`${p.counterpartId}-${p.courseId}-${p.requestGroupId}-${i}`}>
@@ -185,6 +239,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   flex: { flex: 1 },
   center: { alignItems: "center" },
+  topicFeedback: { marginTop: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
   average: { alignItems: "center", marginRight: 18 },
   averageValue: { fontSize: 34, fontWeight: "800", color: colors.text },
   barRow: { flexDirection: "row", alignItems: "center", marginVertical: 2 },
