@@ -4,6 +4,7 @@ import { Alert, ScrollView, View } from "react-native";
 import { Button, Card, DateField, Sub, Tabs, Title } from "../screens/Attendance/ui";
 import { api, niceDate, toDate } from "../screens/Attendance/api";
 import SlotClock, { slotOf } from "./SlotClock";
+import { appNow } from "../services/appClock";
 
 const FREE = "Free slot";
 const MANUAL = "Date & time";
@@ -19,7 +20,7 @@ export const ManualForm = ({ side, requestId, type, onSent }) => {
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
-  const earliest = new Date();
+  const earliest = appNow();
   if (type === "Reschedule") earliest.setDate(earliest.getDate() + 1);
 
   const send = async () => {

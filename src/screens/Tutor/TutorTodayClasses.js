@@ -16,6 +16,7 @@ import {
 import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../utils/colors";
+import { chosenDay, classesOn, useAppClock } from "../../services/appClock";
 import {BASE_URL, apiFetch} from "../../config/api";
 import RescheduleDialog from "../../components/RescheduleDialog";
 import { ClassTiming } from "../Attendance/Punctuality";
@@ -101,7 +102,9 @@ const TutorTodayClasses = ({ navigation }) => {
         return;
       }
 
-      const response = await apiFetch(`${BASE_URL}/Tutor/today-classes`, {
+      // The API knows only the real today, so a chosen day is picked from all classes.
+      const day = chosenDay();
+      const response = await apiFetch(`${BASE_URL}/Tutor/${day ? "all-classes" : "today-classes"}`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -114,7 +117,8 @@ const TutorTodayClasses = ({ navigation }) => {
       console.log("TODAY CLASSES:", result);
 
       if (response.ok && result.success) {
-        setClassData(Array.isArray(result.data) ? result.data : []);
+        const rows = Array.isArray(result.data) ? result.data : [];
+        setClassData(day ? classesOn(day, rows) : rows);
       } else {
         setClassData([]);
 
@@ -135,9 +139,11 @@ const TutorTodayClasses = ({ navigation }) => {
     }
   }, []);
 
+  // Loads again when the app's date is changed.
+  const { chosen } = useAppClock();
   useEffect(() => {
     fetchTodayClasses();
-  }, [fetchTodayClasses]);
+  }, [fetchTodayClasses, chosen]);
 
   // ============================================================
   // UPDATE ONE CLASS STATUS LOCALLY

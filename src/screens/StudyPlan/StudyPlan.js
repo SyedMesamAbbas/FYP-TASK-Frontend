@@ -6,6 +6,7 @@ import { Screen, Card, Title, Sub, Section, Empty, Button, Tabs, Badge, DateFiel
 import { api, niceDate, toDate, useLoad } from "../Attendance/api";
 import { Metrics, PercentBars, FormModal } from "../Assessment/AssessmentUi";
 import { ASSESSMENT_TYPES, percent } from "../Assessment/academicApi";
+import { appNow } from "../../services/appClock";
 
 // Reuses the colours the shared badge already knows.
 const COLORS = {
@@ -250,7 +251,7 @@ export default function StudyPlan({ navigation }) {
                   <>
                     <Button title="Mark as completed" busy={busy} onPress={() => setStatus(open, "Completed")} />
                     <Section>Move to another day</Section>
-                    <DateField label="New date" value={date} onChange={setDate} minimumDate={new Date()} />
+                    <DateField label="New date" value={date} onChange={setDate} minimumDate={appNow()} />
                     <Button title="Move task" outline busy={busy} disabled={!date}
                       onPress={() => run(`study-plan/tasks/${open.studyTaskId}/reschedule`, "POST", { date })} />
                   </>
@@ -267,8 +268,8 @@ export default function StudyPlan({ navigation }) {
 }
 
 export function StudyHistory({ navigation }) {
-  const [from, setFrom] = useState(() => toDate(new Date(Date.now() - 30 * 24 * 3600 * 1000)));
-  const [to, setTo] = useState(() => toDate(new Date()));
+  const [from, setFrom] = useState(() => toDate(new Date(appNow().getTime() - 30 * 24 * 3600 * 1000)));
+  const [to, setTo] = useState(() => toDate(appNow()));
   const state = useLoad(() => api(`study-plan/history?from=${from}&to=${to}`), [from, to]);
   return (
     <Screen navigation={navigation} title="Study History" state={state}>

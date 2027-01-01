@@ -11,6 +11,7 @@ import {
 import Icon from "react-native-vector-icons/MaterialIcons";
 import colors from "../utils/colors";
 import { logout } from "../../services/session";
+import { useDateChangeAllowed } from "../../services/limits";
 
 const MENU_ITEMS = [
   {
@@ -222,7 +223,11 @@ const MenuItem = ({ icon, label, onPress, danger }) => (
   </TouchableOpacity>
 );
 
+// Shown only while the Admin lets users change the app's date.
+const DATE_ITEM = { label: "Change App Date", icon: "edit-calendar", screen: "AppDate" };
+
 const TutorDrawer = ({ navigation }) => {
+  const dateChangeAllowed = useDateChangeAllowed();
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={colors.primary || "#4F46E5"} />
@@ -258,7 +263,7 @@ const TutorDrawer = ({ navigation }) => {
         <View style={styles.menuSection}>
           <Text style={styles.sectionLabel}>Navigation</Text>
 
-          {MENU_ITEMS.map((item) => (
+          {[...MENU_ITEMS, ...(dateChangeAllowed ? [DATE_ITEM] : [])].map((item) => (
             <MenuItem
               key={item.screen}
               icon={item.icon}

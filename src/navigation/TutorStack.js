@@ -66,6 +66,7 @@ import TutorRecord from "../screens/Tutor/TutorRecord";
 import HelpCenter from "../screens/Support/HelpCenter";
 import TicketDetail from "../screens/Support/TicketDetail";
 import NotificationSettings from "../screens/utils/NotificationSettings";
+import AppDateScreen from "../screens/utils/AppDateScreen";
 import ParentChatList from "../screens/Chat/ParentChatList";
 import ParentChatThread from "../screens/Chat/ParentChatThread";
 import TutorMaterials from "../screens/StudyMaterial/TutorMaterials";
@@ -149,6 +150,7 @@ const TutorStack = () => {
       <Stack.Screen name="HelpCenter" component={HelpCenter} />
       <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettings} />
+      <Stack.Screen name="AppDate" component={AppDateScreen} />
       <Stack.Screen name="ParentChatList" component={ParentChatList} />
       <Stack.Screen name="ParentChatThread" component={ParentChatThread} />
       <Stack.Screen name="TutorMaterials" component={TutorMaterials} />

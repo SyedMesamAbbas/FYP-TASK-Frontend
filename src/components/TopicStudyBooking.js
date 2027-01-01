@@ -7,6 +7,7 @@ import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } fr
 import { api, niceDate } from "../screens/Attendance/api";
 import { Button, Card, DateField, Dropdown, Sub, Title } from "../screens/Attendance/ui";
 import colors from "../screens/utils/colors";
+import { appNow } from "../services/appClock";
 
 /** { courseId, topicId, topicName, level, sessions, problem } while a topic is being requested. */
 export const TopicContext = createContext(null);
@@ -64,7 +65,7 @@ export function SessionPicker({ count, loadSlots, value, onChange }) {
             <DateField
               label={`Session ${i + 1} date`}
               value={row.date || ""}
-              minimumDate={new Date()}
+              minimumDate={appNow()}
               onChange={date => chooseDate(i, date)}
             />
             {row.date && free[row.date] && times.length === 0 ? (

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { api, useLoad } from "../Attendance/api";
-import { Button, Card, Input, Screen, Sub, Title } from "../Attendance/ui";
+import { Button, Card, Input, Screen, Sub, Tabs, Title } from "../Attendance/ui";
 
 export const FIELDS = [
   ["LT rooms and study groups", [
@@ -42,7 +42,7 @@ const AdminSettings = ({ navigation }) => {
   }, [state.data]);
 
   const save = async () => {
-    const body = {};
+    const body = { dateChangeAllowed: values.dateChangeAllowed === "true" };
     for (const [, fields] of FIELDS) {
       for (const [key, label] of fields) {
         const number = Number(String(values[key] ?? "").trim() || NaN);
@@ -86,6 +86,12 @@ const AdminSettings = ({ navigation }) => {
               ))}
             </Card>
           ))}
+          <Card>
+            <Title>Users can change the app date</Title>
+            <Tabs options={["Off", "On"]} value={values.dateChangeAllowed === "true" ? "On" : "Off"}
+              onChange={(choice) => setValues((old) => ({ ...old, dateChangeAllowed: String(choice === "On") }))} />
+            <Sub>For a demo or testing. Students, tutors and parents get a Change App Date button that changes the date on their own phone. Turn it off to put every phone back on the real date.</Sub>
+          </Card>
           <Button title="Save settings" onPress={save} busy={busy} />
         </>
       )}

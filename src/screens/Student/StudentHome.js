@@ -20,6 +20,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
 
 import colors from "../utils/colors";
+import { appNow } from "../../services/appClock";
 import {BASE_URL, apiFetch} from "../../config/api";
 import {readApiJson, apiErrorMessage} from "../utils/apiResponse";
 import NotificationBell from "../../components/NotificationBell";
@@ -788,7 +789,7 @@ const StudentHome = ({ navigation }) => {
 
             {showStartPicker && (
               <DateTimePicker
-                value={startDate || new Date()}
+                value={startDate || appNow()}
                 mode="date"
                 display="calendar"
                 onValueChange={(event, date) => {
@@ -801,7 +802,7 @@ const StudentHome = ({ navigation }) => {
 
             {showEndPicker && (
               <DateTimePicker
-                value={endDate || new Date()}
+                value={endDate || appNow()}
                 mode="date"
                 display="calendar"
                 minimumDate={startDate || undefined}

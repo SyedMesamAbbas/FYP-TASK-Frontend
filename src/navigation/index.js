@@ -8,6 +8,7 @@ import AdminStack from "./AdminStack"
 import ParentStack from "./ParentStack"
 import AccountRestrictedScreen from "../screens/Auth/AccountRestrictedScreen";
 import ClassReminderWatcher from "../screens/utils/ClassReminderWatcher";
+import { AppDateStrip } from "../screens/utils/AppDateScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -22,6 +23,7 @@ const RootNavigator = ({ navigationRef }) => {
         <Stack.Screen name="ParentStack" component={ParentStack} />
         <Stack.Screen name="AccountRestricted" component={AccountRestrictedScreen} />
       </Stack.Navigator>
+      <AppDateStrip navigationRef={navigationRef} />
       <ClassReminderWatcher navigationRef={navigationRef} />
     </>
   );

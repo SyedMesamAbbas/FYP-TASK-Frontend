@@ -20,6 +20,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
 import colors from "../utils/colors";
 import { logout } from "../../services/session";
+import { loadLimits, useDateChangeAllowed } from "../../services/limits";
 import { UpdatesBanner } from "../Attendance/Updates";
 import NotificationBell from "../../components/NotificationBell";
 
@@ -95,6 +96,7 @@ const EmptyState = () => (
 // --- Main Screen ---
 
 const ParentChildren = ({ navigation }) => {
+  const dateChangeAllowed = useDateChangeAllowed();
   const [children, setChildren] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -128,6 +130,7 @@ const ParentChildren = ({ navigation }) => {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchChildren();
+    loadLimits();
   }, []);
 
   const handleCardPress = (item) => {
@@ -205,7 +208,7 @@ const ParentChildren = ({ navigation }) => {
           ListFooterComponent={
             <>
               <UpdatesBanner navigation={navigation} />
-              {PARENT_LINKS.map(link => (
+              {[...PARENT_LINKS, ...(dateChangeAllowed ? [DATE_LINK] : [])].map(link => (
                 <TouchableOpacity
                   key={link.screen}
                   style={styles.linkRow}
@@ -230,6 +233,9 @@ const ParentChildren = ({ navigation }) => {
 export default ParentChildren;
 
 // Screens that are not about one child
+// Shown only while the Admin lets users change the app's date.
+const DATE_LINK = { label: "Change App Date", icon: "calendar-outline", screen: "AppDate" };
+
 const PARENT_LINKS = [
   { label: "Messages with Tutors", icon: "chatbubbles-outline", screen: "ParentChatList" },
   { label: "Help Center", icon: "help-circle-outline", screen: "HelpCenter" },

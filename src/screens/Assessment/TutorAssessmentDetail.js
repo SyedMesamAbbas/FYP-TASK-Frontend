@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Screen, Card, Title, Sub, Section, Empty, Button, Input, CheckRow, Dropdown, DateField } from "../Attendance/ui";
 import { useLoad, toDate } from "../Attendance/api";
+import { appNow } from "../../services/appClock";
 import { StatusBadge, FormModal, FileRow } from "./AssessmentUi";
 import { api, ASSESSMENT_TYPES, attachQuestion, confirm, day, dayTime, num, percent, pickFiles, questionFilePath, runAction } from "./academicApi";
 
@@ -81,7 +82,7 @@ export default function TutorAssessmentDetail({ navigation, route }) {
   });
 
   const openResubmit = s => {
-    const tomorrow = new Date();
+    const tomorrow = appNow();
     tomorrow.setDate(tomorrow.getDate() + 1);
     setModal({ kind: "resubmit", student: s, date: toDate(tomorrow), time: "23:59:00" });
   };

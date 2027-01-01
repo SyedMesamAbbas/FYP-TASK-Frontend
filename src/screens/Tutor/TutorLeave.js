@@ -6,6 +6,7 @@ import {
 } from "../Attendance/ui";
 import { api, useLoad, toDate, niceDate, niceTime } from "../Attendance/api";
 import ScheduleOptions from "../../components/ScheduleOptions";
+import { appNow } from "../../services/appClock";
 
 const REASONS = ["Personal Work", "Family Event", "Vacation", "Emergency", "Other"];
 const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -189,12 +190,12 @@ export default function TutorLeave({ navigation }) {
       ) : (
         <View>
           <View style={{ flexDirection: "row" }}>
-            <DateField label="Start date" value={form.startDate} minimumDate={new Date()}
+            <DateField label="Start date" value={form.startDate} minimumDate={appNow()}
             onChange={v => { set("startDate")(v); if (!form.endDate || form.endDate < v) set("endDate")(v); }} />
           </View>
           <View style={{ flexDirection: "row" }}>
             <DateField label="End date" value={form.endDate}
-            minimumDate={form.startDate ? new Date(`${form.startDate}T00:00:00`) : new Date()} onChange={set("endDate")} />
+            minimumDate={form.startDate ? new Date(`${form.startDate}T00:00:00`) : appNow()} onChange={set("endDate")} />
           </View>
         </View>
       )}
@@ -228,7 +229,7 @@ export default function TutorLeave({ navigation }) {
       {data => (
         <>
           {form ? renderForm() : (
-            <Button title="Add leave" onPress={() => { setReview(null); setForm({ ...EMPTY, startDate: toDate(new Date()), endDate: toDate(new Date()) }); }} />
+            <Button title="Add leave" onPress={() => { setReview(null); setForm({ ...EMPTY, startDate: toDate(appNow()), endDate: toDate(appNow()) }); }} />
           )}
           {review ? (
             <>

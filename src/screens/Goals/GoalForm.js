@@ -5,6 +5,7 @@ import { Screen, Sub, Button, Dropdown, DateField, Input, Empty } from "../Atten
 import { api, toDate, useLoad } from "../Attendance/api";
 import { runAction } from "../Assessment/academicApi";
 import { ACTIVITIES } from "./goalParts";
+import { appNow } from "../../services/appClock";
 
 const PERIODS = [
   { value: "Weekly", label: "Weekly", note: "Up to 7 days" },
@@ -20,7 +21,7 @@ const endFor = (period, start) => {
 const Form = ({ courses, goal, period, navigation }) => {
   const [form, setForm] = useState(() => {
     if (goal) return { ...goal, targetValue: String(goal.target), description: goal.description || "" };
-    const today = toDate(new Date());
+    const today = toDate(appNow());
     const kind = period || "Weekly";
     return {
       title: "", description: "", courseId: courses.length === 1 ? courses[0].courseId : null,

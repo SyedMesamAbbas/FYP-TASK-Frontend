@@ -64,6 +64,7 @@ import SelectAnotherTutor from "../screens/Student/SelectAnotherTutor";
 import HelpCenter from "../screens/Support/HelpCenter";
 import TicketDetail from "../screens/Support/TicketDetail";
 import NotificationSettings from "../screens/utils/NotificationSettings";
+import AppDateScreen from "../screens/utils/AppDateScreen";
 import TutorReviews from "../screens/utils/TutorReviews";
 import StudentMaterials from "../screens/StudyMaterial/StudentMaterials";
 
@@ -144,6 +145,7 @@ const StudentDrawerNavigator = () => {
       <Stack.Screen name="HelpCenter" component={HelpCenter} />
       <Stack.Screen name="SupportTicketDetail" component={TicketDetail} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettings} />
+      <Stack.Screen name="AppDate" component={AppDateScreen} />
       <Stack.Screen name="TutorReviews" component={TutorReviews} />
       <Stack.Screen name="StudentMaterials" component={StudentMaterials} />
     </Stack.Navigator>

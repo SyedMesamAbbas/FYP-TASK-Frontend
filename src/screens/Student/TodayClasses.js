@@ -20,6 +20,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import colors from "../utils/colors";
+import { chosenDay, classesOn, useAppClock } from "../../services/appClock";
 import {BASE_URL, apiFetch} from "../../config/api";
 import ScheduleOptions from "../../components/ScheduleOptions";
 
@@ -45,9 +46,11 @@ const TodayClasses = ({ navigation }) => {
   // INITIAL FETCH
   // =========================================
 
+  // Loads again when the app's date is changed.
+  const { chosen } = useAppClock();
   useEffect(() => {
     fetchClasses();
-  }, []);
+  }, [chosen]);
 
   // =========================================
   // FETCH TODAY'S CLASSES
@@ -64,8 +67,10 @@ const TodayClasses = ({ navigation }) => {
         return;
       }
 
+      // The API knows only the real today, so a chosen day is picked from all classes.
+      const day = chosenDay();
       const response = await apiFetch(
-        `${BASE_URL}/Student/today-classes`,
+        `${BASE_URL}/Student/${day ? "all-classes" : "today-classes"}`,
         {
           method: "GET",
           headers: {
@@ -80,7 +85,7 @@ const TodayClasses = ({ navigation }) => {
       console.log("STUDENT CLASSES:", json);
 
       if (response.ok && json.success) {
-        setClassesData(json.data || []);
+        setClassesData(day ? classesOn(day, json.data || []) : json.data || []);
       } else {
         setClassesData([]);
 

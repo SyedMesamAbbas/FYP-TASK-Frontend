@@ -7,6 +7,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import colors from "../utils/colors";
 import { niceDate, niceTime, toDate, toTime } from "./api";
+import { appNow } from "../../services/appClock";
 
 export const STATUS_COLORS = {
   Present: colors.success, Late: "#B7791F", Absent: colors.danger, Excused: colors.secondary,
@@ -236,7 +237,7 @@ export const Input = ({ label, ...props }) => (
 export const DateField = ({ label, mode = "date", value, onChange, minimumDate, maximumDate }) => {
   const [open, setOpen] = useState(false);
   const current = () => {
-    const d = new Date();
+    const d = appNow();
     if (value && mode === "date") {
       const [y, m, day] = value.split("-").map(Number);
       d.setFullYear(y, m - 1, day);

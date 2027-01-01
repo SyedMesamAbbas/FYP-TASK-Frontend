@@ -3,6 +3,7 @@ import { Alert, View } from "react-native";
 import { api, useLoad, niceDate } from "./api";
 import { Screen, Card, Title, Sub, Section, Empty, Button, DateField, Dropdown, styles } from "./ui";
 import SlotClock, { slotOf } from "../../components/SlotClock";
+import { appNow } from "../../services/appClock";
 
 // Make-up classes of one-to-one courses: the tutor offers a time, the student answers.
 
@@ -63,7 +64,7 @@ const OfferSteps = ({ missed, busy, onSend }) => {
       {target ? (
         <>
           <Sub>Replaces the class of {niceDate(target.classDate)}, {target.time} ({target.reason}).</Sub>
-          <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={new Date()} />
+          <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={appNow()} />
           <SlotClock value={startTime} onChange={setStartTime} />
           <Button title="Send to student" busy={busy} onPress={send} />
         </>

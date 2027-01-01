@@ -19,6 +19,7 @@ import {
 import { planLabel } from "../utils/planLabels";
 import { noTopicTutor, TopicBanner } from "../../components/TopicStudyBooking";
 import { minutesText, useLimits } from "../../services/limits";
+import { appNow } from "../../services/appClock";
 import Avatar from "../../components/Avatar";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -610,7 +611,7 @@ const openRequestModal = () => {
       };
     }
 
-    const today = new Date();
+    const today = appNow();
     today.setHours(0, 0, 0, 0);
 
     if (parsed < today) {

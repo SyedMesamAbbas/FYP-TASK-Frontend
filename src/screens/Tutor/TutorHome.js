@@ -14,6 +14,7 @@ import {
 import Icon from "react-native-vector-icons/MaterialIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import colors from "../utils/colors";
+import { appNow } from "../../services/appClock";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {BASE_URL, apiFetch} from "../../config/api";
 import NotificationBell from "../../components/NotificationBell";
@@ -480,7 +481,7 @@ const TutorHome = ({ navigation }) => {
 
             {showStartPicker && (
               <DateTimePicker
-                value={startDate || new Date()}
+                value={startDate || appNow()}
                 mode="date"
                 display="calendar"
                 onValueChange={(e, date) => {
@@ -493,7 +494,7 @@ const TutorHome = ({ navigation }) => {
 
             {showEndPicker && (
               <DateTimePicker
-                value={endDate || new Date()}
+                value={endDate || appNow()}
                 mode="date"
                 display="calendar"
                 onValueChange={(e, date) => {

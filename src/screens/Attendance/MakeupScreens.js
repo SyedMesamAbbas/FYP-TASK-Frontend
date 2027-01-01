@@ -7,6 +7,7 @@ import {
   STATUS_COLORS, TutorPresence, styles,
 } from "./ui";
 import SlotClock, { slotOf } from "../../components/SlotClock";
+import { appNow } from "../../services/appClock";
 
 const listPath = (role, studentId) => ({
   tutor: "MakeupClass/tutor",
@@ -271,7 +272,7 @@ export const MakeupCreate = ({ navigation }) => {
           {studentIds.length && topicIds.length ? (
             <>
               <Section>4. Schedule</Section>
-              <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={new Date()} />
+              <DateField label="Date" value={classDate} onChange={setClassDate} minimumDate={appNow()} />
               <SlotClock value={startTime} onChange={setStartTime} />
               <Dropdown label="LT room" placeholder="Select a room" selected={[roomId]}
                 options={rooms.map(r => ({ value: r.ltRoomId, label: r.roomName }))}

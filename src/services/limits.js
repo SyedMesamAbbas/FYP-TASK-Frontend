@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../screens/Attendance/api";
+import { setDateChangeAllowed, useAppClock } from "./appClock";
 
 // The Admin's limits. The defaults are used only until the server answers.
 export const DEFAULT_LIMITS = {
@@ -10,6 +11,7 @@ export const DEFAULT_LIMITS = {
   extendedFeeMultiplier: 2,
   reminderLeadMinutes: 15,
   tutorReplyMinutes: 2,
+  dateChangeAllowed: false,
 };
 
 export const minutesText = (n) => (n === 1 ? "1 minute" : `${n} minutes`);
@@ -22,11 +24,23 @@ export const currentLimits = () => latest;
 export async function loadLimits() {
   try {
     const data = await api("Auth/limits");
-    if (data?.studentsPerGroup) latest = data;
+    if (data?.studentsPerGroup) {
+      latest = data;
+      await setDateChangeAllowed(data.dateChangeAllowed === true);
+    }
   } catch (e) {
     // The server validates every value again, so the last known limits will do.
   }
   return latest;
+}
+
+// True while the Admin lets users change the app's date.
+export function useDateChangeAllowed() {
+  const { allowed } = useAppClock();
+  useEffect(() => {
+    loadLimits();
+  }, []);
+  return allowed === true;
 }
 
 export function useLimits() {

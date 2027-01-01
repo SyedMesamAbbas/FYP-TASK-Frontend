@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { api, useLoad, niceDate, niceTime, toDate } from "./api";
 import RescheduleDialog from "../../components/RescheduleDialog";
+import { appNow } from "../../services/appClock";
 import { Screen, Card, Title, Sub, Empty, Badge, Button, Tabs, styles } from "./ui";
 
 // Reschedule and preschedule for one coming group class, for members and the tutor.
@@ -11,7 +12,7 @@ export const MoveGroupClass = ({ side, item, onSent }) => {
     <View style={styles.row}>
       <View style={styles.flex}><Button title="Reschedule" outline onPress={() => setType("Reschedule")} /></View>
       <View style={styles.flex}>
-        <Button title="Preschedule" outline disabled={item.classDate <= toDate(new Date())}
+        <Button title="Preschedule" outline disabled={item.classDate <= toDate(appNow())}
           onPress={() => setType("Preschedule")} />
       </View>
       {type ? (
@@ -50,7 +51,7 @@ export const GroupClasses = ({ navigation, route }) => {
   return (
     <Screen navigation={navigation} title={groupName || "Group Classes"} state={state}>
       {classes => {
-        const today = toDate(new Date());
+        const today = toDate(appNow());
         const shown = tab === "Upcoming"
           ? classes.filter(c => c.classDate >= today && !c.attendanceStatus)
           : classes.filter(c => c.classDate < today || c.attendanceStatus).reverse();

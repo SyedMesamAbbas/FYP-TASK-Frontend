@@ -5,6 +5,7 @@ import colors from "../utils/colors";
 import { Screen, Section, Sub, Button, Dropdown, DateField } from "../Attendance/ui";
 import { api, useLoad } from "../Attendance/api";
 import { runAction } from "../Assessment/academicApi";
+import { appNow } from "../../services/appClock";
 
 const DAYS = [
   ["Mon", "Monday"], ["Tue", "Tuesday"], ["Wed", "Wednesday"], ["Thu", "Thursday"],
@@ -46,7 +47,7 @@ const Form = ({ saved, navigation }) => {
         options={choices([0, 60, 120, 180, 300, 420, 600, 900].filter(v => v <= most), goal)} />
       <Sub>At most {most} minutes with this study time.</Sub>
       <DateField label="Finish my topics by (optional)" value={form.targetDate} onChange={v => set("targetDate", v)}
-        minimumDate={new Date(Date.now() + 24 * 3600 * 1000)} />
+        minimumDate={new Date(appNow().getTime() + 24 * 3600 * 1000)} />
       {form.targetDate ? <Button title="Clear target date" outline onPress={() => set("targetDate", null)} /> : null}
       <Section>Reminders (at most one a day)</Section>
       {REMINDERS.map(([key, label, note]) => (
